@@ -34,6 +34,9 @@ class Components(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertEqual(values(key, value), [])
 
+    def test_access_key_ids_are_kept_despite_the_id_suffix(self):
+        self.assertIn("AKIASYNTHETICFIXTURE01", values("S3_ACCESS_KEY_ID", "AKIASYNTHETICFIXTURE01"))
+
     def test_connection_url_yields_its_password(self):
         found = values("DATABASE_URL", f"postgresql://app:{FAKE_WORD}@db.example:5432/app")
         self.assertIn(FAKE_WORD, found)
