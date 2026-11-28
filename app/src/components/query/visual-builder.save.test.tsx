@@ -1,6 +1,3 @@
-// Keeping what the builder composed. The editor's own Save acts on the PRO
-// buffer and is unmounted in Visual mode, so until this button existed a query
-// assembled here could only be run, never kept.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -49,7 +46,6 @@ describe('VisualBuilder Save', () => {
   })
 
   it('is off while the picks do not compile, so nothing half-composed is kept', async () => {
-    // A cross-dataset join: the one shape the Visual subset refuses outright.
     renderBuilder({ datasetId: 'joined-daily' })
 
     const save = await screen.findByRole('button', { name: 'Save' })
@@ -60,9 +56,6 @@ describe('VisualBuilder Save', () => {
   })
 
   it('stays on when Run is off, because saving is not running', async () => {
-    // A data source that takes some other query language blocks Run. The query
-    // is still worth keeping: PRO has always let one be saved against a source
-    // that cannot answer it.
     const user = userEvent.setup()
     const { onSave } = renderBuilder({ runBlockedReason: 'Regional Waze takes json, not SQL.' })
 
@@ -81,8 +74,6 @@ describe('VisualBuilder Save', () => {
   it('is not mounted at all with nowhere to save to', async () => {
     renderBuilder({ onSave: undefined })
 
-    // The standalone builder still composes and still offers the way out to
-    // PRO; it is only the keeping that needs a caller.
     expect(await screen.findByRole('button', { name: 'Open in SQL Editor' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
   })

@@ -1,18 +1,3 @@
-// Pure color math and palette validation. No DOM, no filesystem, no process:
-// imported by config-schema.ts, which client code imports for the
-// ClientConfig type. Runtime color lookup lives in chart-colors.ts instead.
-//
-// Thresholds and the CVD model are ported from the data-viz validator,
-// calibrated to Machado, Oliveira & Fernandes (2009) at severity 1.0.
-
-// normalizeHex lives in hex-color.ts (see that file for why it now also
-// accepts the 3-digit shorthand); re-exported here so every existing
-// `from '@/lib/chart-palette'` import keeps working unchanged. A relative
-// import with an explicit .ts extension, not the `@/` alias:
-// scripts/validate-palette.mjs loads this file straight through Node's own
-// type-stripping ESM loader, which (like the .ts extension that script's own
-// import of this file already needs) resolves extensionless specifiers no
-// better than it resolves `@/`.
 import { normalizeHex } from './hex-color.ts'
 export { normalizeHex }
 
@@ -100,7 +85,6 @@ function simulate(hex: string, kind: CvdKind): [number, number, number] {
   ]
 }
 
-// Euclidean distance in OKLab, scaled by 100. No kind means unsimulated vision.
 export function deltaE(a: string, b: string, kind?: CvdKind): number {
   const x = oklabFromLinear(kind ? simulate(a, kind) : linearRgb(a))
   const y = oklabFromLinear(kind ? simulate(b, kind) : linearRgb(b))
@@ -132,13 +116,8 @@ export interface PaletteReport {
   checks: PaletteCheck[]
 }
 
-// The renderer (chart-colors.ts) is a fixed 8 slots: it only ever resolves
-// var(--chart-1) through var(--chart-8). Single source of truth for that.
 export const CHART_PALETTE_SIZE = 8
 
-// Expands a short palette by cycling, or truncates a long one, to exactly
-// `size` entries: the array that actually renders, which validation and the
-// emitter must agree on (so a one-color palette cycle-fills and fails).
 export function effectivePalette(hexes: string[], size: number = CHART_PALETTE_SIZE): string[] {
   if (hexes.length === 0) return []
   return Array.from({ length: size }, (_, i) => hexes[i % hexes.length])
@@ -174,7 +153,6 @@ export function validatePalette(
       : `all ${palette.length} at or above ${CHROMA_FLOOR}`,
   })
 
-  // Adjacent pairs only: slot ORDER is the CVD-safety mechanism a chart draws.
   const adjacent: [string, string][] = palette
     .slice(0, -1)
     .map((c, i) => [c, palette[i + 1]] as [string, string])
@@ -209,7 +187,6 @@ export function validatePalette(
     })
   }
 
-  // Never a fail: a sub-3:1 slot is legal WITH relief (visible labels or a table view).
   const lowContrast = palette
     .map((c) => [c, contrast(c, surface)] as const)
     .filter(([, cr]) => cr < CONTRAST_MIN)
@@ -229,15 +206,8 @@ function angularDelta(a: number, b: number): number {
   return diff > Math.PI ? 2 * Math.PI - diff : diff
 }
 
-// ~0.5 degrees: inside the 1-degree hue-holding contract deriveDarkColumn's
-// own tests check, with margin so a good candidate is not rejected.
 const HUE_TOLERANCE_RADIANS = (0.5 * Math.PI) / 180
 
-// A hex is only usable if it round-trips: oklabToHex clamps out-of-gamut
-// channels, so L, C, AND hue must all be re-checked, not just L and C (the
-// old check let a clipped candidate through when only hue drifted: #FA9B08
-// requested at its own hue derived to #D77A00, a hue shift of about 5.9
-// degrees, while L and C still round-tripped inside tolerance).
 function isInGamut(L: number, C: number, hue: number): boolean {
   const hex = oklabToHex(L, C, hue)
   const [gotL, gotC] = oklch(hex)
@@ -249,15 +219,6 @@ function isInGamut(L: number, C: number, hue: number): boolean {
   )
 }
 
-// Derives a dark-surface column from a light one by holding each slot's hue
-// and re-stepping lightness and chroma into the dark band. Mechanical and
-// always in-band, so a tenant who configures only theme.chart_palette still
-// gets a working dark mode. The default build hand-picks its dark column in
-// config-schema.ts instead, because selected beats derived.
-//
-// Guarantees per-color lightness and chroma, NOT pair separation: light
-// `#6825AD,#2B64D0` passes light validation but derives to `#7332BA,#2A64D2`,
-// which fails CVD/normal-vision separation. Callers must validate it too.
 export function deriveDarkColumn(lightHexes: string[]): string[] {
   const [lo, hi] = BAND.dark
   return lightHexes.map((hex) => {
@@ -271,9 +232,6 @@ export function deriveDarkColumn(lightHexes: string[]): string[] {
     for (let L = lo; L <= hi + 1e-9; L += 0.005) {
       for (let C = CHROMA_FLOOR; C <= 0.26; C += 0.005) {
         if (!isInGamut(L, C, hue)) continue
-        // isInGamut checks fidelity to the request, not band membership: an
-        // 8-bit hex can round-trip within tolerance yet sit just outside the
-        // band. Recheck the re-derived L and C against band and floor here.
         const candidate = oklabToHex(L, C, hue)
         const [gotL, gotC] = oklch(candidate)
         if (gotL < lo || gotL > hi || gotC < CHROMA_FLOOR) continue
@@ -282,8 +240,6 @@ export function deriveDarkColumn(lightHexes: string[]): string[] {
       }
     }
     if (!best) {
-      // Every step at this hue is out of gamut at the floor: fall back to the
-      // mid-band step, so derivation always returns a usable column.
       return oklabToHex((lo + hi) / 2, CHROMA_FLOOR, hue)
     }
     return best.hex

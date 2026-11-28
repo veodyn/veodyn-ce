@@ -4,18 +4,6 @@ import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { forwardBoundaryError } from '@/lib/observability/errorForwarding'
 
-/**
- * The app had no error boundary at all before this, so an unhandled throw showed
- * Next's default screen with no way back into the app.
- *
- * The raw message is deliberately not rendered. In this product an error string
- * can carry a fragment of SQL or a column value, and this screen is the one
- * place a failure is shown to whoever is looking at the tenant's data.
- *
- * `digest` is the handle on the underlying error instead: Next strips the
- * message in production, and the digest is what ties this screen to the server
- * log line and to the captured exception.
- */
 export default function ErrorBoundary({
   error,
   reset,

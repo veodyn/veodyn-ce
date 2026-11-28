@@ -3,11 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
 import { HeatmapRenderer } from './heatmap-renderer'
 
-// Real defaults from globals.css (light theme), not invented values: with a
-// made-up fixture, both the low-value and high-value cell can land on the
-// SAME side of the contrast crossover and the discrimination test below would
-// assert nothing. These are the exact tokens chart-colors.test.ts uses for
-// its own getSequentialInk unit tests.
 const LIGHT_TOKENS = { card: '#FFFFFF', chart1: '#485EA7', foreground: '#1C1B18' }
 
 const visualization: MockVisualization = {
@@ -124,11 +119,6 @@ describe('HeatmapRenderer', () => {
     })
 
     it('gives the low-value and high-value cells different ink against the real default tokens', () => {
-      // Against these exact tokens, getSequentialInk's own unit tests
-      // (chart-colors.test.ts) establish the floor of any domain picks
-      // foreground ink and the ceiling picks card ink. A hardcoded
-      // var(--foreground) on every cell would make both assertions below
-      // read the same value and this test would fail.
       document.documentElement.style.setProperty('--card', LIGHT_TOKENS.card)
       document.documentElement.style.setProperty('--chart-1', LIGHT_TOKENS.chart1)
       document.documentElement.style.setProperty('--foreground', LIGHT_TOKENS.foreground)
@@ -145,12 +135,6 @@ describe('HeatmapRenderer', () => {
   })
 
   describe('value density', () => {
-    // 13 distinct weekdays x 13 distinct periods = 169 grid cells, past the
-    // 150-cell auto threshold, but only the 13 diagonal pairs actually carry a
-    // row. This is deliberately sparse: cellCount is the size of the GRID
-    // (xCategories.length * yCategories.length), not how many cells are
-    // populated, so a sparse-but-wide grid must be just as noisy under auto as
-    // a dense one of the same size.
     const wideRows = Array.from({ length: 13 }, (_, i) => ({
       weekday: `Day ${i}`,
       period: `Period ${i}`,
@@ -193,11 +177,6 @@ describe('HeatmapRenderer', () => {
   })
 
   describe('outlier clipping', () => {
-    // 100 ordinary cells with values 1..100, plus one cell at 1,000,000: the
-    // same shape heatmap-model.test.ts uses to prove the domain narrows to
-    // [3, 99] under clipOutliers. Row 98 (value 99) lands exactly on the
-    // clipped ceiling, so it and the far larger outlier both normalize to the
-    // scale's top and must paint identically once clamped.
     const clusterRows = Array.from({ length: 100 }, (_, i) => ({
       weekday: `Row ${i}`,
       period: 'Morning',
@@ -240,9 +219,6 @@ describe('HeatmapRenderer', () => {
   })
 
   describe('value label resolution', () => {
-    // Guards the Task 4 cleanup that folded the value column's label into
-    // HeatmapModel: the renderer no longer calls resolveColumns a second time
-    // to get it, so this has to keep working off the model alone.
     it('labels the legend with the value column\'s friendly_name', () => {
       render(<HeatmapRenderer visualization={visualization} data={data} />)
 

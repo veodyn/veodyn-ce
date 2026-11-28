@@ -10,16 +10,10 @@ import { usePauseDataSource, useResumeDataSource } from '@/hooks/use-data-source
 
 interface DataSourcePauseProps {
   id: number
-  /** Redash sends this as 0/1 rather than a boolean. */
   paused: number
   pauseReason: string | null
 }
 
-/**
- * Pausing stops every query and alert behind this source at once, which is the
- * point: the alternative when a feed goes bad is disabling schedules one query
- * at a time while the dashboards keep serving nonsense.
- */
 export function DataSourcePause({ id, paused, pauseReason }: DataSourcePauseProps) {
   const [reason, setReason] = useState('')
   const reasonId = useId()
@@ -40,8 +34,6 @@ export function DataSourcePause({ id, paused, pauseReason }: DataSourcePauseProp
             <p className="mt-1 text-sm text-muted-foreground">
               Queries and alerts using this source will not run.
             </p>
-            {/* Shown rather than kept in the API response only: whoever finds
-                the source paused should learn why without asking. */}
             {pauseReason && <p className="mt-2 text-sm">{pauseReason}</p>}
           </div>
           <Button variant="outline" onClick={() => resume.mutate(id)} disabled={busy}>

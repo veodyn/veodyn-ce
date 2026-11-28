@@ -11,9 +11,6 @@ afterEach(() => {
 })
 
 const KEY = 'abcd1234secret'
-// Mock mode is what the suite runs in, so regeneration goes through the mock
-// store rather than the proxy. Id 1 is the Admin fixture, which has to exist
-// for the store to have something to update.
 const MOCK_USER_ID = 1
 
 function keyOf(id: number): string | undefined {
@@ -43,8 +40,6 @@ describe('ApiKeyPanel', () => {
     renderWithProviders(
       <ApiKeyPanel userId="7" apiKey={KEY} canRegenerate onRegenerated={() => {}} />
     )
-    // The label has to resolve to the thing it names: a <label> with no
-    // association renders the same words and reaches no element at all.
     const field = screen.getByLabelText('API Key')
     await user.click(within(field).getByRole('button', { name: /show api key/i }))
     expect(within(field).getByText(KEY)).toBeInTheDocument()
@@ -54,9 +49,6 @@ describe('ApiKeyPanel', () => {
     const user = userEvent.setup()
     const onRegenerated = vi.fn()
     const keyBefore = keyOf(MOCK_USER_ID)
-    // Spied but never stubbed: a native confirm() would return undefined here,
-    // which the old code read as "cancelled", so this test would pass without
-    // the assertion below even though the blocking modal was still there.
     const confirmSpy = vi.spyOn(window, 'confirm')
 
     renderWithProviders(
@@ -101,12 +93,7 @@ describe('ApiKeyPanel', () => {
     await waitFor(() => expect(onRegenerated).toHaveBeenCalled())
     const issued = onRegenerated.mock.calls[0][0].api_key
     expect(issued).not.toBe(keyBefore)
-    // The new key is persisted, not just handed to the callback: a regenerate
-    // that only reported a key without storing it would leave the next read
-    // showing the old one.
     expect(keyOf(MOCK_USER_ID)).toBe(issued)
-    // The dialog is the confirmation step, not a panel that stays open behind
-    // the result.
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
@@ -122,13 +109,6 @@ describe('ApiKeyPanel', () => {
     await user.click(screen.getByRole('button', { name: /copy api key/i }))
 
     expect(await navigator.clipboard.readText()).toBe(KEY)
-    // Toaster is not mounted by renderWithProviders, so this test mounts it
-    // itself to assert on what actually reaches the screen. The invite-link
-    // copy in admin-user-detail-security.tsx raises a success toast for the
-    // same gesture; a silent copy here is the inconsistency, not a style.
-    // Scoped to sonner's own data-type="success" attribute rather than a bare
-    // text query: the text reaching the DOM proves the message was shown, not
-    // that it arrived as a confirmation rather than a refusal.
     await waitFor(() =>
       expect(document.querySelector('[data-sonner-toast][data-type="success"]')).toHaveTextContent(
         /copied/i

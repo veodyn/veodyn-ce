@@ -3,8 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement, type ReactNode } from 'react'
 
-// USE_REAL_API is a module constant, so it is read through a getter here: one
-// file has to cover both the fixture-derived vocabulary and the merged one.
 const flags = vi.hoisted(() => ({ real: false }))
 vi.mock('@/services/redash/config', () => ({
   get USE_REAL_API() {
@@ -33,7 +31,6 @@ function makeWrapper() {
   return Wrapper
 }
 
-/** Settled data, skipping the placeholder the hook hands out while loading. */
 async function settled() {
   const { result } = renderHook(() => useTagVocabulary(), { wrapper: makeWrapper() })
   await waitFor(() => expect(result.current.isFetching).toBe(false))
@@ -53,9 +50,6 @@ describe('useTagVocabulary (real mode)', () => {
     flags.real = true
   })
 
-  // The merge is the whole reason this hook exists. An implementation that
-  // takes the largest count, or the last source to answer, or that emits one
-  // entry per source, fails on `rail`.
   it('sums the count for a name that appears in more than one source', async () => {
     redashTags.mockImplementation(async (scope) =>
       scope === 'queries'
@@ -86,8 +80,6 @@ describe('useTagVocabulary (real mode)', () => {
     expect(sidecarTags).toHaveBeenCalledWith(expect.anything())
   })
 
-  // Non-fatal, per source: one backend being down degrades the suggestions, it
-  // does not take tagging out.
   it('keeps the surviving sources when one of them fails', async () => {
     redashTags.mockImplementation(async (scope) => {
       if (scope === 'queries') throw new Error('redash down')
@@ -117,10 +109,6 @@ describe('useTagVocabulary (mock mode)', () => {
     expect(sidecarTags).not.toHaveBeenCalled()
   })
 
-  // Every collection, not a named five. The hook stopped naming them so a
-  // community build has no `s.kpis` read in it, and the enterprise half of this
-  // coverage (that a tag carried only by a KPI or only by a report reaches the
-  // vocabulary) is use-tag-vocabulary.enterprise.test.ts.
   it('sums a fixture tag across the stores that carry it', async () => {
     const lists = storeCollections(useMockDataStore.getState())
     const perSource = lists.map(
@@ -128,8 +116,6 @@ describe('useTagVocabulary (mock mode)', () => {
         list.filter((o) => ((o as { tags?: string[] }).tags ?? []).includes('bike-share')).length
     )
     const total = perSource.reduce((a, b) => a + b, 0)
-    // Guards the assertion below: if no fixture tag spanned two stores, a
-    // max-taking implementation would pass the count check by accident.
     expect(total).toBeGreaterThan(Math.max(...perSource))
 
     const data = await settled()

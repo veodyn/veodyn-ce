@@ -11,9 +11,6 @@ vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 
 afterEach(() => resetStores())
 
-// Every listed flag must name an organization setting the backend accepts.
-// "Allow Scripts in User Input" is deliberately absent: it has no such setting,
-// so that toggle could only ever have been decorative.
 const FLAG_LABELS = [
   'Show Permissions Control',
   'Multi-Byte Search',
@@ -35,8 +32,6 @@ function stubOrgSettings(onPost?: (body: Record<string, unknown>) => void) {
 }
 
 describe('FeatureFlags', () => {
-  // Switches, not buttons wearing a thumb: an on/off setting reads as "switch,
-  // on" to a screen reader, where aria-pressed on a button reads as "pressed".
   it('exposes each flag label as the accessible name of a switch', () => {
     renderWithProviders(<FeatureFlags />)
 
@@ -83,7 +78,6 @@ describe('FeatureFlags', () => {
     await user.click(flag)
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
 
-    // Back where it started, so there is nothing to write.
     await user.click(flag)
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
@@ -109,12 +103,6 @@ describe('FeatureFlags', () => {
 
     await waitFor(() => expect(posted).not.toBeNull())
     expect(posted).toMatchObject({ multi_byte_search_enabled: true })
-    // Toaster is not mounted by renderWithProviders, so this test mounts it
-    // itself alongside the component to assert on what actually reaches the
-    // screen, not a spy call. Scoped to sonner's own data-type="success"
-    // attribute rather than a bare text query: the text reaching the DOM
-    // proves the message was shown, not that it arrived as a confirmation
-    // rather than a refusal.
     await waitFor(() =>
       expect(document.querySelector('[data-sonner-toast][data-type="success"]')).toHaveTextContent(
         /Feature flags saved/i

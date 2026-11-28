@@ -1,9 +1,5 @@
 'use client'
 
-// The three repeated controls of the Visual builder field picker: a labelled
-// section, a labelled Select over an option list, and a named remove control.
-// Every one of them carries an accessible name, since the remove controls are
-// icon only and the row Selects have no visible label of their own.
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { IconButton } from '@/components/shared/icon-button'
@@ -60,8 +56,6 @@ export function FieldSelect({
   return (
     <Select
       value={value}
-      // base-ui hands back null when a selection is cleared, which this picker
-      // never wants: a field always keeps its last valid choice.
       onValueChange={(next) => {
         if (next != null) onChange(next)
       }}
@@ -92,8 +86,6 @@ export function RemoveButton({
   onClick: () => void
 }) {
   return (
-    // The label already names the row it removes ("Remove filter 2"), so the
-    // tooltip and the accessible name are the same sentence.
     <IconButton
       tooltip={label}
       type="button"

@@ -1,6 +1,3 @@
-// Pack-neutral home for the data-source fixture shape. `la/data-sources.ts`
-// re-exports this so `from './data-sources'` imports inside packs/la keep
-// resolving; packs/neutral imports directly from here.
 export interface MockDataSource {
   id: number
   name: string

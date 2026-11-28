@@ -6,32 +6,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 interface ColumnMapEditorProps {
-  /** The bound query's latest result columns, or [] when it has never run. */
   columns: string[]
-  /** The standard's own field vocabulary. A map built from the wrong one
-   *  names fields its serializer does not write. */
   fields: GtfsField[]
   selection: Record<string, string | null>
   onChange: (field: string, column: string | null) => void
   fieldErrors?: Record<string, string>
 }
 
-// A sentinel rather than an empty string: an empty string is a legal Select
-// item value here (unlike the param-mapping table next door), and the
-// primitive's own placeholder handling treats "" as a real selection, not as
-// nothing chosen.
 const NOT_MAPPED = '__not_mapped__'
 
-/**
- * A Table with a row per `fields` entry, each row a Select over the
- * query's known result columns. `items` is passed explicitly rather than
- * derived from SelectItem children, because the options here are query-backed
- * (see the doc comment on `Select` in @/components/ui/select).
- *
- * When the bound query has never produced a result, `columns` is empty and
- * there is nothing to offer: rather than a table of Selects with only "not
- * mapped" ever selectable, this renders the one fact that matters instead.
- */
 export function ColumnMapEditor({ columns, fields, selection, onChange, fieldErrors }: ColumnMapEditorProps) {
   if (columns.length === 0) {
     return (
@@ -80,9 +63,6 @@ export function ColumnMapEditor({ columns, fields, selection, onChange, fieldErr
                   items={items}
                   value={value}
                   onValueChange={(v) => {
-                    // Base UI's Select can emit null on clear; there is
-                    // nothing meaningful to write back for that here, since
-                    // NOT_MAPPED is already the "cleared" value.
                     if (v == null) return
                     onChange(field.name, v === NOT_MAPPED ? null : v)
                   }}

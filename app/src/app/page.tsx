@@ -16,22 +16,8 @@ import { PageContainer } from '@/components/layout/page-container'
 import { PageHeader } from '@/components/layout/page-header'
 import { SECTION_HEADING } from '@/lib/section-heading'
 
-/**
- * A list-shaped placeholder, sized to the card the list will become.
- *
- * Home read `data` only, so while the three lists were in flight every section
- * below the search box was simply absent: the front door rendered a title over
- * empty space and then popped three cards in underneath it. An absent section
- * is also what an EMPTY list looks like here, which is the point of keeping the
- * two apart. Not loading means "you have no favourites", and that answer stays
- * silent; not settled means "we do not know yet", and that gets this.
- */
 function HomeListSkeleton({ rows }: { rows: number }) {
   return (
-    // aria-hidden, with the status role on the ONE wrapper below rather than
-    // here. Three of these mount together on a first load, and three separate
-    // status regions announcing at once is a burst that says less than one
-    // sentence does.
     <div aria-hidden="true" className="motion-safe:animate-pulse">
       <div className={`mb-2 h-3 w-32 rounded bg-muted ${SECTION_HEADING}`} />
       <div className="divide-y rounded-lg border bg-card">
@@ -56,9 +42,6 @@ export default function HomePage() {
   const favoriteDashboards = favoriteDashboardsQuery.data
   const recentQueries = recentQueriesQuery.data
 
-  // The two favourite lists share one grid, so they wait together: showing one
-  // real column beside one skeleton column would reflow the row the moment the
-  // second landed. The recent list is its own section and settles on its own.
   const favoritesPending = favoriteQueriesQuery.isLoading || favoriteDashboardsQuery.isLoading
 
   const showFavoriteQueries = Boolean(favoriteQueries && favoriteQueries.results.length > 0)
@@ -67,15 +50,8 @@ export default function HomePage() {
 
   return (
     <PageContainer>
-      {/* The same PageHeader every other route uses. Home hand-rolled its own
-          title block at text-4xl inside a `header.mb-8`, so the first page you
-          land on set a type scale and a header gap that nothing you navigate to
-          afterwards repeated: every other page titles at text-2xl above a mb-6.
-          Being the front door is not a reason to be the exception. */}
       <PageHeader title={`Welcome to ${brand.name}`} description={home.tagline} />
 
-      {/* Omnisearch shell. Federation, results page, and command palette land in
-          plan 03; here only the input plus its onSubmit seam. */}
       <div className="mb-10">
         <HomeOmnisearch />
       </div>
@@ -83,18 +59,10 @@ export default function HomePage() {
       <HomeChatCard />
 
       <NotableChangesStrip />
-      {/* The AI digest is an enterprise surface and Home is not, so it arrives
-          through the registry. Nothing installed means nothing here: the
-          community front door has no claims of its own to summarise, and the
-          sections below close up the way they do when the digest has no items
-          worth showing. */}
       <Slot id="home.aiDigest" props={{}} fallback={null} />
       <Slot id="home.reviewQueue" props={{}} fallback={null} />
 
       {favoritesPending ? (
-        // Two columns, which is what an instance with favourites shows and the
-        // wider of the two layouts: guessing narrow and widening looks like the
-        // page changed its mind.
         <div
           role="status"
           aria-label="Loading your favorites"
@@ -122,9 +90,6 @@ export default function HomePage() {
                       <BarChart3 className="h-3.5 w-3.5 text-muted-foreground" />
                       <span className="text-sm">{q.name}</span>
                     </div>
-                    {/* tabular-nums: aligned/scanned numeric text stays tabular
-                        even though this is a relative-time string, not a raw
-                        number (Global Constraints, tabular figures). */}
                     <span className="font-mono text-xs tabular-nums text-muted-foreground">
                       <TimeAgo date={q.updated_at} />
                     </span>
@@ -191,8 +156,6 @@ export default function HomePage() {
         </section>
       ) : null}
 
-      {/* Assistant overlay stays as-is (config-driven; renders nothing when no
-          assistant.widget_url). */}
       <AssistantWidget />
     </PageContainer>
   )

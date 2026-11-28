@@ -33,10 +33,6 @@ describe('visualization registry', () => {
     expect(registeredTypes()).toEqual(CORE_VISUALIZATIONS.map((p) => p.type))
   })
 
-  // The whole point of the registry. Before it, four types had a renderer and
-  // no entry anywhere else, so they drew but could not be created. Asserting
-  // over the registry rather than a hand-written list is deliberate: a copy of
-  // the list here would be a sixth place to drift.
   it('gives every registered type a renderer and a unique name', () => {
     const seen = new Set<string>()
     for (const plugin of CORE_VISUALIZATIONS) {
@@ -118,16 +114,10 @@ describe('visualization registry', () => {
     })
 
     it('ignores an allowlisted type this build does not have', () => {
-      // Rolling back to an image without some plugin should degrade the UI,
-      // not refuse to boot.
       expect(listVisualizations(['TABLE', 'NOT_IN_THIS_BUILD']).map((p) => p.type)).toEqual(['TABLE'])
     })
   })
 
-  // A choropleth joins on feature.properties[targetField]. Seeding it in
-  // defaultOptions only helps a NEW visualization, so the ones saved before
-  // that default existed still match zero regions while the renderer blames
-  // the key column. validate is what reaches them.
   it('tells an existing choropleth that its map property is unset', () => {
     const data = {
       columns: [{ name: 'code', friendly_name: 'code', type: 'string' }],
@@ -141,8 +131,6 @@ describe('visualization registry', () => {
     expect(choropleth?.validate?.({ keyColumn: 'code', targetField: 'name' }, data)).toEqual([])
   })
 
-  // In geometry-column mode nothing is matched against a map property, so
-  // demanding one would be a problem the analyst cannot act on.
   it('asks a geometry-column choropleth for its geometry column, not a map property', () => {
     const data = {
       columns: [
@@ -175,9 +163,6 @@ describe('visualization registry', () => {
     ).toEqual(['The geometry column "ghost" is not in this query result.'])
   })
 
-  // A choropleth switched back to the bundled map reads nothing from
-  // geometryColumn, so a stale one is not a problem to report above a map that
-  // is drawing correctly.
   it('says nothing about a stale geometry column in map mode', () => {
     const data = {
       columns: [{ name: 'district', friendly_name: 'district', type: 'string' }],
@@ -206,18 +191,12 @@ describe('visualization registry', () => {
     })
   })
 
-  // Origin is what the admin plugins page reports and what decides whether a
-  // name reads as Plugin[...]. It is not a capability: nothing here gates
-  // rendering, and a plugin type does everything a core one does.
   describe('origin', () => {
     it('marks the types that ship with the product as core', () => {
       expect(visualizationOrigin('TABLE')).toBe('core')
       expect(visualizationLabel('TABLE')).toBe('Table')
     })
 
-    // The default is the load-bearing part: core is the only caller that can
-    // honestly pass 'core', so anything registering from outside has to come
-    // out as a plugin without having to say so.
     it('defaults an outside registration to plugin, and names it as one', () => {
       registerVisualization(fakePlugin('TEST_ORIGIN', { displayName: 'Ticker' }))
       expect(visualizationOrigin('TEST_ORIGIN')).toBe('plugin')
@@ -226,13 +205,9 @@ describe('visualization registry', () => {
 
     it('says nothing about a type nothing registered', () => {
       expect(visualizationOrigin('NOPE')).toBeUndefined()
-      // The same string the renderer prints for an unsupported type, so the
-      // two surfaces cannot describe the same visualization differently.
       expect(visualizationLabel('NOPE')).toBe('NOPE')
     })
 
-    // The admin page reads this instead of a build manifest, so it has to
-    // cover the whole registry rather than a curated part of it.
     it('reports every registered type, in registration order', () => {
       const entries = registeredVisualizations()
       expect(entries.map((entry) => entry.plugin.type)).toEqual(registeredTypes())

@@ -43,18 +43,10 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
   const [textboxOpen, setTextboxOpen] = useState(false)
   const [editingTextbox, setEditingTextbox] = useState<{ id: number; text: string } | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
-  // Applied dashboard-level parameter values, keyed by dashboard parameter
-  // name. Starts empty rather than seeded with the defaults, because
-  // widgetParameters already falls back to each query's own saved default for
-  // anything not set here.
   const [dashboardValues, setDashboardValues] = useState<Record<string, unknown>>({})
   const qc = useQueryClient()
   const toast = useToast()
-  // Always an array and never rejecting, so the vocabulary being down degrades
-  // the add input to free text rather than taking tagging out.
   const tagSuggestions = useTagVocabulary().data
-  // The array arrives whole from TagsControl, `domain:*` included, so a save
-  // built from it cannot drop a domain hub.
   const saveTags = useOptimisticTags(['dashboard', id], (tags, options) =>
     updateDashboard.mutate({ id, tags }, options)
   )
@@ -64,15 +56,11 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     qc.invalidateQueries({ queryKey: ['widget-data'] })
   }, [qc])
 
-  // The controls to render above the grid, one per distinct dashboard
-  // parameter, built from the mappings the add-widget dialog has been writing
-  // all along.
   const dashboardParameters = useMemo(
     () => collectDashboardParameters(dashboard?.widgets ?? []),
     [dashboard]
   )
 
-  // Collect existing dashboard-level parameter names from all widget mappings
   const existingDashboardParams = useMemo(() => {
     if (!dashboard) return []
     const params = new Set<string>()
@@ -90,9 +78,6 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     return [...params]
   }, [dashboard])
 
-  // The same skeleton loading.tsx puts up for this route, so the segment
-  // arriving and the dashboard arriving are one continuous wait rather than a
-  // skeleton that blinks out into a line of grey text.
   if (isLoading) {
     return <PageLoading rows={4} label="Loading dashboard" />
   }
@@ -105,11 +90,6 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     )
   }
 
-  // Tagging follows the same permission as every other dashboard write rather
-  // than the Edit toggle. Edit mode is for arranging widgets and a label is not
-  // part of a layout, so requiring a layout session to add one is why tagging a
-  // dashboard was effectively hidden. `can_edit` is Redash's own `can_modify`,
-  // which already answers yes for an admin.
   const canEdit = Boolean(dashboard.can_edit)
 
   const handlePositionsChange = (changed: WidgetPosition[]) => {
@@ -131,7 +111,6 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     position: { col: number; row: number; sizeX: number; sizeY: number },
     paramMappings: ParameterMapping[]
   ) => {
-    // Convert parameter mappings array to record
     const parameterMappings: Record<string, unknown> = {}
     for (const m of paramMappings) {
       parameterMappings[m.name] = {
@@ -174,12 +153,6 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     }
   }
 
-  // No confirm here, unlike deleting a visualization: this only appears inside
-  // an explicit edit session, and a removed widget can be added straight back
-  // from the same toolbar, so a prompt on each one would fight the arranging.
-  // The failure path is another matter: the widget vanished from the grid
-  // whatever the server said, so a refused delete looked exactly like an
-  // accepted one until the page was reloaded.
   const handleRemoveWidget = (widgetId: number) => {
     deleteWidget.mutate(
       { dashboardId: id, widgetId },
@@ -198,10 +171,6 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     <PageContainer>
       <div className="flex items-start justify-between mb-6">
         <div>
-          {/* Without this the document outline starts at the widget h2s and
-              the page has no heading of its own. */}
-          {/* Starring belongs where you are when you decide a dashboard is
-              worth coming back to, not only in the row on the list page. */}
           <div className="flex items-center gap-2">
             <h1 className="m-0">
               <EditInPlace
@@ -257,9 +226,6 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
         </div>
       </div>
 
-      {/* Hidden while arranging the layout: in edit mode the widgets are being
-          moved, not read, and a control that re-runs every one of them is noise
-          there. */}
       {!isEditing && dashboardParameters.length > 0 && (
         <ParametersBar parameters={dashboardParameters} onChange={setDashboardValues} />
       )}

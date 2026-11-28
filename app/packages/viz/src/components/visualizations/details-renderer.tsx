@@ -12,21 +12,12 @@ interface DetailsRendererProps {
 
 export function DetailsRenderer({ visualization, data }: DetailsRendererProps) {
   const [rowIndex, setRowIndex] = useState(0)
-  // The paging position belongs to the result it was chosen in. Re-running a
-  // query that returned four rows into one that returns two used to leave the
-  // index past the end, and the renderer claimed "No data to display." for a
-  // result that plainly had data. Adjusted during render, which is React's own
-  // pattern for state that has to follow a prop: an effect would commit and
-  // paint the stale row first and correct it in a second pass, and this
-  // project's react-hooks/set-state-in-effect rule rejects that write anyway.
   const [pagedRows, setPagedRows] = useState(data.rows)
   const isNewResult = pagedRows !== data.rows
   if (isNewResult) {
     setPagedRows(data.rows)
     setRowIndex(0)
   }
-  // Read through the reset rather than off state, so THIS render already draws
-  // the first row of the new result instead of relying on React discarding it.
   const currentIndex = isNewResult ? 0 : rowIndex
 
   const options = visualization.options as Record<string, unknown>

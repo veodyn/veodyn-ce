@@ -21,14 +21,8 @@ vi.mock('@/components/shared/toast-provider', async () => {
   return { ...actual, useToast: () => ({ error: toastError, success: toastSuccess }) }
 })
 
-// The wire shapes, not a convenient invention. `to_dict()` returns id, name,
-// type and icon; `options` is added only under `all=True`, which is what the
-// single-destination read passes and the list does not. A test whose list
-// carries options cannot see the bug where the form reads the list.
 const listItem = { id: 3, name: 'Ops mail', type: 'email', icon: 'fa-envelope' }
 
-// The detail read masks secrets: Redash sends `--------` in place of the
-// stored value, and expects that exact string back if the secret is unchanged.
 const MASK = '--------'
 const detail = {
   ...listItem,
@@ -57,10 +51,6 @@ let postCount = 0
 let listGets = 0
 let detailGets = 0
 
-// DestinationResource.post reads req["type"], req["name"] and req["options"]
-// straight out of the body with no require_fields guard, so a missing key is a
-// KeyError and Flask answers 500 having written nothing. Modelled here so a
-// body the real backend would reject fails the test instead of passing.
 const REQUIRED_BY_BACKEND = ['type', 'name', 'options']
 
 function postDestination() {
@@ -100,9 +90,6 @@ beforeEach(() => {
 afterEach(() => resetStores())
 
 async function renderPage() {
-  // The route reads `params` via use(), which suspends on mount even for an
-  // already-resolved promise, so the render is wrapped in an awaited act() to
-  // flush that microtask (same idiom as app/kpis/[kpiId]/page.test.tsx).
   await act(async () => {
     renderWithProviders(<DestinationEditPage params={Promise.resolve({ destinationId: '3' })} />)
   })
@@ -114,9 +101,6 @@ async function loadedNameInput(): Promise<HTMLElement> {
   return input
 }
 
-// DynamicForm's labels are not associated with their inputs, so the config
-// fields are reached by position: [0] is the destination name, [1] the first
-// schema field. The secret renders as type=password and has no textbox role.
 function addressesInput(): HTMLElement {
   return screen.getAllByRole('textbox')[1]
 }
@@ -128,8 +112,6 @@ describe('editing an alert destination', () => {
     await loadedNameInput()
     await waitFor(() => expect(addressesInput()).toHaveValue('ops@example.com'))
 
-    // Which endpoint answered is the whole point: the list has no options to
-    // give, so a form fed from it shows a blank config and saves the blank.
     expect(detailGets).toBeGreaterThan(0)
     expect(listGets).toBe(0)
   })
@@ -165,9 +147,6 @@ describe('editing an alert destination', () => {
     await user.type(addressesInput(), 'eu-ops@example.com')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    // ConfigurationContainer.update() swaps this exact placeholder back for the
-    // stored value. Sending anything else here, or dropping the key, replaces a
-    // working credential with the mask or with nothing.
     await waitFor(() =>
       expect(posted?.options).toEqual({ addresses: 'eu-ops@example.com', api_key: MASK })
     )

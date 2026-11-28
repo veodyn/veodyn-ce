@@ -23,18 +23,10 @@ export function ShareDashboardDialog({ open, onClose, dashboard }: ShareDashboar
   const unshareDashboard = useUnshareDashboard()
   const canPublish = usePolicy().canPublishDashboard()
   const [expiry, setExpiry] = useState('')
-  // Built from this origin, never from the `public_url` Redash sends. That
-  // string is on Redash's own configured host, which under Kubernetes is an
-  // in-cluster service name that resolves for nobody the link was shared with.
-  // See lib/public-links.
   const token = shareToken(dashboard)
   const publicUrl = token ? publicLinkUrl(dashboardPublicPath(token)) : null
   const isPublic = !!token
 
-  // Two reasons this toggle can be unavailable, and they are not the same
-  // thing, so they do not share a sentence. The permission one is the rule the
-  // Redash fork now enforces on the mint itself, so a user who is told no here
-  // would have been told no there too.
   const blockedReason = !canPublish
     ? 'You do not have permission to share this dashboard publicly. An administrator can grant publish_dashboard to your group.'
     : !USE_REAL_API
@@ -61,9 +53,6 @@ export function ShareDashboardDialog({ open, onClose, dashboard }: ShareDashboar
               <p className="text-sm font-medium">Public Access</p>
               <p className="text-xs text-muted-foreground">Anyone with the link can view this dashboard</p>
             </div>
-            {/* The shared primitive rather than a second hand-built toggle: this
-                one had no focus ring at all, and announced itself as a pressed
-                button rather than a switch that is on. */}
             <Switch
               aria-label="Toggle public access"
               checked={isPublic}
@@ -74,9 +63,6 @@ export function ShareDashboardDialog({ open, onClose, dashboard }: ShareDashboar
           {blockedReason && (
             <p className="text-xs text-muted-foreground">{blockedReason}</p>
           )}
-          {/* Offered only while there is still a decision to make. Once a link
-              exists its expiry was already fixed at mint time, and a field that
-              silently changed nothing would be worse than no field. */}
           {!isPublic && !blockedReason && (
             <LinkExpiryField
               value={expiry}

@@ -26,10 +26,6 @@ interface DynamicFormProps {
   className?: string
 }
 
-// A boolean option can hold a string, because these forms used to render every
-// non-numeric field as a text input and saved whatever was typed. Boolean() on
-// "false" is true, so the box would show the opposite of what is stored until
-// the next save. Read the words back the way a person meant them.
 function isChecked(value: unknown): boolean {
   if (typeof value === 'string') {
     const word = value.trim().toLowerCase()
@@ -38,20 +34,6 @@ function isChecked(value: unknown): boolean {
   return Boolean(value)
 }
 
-// Pure, so it can be shared between the inline field-level check below and a
-// pre-submit check a page runs before saving. An empty field is not a shape
-// error: that is what `required` already covers, and flagging it here too
-// would show two different complaints about one blank field.
-//
-// `fieldName` drives a shape check beyond "does it parse": the schema this
-// form renders from is Redash's `configuration_schema`, a plain JSON Schema
-// object whose only way to say "this string field holds a JSON document" is
-// a `(JSON` suffix in the title (see schema-fields.ts's looksLikeJsonField).
-// It has no room to also say what shape the parsed JSON should take, so
-// there is nothing schema-driven to key this check off of. `default_devices`
-// is hardcoded here rather than generalized: it is the one JSON field in the
-// connector set that is a list of objects, and getting that wrong at save
-// time was the actual finding this guards.
 export function jsonFieldError(value: unknown, fieldName?: string): string | null {
   const text = typeof value === 'string' ? value : ''
   if (text.trim() === '') return null
@@ -80,8 +62,6 @@ function numberOrText(type: string, raw: string): unknown {
 }
 
 export function DynamicForm({ fields, values, onChange, className }: DynamicFormProps) {
-  // One call, suffixed per field below: fields come from a .map(), and useId()
-  // cannot be called inside a loop.
   const baseId = useId()
 
   const handleChange = (name: string, value: unknown) => {

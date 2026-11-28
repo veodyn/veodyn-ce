@@ -1,10 +1,3 @@
-// The schema browser's column shapes, and the job it may have to wait on.
-//
-// Every query runner reports its columns differently: some send `["id", "ts"]`,
-// some send `[{name, type}]`, and some send an object whose `type` is null. The
-// schema tree renders `col.type` straight into the row, so a shape this
-// normalizer does not handle shows up as "undefined" beside a real column name
-// rather than as an error anyone would file.
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { getSchema } from './data-sources'
 import { JOB_STATUS } from './types'
@@ -41,8 +34,6 @@ describe('getSchema request', () => {
     })
   })
 
-  // Refresh is what makes Redash re-introspect rather than serve its cache, so
-  // the "Refresh schema" button does nothing at all if the param is dropped.
   it('asks for a refresh when told to', async () => {
     get.mockResolvedValue({ schema: [] })
 
@@ -80,8 +71,6 @@ describe('column shapes across query runners', () => {
     ])
   })
 
-  // A runner that knows the column but not its type sends null, and `undefined`
-  // would be rendered verbatim next to the column name.
   it('turns a null column type into an empty string', async () => {
     get.mockResolvedValue({ schema: [{ name: 'events', columns: [{ name: 'id', type: null }] }] })
 
@@ -189,23 +178,14 @@ describe('getSchema when the backend hands back a job', () => {
     await rejects
   })
 
-  // A refresh still running past the ceiling used to resolve with an empty
-  // array, which the schema browser renders exactly like a source that has no
-  // tables. Every other way out of the loop throws, so this one has to as well,
-  // and it has to say "timed out" rather than anything about the schema being
-  // empty.
   it('throws when the job is still running past the wait ceiling', async () => {
     get.mockImplementation(async (path: string) => {
       if (path.startsWith('jobs/')) {
-        // Jump the clock the way a genuinely slow refresh would, without making
-        // the test walk 30 real poll iterations.
         vi.setSystemTime(Date.now() + 31_000)
       }
       return { job: { id: 'job-9', status: JOB_STATUS.PENDING, error: '' } }
     })
 
-    // The assertion is attached before the clock moves, so the rejection never
-    // passes through a tick with no handler on it.
     const rejects = expect(getSchema(3, true)).rejects.toThrow('Schema refresh timed out')
     await vi.advanceTimersByTimeAsync(1000)
 
@@ -227,8 +207,6 @@ describe('getSchema when the backend hands back a job', () => {
   })
 })
 
-// The poll is a 30s loop with a 1s sleep in it. Without a signal it outlives the
-// page that asked for it, unlike pollJob in jobs.ts next door.
 describe('getSchema honours an abort signal', () => {
   it('threads the signal into the schema request itself', async () => {
     get.mockResolvedValue({ schema: [] })
@@ -261,7 +239,6 @@ describe('getSchema honours an abort signal', () => {
     controller.abort()
 
     await expect(getSchema(3, true, controller.signal)).rejects.toThrow('Aborted')
-    // Only the schema request itself, never a jobs/ poll.
     expect(get.mock.calls.filter(([path]) => String(path).startsWith('jobs/'))).toEqual([])
   })
 
@@ -272,13 +249,11 @@ describe('getSchema honours an abort signal', () => {
     const rejects = expect(getSchema(3, true, controller.signal)).rejects.toMatchObject({
       name: 'AbortError',
     })
-    // Let the first poll land and the 1s interval timer be scheduled.
     await vi.advanceTimersByTimeAsync(0)
     const callsBeforeAbort = get.mock.calls.length
     controller.abort()
 
     await rejects
-    // And it does not sneak in one more poll after the abort.
     await vi.advanceTimersByTimeAsync(3000)
     expect(get).toHaveBeenCalledTimes(callsBeforeAbort)
   })

@@ -1,9 +1,3 @@
-// `update_feed` runs the same `_check` `create_feed` does and answers with the
-// same SLUG_TAKEN, QUERY_UNREADABLE and BINDING_INVALID refusals, so they have
-// to land at the field that caused them here too and not in the page banner.
-//
-// Mock mode's store never refuses an update, so the mutation is pinned, the
-// same arrangement the create page's test uses.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -36,8 +30,6 @@ afterEach(() => {
 
 const params = Promise.resolve({ slug: 'vehicles-live' })
 
-// Already dark, so Save submits straight through instead of stopping at the
-// going-dark confirm: what this file is about is where the refusal lands.
 async function saveAndBeRefused(error: unknown) {
   const attempts = useMockDataStore.getState().publishAttempts['vehicles-live']
   useMockDataStore.setState({

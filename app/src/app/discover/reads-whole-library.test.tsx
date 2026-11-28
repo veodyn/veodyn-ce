@@ -7,17 +7,6 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import DiscoverPage from './page'
 
-// Discover promises "the most notable dashboards and queries across the org" and
-// was calling the PAGED hooks, which fetch page_size 25. So the ranking saw at
-// most the first 25 of each, in whatever order the backend returned them.
-//
-// The diagnostic case on the reference instance: favorites are the hard top tier
-// in rankDiscover, so a favourited object should always surface. One favourited
-// query never appeared, because it sat past row 25 and was never in the input
-// set at all. The tiering worked; the read was short.
-//
-// Against the real API, because mock mode returns the whole array and merely
-// labels it page_size 25, which is exactly how a 25-row cap survived unnoticed.
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -25,7 +14,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 const TOTAL = 78
 const FAVOURITE_NAME = 'Regional History'
 
-// Favourited and last in the list, so it falls outside the first server page.
 const library = Array.from({ length: TOTAL }, (_, i) => ({
   ...mockQueries[0],
   id: 3000 + i,
@@ -67,7 +55,6 @@ describe('Discover reads the whole library', () => {
   it('surfaces a favourited query that sits past the first server page', async () => {
     renderWithProviders(<DiscoverPage />)
 
-    // Favorites are the top tier, so this is first, not merely present.
     const links = await screen.findAllByRole('link')
     expect(links[0]).toHaveTextContent(FAVOURITE_NAME)
     expect(screen.getByLabelText('Favorite')).toBeInTheDocument()
@@ -77,20 +64,11 @@ describe('Discover reads the whole library', () => {
     renderWithProviders(<DiscoverPage />)
     await screen.findAllByRole('link')
 
-    // fetchAllPages asks for 100 at a time. The paged hook asked for 25, which
-    // is the whole defect, so the size on the wire is the thing to assert.
     expect(queryPageSizes.length).toBeGreaterThan(0)
     expect(queryPageSizes.every((size) => size > 25)).toBe(true)
   })
 
   it('finds a query the ranking never surfaced, which the old search could not', async () => {
-    // VD-004 and VD-005 are two halves of one behaviour: filtering before
-    // ranking is useless if the candidate list is the first 25 rows.
-    //
-    // Query 060 specifically, and not an early one. A first draft searched for
-    // Query 002, which passed against the paged hooks too because row 2 is
-    // inside the first server page. A term that the broken version can also find
-    // proves nothing.
     const user = userEvent.setup()
     renderWithProviders(<DiscoverPage />)
     await screen.findAllByRole('link')

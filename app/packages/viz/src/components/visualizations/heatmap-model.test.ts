@@ -16,9 +16,6 @@ const mapping: RedashHeatmapOptions['columnMapping'] = {
   count: 'value',
 }
 
-// Three rows on the SAME (x, y) cell with three DIFFERENT values. A fixture
-// with one row per cell cannot tell sum, avg, min and max apart, since they
-// would all agree on the single value.
 const multiRowData: QueryResultData = {
   columns,
   rows: [
@@ -78,14 +75,6 @@ describe('buildHeatmapModel', () => {
     })
 
     it('keeps two category pairs whose text runs together into the same string as separate cells', () => {
-      // ('New York', 'West') and ('New', 'York West') are different cells that
-      // a plain-space join flattens into one 'New York West' key: the two rows
-      // aggregated into a single 30, and BOTH rendered cells drew it.
-      //
-      // The requirement asserted here is that distinct category pairs stay
-      // distinct cells. Which separator (or encoding) achieves that is the
-      // fix, not the requirement, so nothing below names one: the assertions
-      // read the map's SIZE and its VALUES, never a key.
       const collidingPairs: QueryResultData = {
         columns,
         rows: [
@@ -102,9 +91,6 @@ describe('buildHeatmapModel', () => {
 
   describe('category order', () => {
     it('preserves first-seen row order for categories, not sorted order', () => {
-      // Rows arrive in an order that is neither alphabetical nor reversed, so
-      // a switch from Set insertion order to a sorted array would be caught
-      // regardless of which sort direction it introduced.
       const outOfAlphaOrder: QueryResultData = {
         columns,
         rows: [
@@ -185,9 +171,6 @@ describe('buildHeatmapModel', () => {
     })
   })
 
-  // Value validity (null, empty, non-numeric, and the genuine zero that has to
-  // keep counting) has its own file, heatmap-model-values.test.ts. Column
-  // resolution against a stale mapping has heatmap-model-columns.test.ts.
   describe('column fallback resolution', () => {
     it('falls back to the first two columns for x and y, and the first remaining numeric column for value, when no mapping is given', () => {
       const model = buildHeatmapModel({}, multiRowData)
@@ -195,23 +178,14 @@ describe('buildHeatmapModel', () => {
     })
   })
 
-  // Outlier clipping (clipOutliers) has its own file,
-  // heatmap-model-clipping.test.ts, split out once the combined file crossed
-  // the project's file-size threshold.
 })
 
 describe('shouldShowValues', () => {
-  // Pins the constant to the literal 150 from the brief, not just to itself:
-  // a test that only exercised the threshold via its own name would keep
-  // passing if the constant's value silently drifted.
   it('sets the density threshold to exactly 150 cells', () => {
     expect(HEATMAP_VALUE_DENSITY_THRESHOLD).toBe(150)
   })
 
   describe('the auto boundary, checked at the exact cell counts the brief names', () => {
-    // 10 and 1000 would pass whichever side of `<` or `<=` the code landed
-    // on. Only the two grid sizes either side of the line prove which side
-    // the implementation actually chose.
     it('shows values at exactly 150 cells', () => {
       expect(shouldShowValues('auto', 150)).toBe(true)
     })

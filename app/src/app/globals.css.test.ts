@@ -4,15 +4,6 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_PALETTE, DEFAULT_PALETTE_DARK } from '@/lib/config-schema'
 
-// Deliberately not `new URL('./globals.css', import.meta.url)`: Vite's
-// import-analysis plugin statically rewrites that exact literal pattern (its
-// static-asset-URL convention) into a dev-server-relative URL under the
-// jsdom test environment, which then fails file reads with a scheme error
-// unrelated to the assertions below.
-// The palette moved into tokens.css when the pinned-light `.light` block pushed
-// globals.css past the file-size limit. Both are read and concatenated, so these
-// assertions keep describing "the stylesheet" rather than tracking which half a
-// token currently lives in.
 const here = dirname(fileURLToPath(import.meta.url))
 const css = ['tokens.css', 'globals.css'].map((f) => readFileSync(join(here, f), 'utf8')).join('\n')
 
@@ -31,8 +22,6 @@ describe('globals.css Editorial Light light tokens', () => {
 
   it('defines the semantic status pair (paired with icon/text at call sites)', () => {
     expect(css).toContain('--status-fresh: #2E7D4F')
-    // Darkened from #C08A2D, which failed WCAG AA on both light surfaces (see
-    // the contrast suite below).
     expect(css).toContain('--status-stale: #94671F')
   })
 
@@ -75,15 +64,7 @@ describe('globals.css chart tokens track the schema defaults', () => {
   })
 })
 
-// Status text is real 12px-and-up copy (the at-risk badge, the stale scorecard
-// line), so it has to clear WCAG 2.1 AA for normal text: 4.5:1. Computed here
-// from the shipped hex tokens so a palette tweak cannot quietly drop below it.
 const lightTokens = (() => {
-  // The selector is a list, not a bare `:root`: the light tokens are shared with
-  // `.light`, which is what lets a widget pinned light undo an ancestor `.dark`.
-  // Matching only `:root {` silently found no block and threw, which is the
-  // right failure but for the wrong reason, so the selector part is matched
-  // loosely and the block is still identified by what it declares.
   const block = css
     .match(/:root[^{]*{([^}]*)}/g)
     ?.find((b) => b.includes('--status-stale'))

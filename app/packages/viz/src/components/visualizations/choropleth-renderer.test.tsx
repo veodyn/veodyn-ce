@@ -5,8 +5,6 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/utils'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
 
-// react-map-gl needs WebGL. Mock it to render children into inspectable nodes
-// and expose the props each subcomponent received.
 vi.mock('react-map-gl/maplibre', () => ({
   default: ({ children }: { children?: React.ReactNode }) => <div data-testid="map">{children}</div>,
   Source: ({ data, children }: { data: unknown; children?: React.ReactNode }) => (
@@ -49,9 +47,6 @@ const data: QueryResultData = {
 
 describe('ChoroplethRenderer', () => {
   it('degrades to a muted message when key/value columns are unset', () => {
-    // No geojson MSW handler is registered here on purpose: with the columns
-    // unset the renderer gates useVizGeoJson off (enabled: false), so no fetch
-    // fires and MSW's onUnhandledRequest guard stays quiet.
     renderWithProviders(<ChoroplethRenderer visualization={viz({})} data={data} />)
     expect(screen.getByText(/requires key and value columns/i)).toBeInTheDocument()
   })
@@ -128,10 +123,6 @@ describe('ChoroplethRenderer', () => {
     }
 
     it('repaints matched regions when the documentElement theme class flips, with no data or option change', async () => {
-      // At value 100 (the max of this series), getSequentialScaleHex's OKLab mix
-      // lands at t=1, which round-trips a hex color back to itself exactly (see
-      // chart-colors.ts). That lets this test pin an exact rgb() string for each
-      // theme rather than only asserting the two states differ.
       document.documentElement.style.setProperty('--card', '#FFFFFF')
       document.documentElement.style.setProperty('--chart-1', '#112233')
 
@@ -145,10 +136,6 @@ describe('ChoroplethRenderer', () => {
       await waitFor(() => expect(screen.getByTestId('source')).toBeInTheDocument())
       expect(usFill()).toBe('rgb(17, 34, 51)')
 
-      // Flip the theme the way authenticated-layout.tsx does it: the class on
-      // document.documentElement, not the React theme context. Change the token
-      // values alongside it, standing in for the stylesheet rule a real .dark
-      // class would otherwise apply.
       document.documentElement.style.setProperty('--card', '#000000')
       document.documentElement.style.setProperty('--chart-1', '#AABBCC')
       document.documentElement.classList.add('dark')

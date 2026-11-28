@@ -15,7 +15,6 @@ interface TableEditorProps {
   onChange: (options: Record<string, unknown>) => void
 }
 
-/** Redash's own kinds and labels, minus `json`, which nothing here renders. */
 const DISPLAY_AS = [
   { value: 'text', label: 'Text' },
   { value: 'number', label: 'Number' },
@@ -48,7 +47,6 @@ export function TableEditor({ options: rawOptions, columns, onChange }: TableEdi
   return (
     <div className="space-y-4">
       <div>
-        {/* Heading for the list below, not a label for any one row: each row's checkbox has no text label of its own here. */}
         <div className="text-sm font-medium mb-2">Columns</div>
         <div className="space-y-3 max-h-96 overflow-y-auto">
           {columnConfig.map((col, i) => {
@@ -67,8 +65,6 @@ export function TableEditor({ options: rawOptions, columns, onChange }: TableEdi
                     placeholder={col.name}
                     className="flex-1 h-7 text-xs"
                   />
-                  {/* The arrows reorder the table's columns, not the rows of this
-                      editor, which is the reading a bare arrow invites. */}
                   <IconButton
                     tooltip="Move column up"
                     variant="ghost"
@@ -95,8 +91,6 @@ export function TableEditor({ options: rawOptions, columns, onChange }: TableEdi
                     v && patch(col.name, { displayAs: v as RedashTableColumnOptions['displayAs'] })
                   }
                 >
-                  {/* Named per column: a row of identical "Display as" selects
-                      reads the same to a screen reader. */}
                   <SelectTrigger size="sm" aria-label={`Display ${col.name} as`} className="h-7">
                     <SelectValue />
                   </SelectTrigger>

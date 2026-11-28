@@ -1,14 +1,8 @@
-// What this has to get right is not "parse SQL". It is "know when you cannot".
-// A wrong column list would tell an analyst their correct column is wrong,
-// which is worse than the mismatch it exists to catch, so most of these cases
-// are about returning null rather than about returning names.
 import { describe, expect, it } from 'vitest'
 import { reconcileValueColumn, sqlOutputColumns } from './sql-output-columns'
 
 describe('sqlOutputColumns', () => {
   it('reads the alias the AI actually wrote', () => {
-    // The statement from the report: the card said `vehicle_count` while the
-    // SQL beside it said `distinct_vehicle_count`.
     expect(
       sqlOutputColumns(
         'SELECT count(DISTINCT vehicle_id) AS distinct_vehicle_count FROM historical.vehicles'
@@ -74,7 +68,6 @@ describe('sqlOutputColumns', () => {
     })
 
     it('on an implicit alias, which cannot be told from a trailing keyword', () => {
-      // `x IS NOT NULL` would come back as a column called NULL.
       expect(sqlOutputColumns('SELECT a + b total FROM t')).toBeNull()
       expect(sqlOutputColumns('SELECT a IS NOT NULL FROM t')).toBeNull()
     })
@@ -105,9 +98,6 @@ describe('reconcileValueColumn', () => {
   })
 
   it('refuses to choose between several, and leaves the field as it was', () => {
-    // Picking one here would be the same class of mistake as the mismatch: an
-    // answer asserted rather than known. The card shows what the SQL returns
-    // and the analyst decides.
     expect(reconcileValueColumn('vehicle_count', ['day', 'a', 'b'])).toEqual({
       column: 'vehicle_count',
       corrected: false,

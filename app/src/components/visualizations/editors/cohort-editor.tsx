@@ -24,16 +24,6 @@ export function CohortEditor({ options: rawOptions, columns, onChange }: CohortE
     onChange({ ...rawOptions, [key]: value })
   }
 
-  // The four keys are Redash's own (viz-lib cohort/getOptions), so a cohort
-  // saved in Redash renders here and one saved here renders there. The LABELS
-  // are not: Redash calls these "Date (Bucket)", "Stage", "Bucket Population
-  // Size" and "Stage Value", which say nothing to someone reading the grid
-  // this app draws. These follow the renderer's own vocabulary instead
-  // (cohort, stage, total), so the editor and the visualization agree.
-  //
-  // Declared as one list because the same four fields drive both the selects
-  // and the missing-column hint below; two hand-kept copies would drift the
-  // moment a label changed.
   const fields = [
     {
       id: dateColumnId,
@@ -61,11 +51,6 @@ export function CohortEditor({ options: rawOptions, columns, onChange }: CohortE
     },
   ] as const
 
-  // buildCohortModel returns an empty grid unless all four are set
-  // (src/components/visualizations/cohort-model.ts), and the renderer's own
-  // fallback text names the columns generically. Listing the ones still
-  // missing here is the difference between "I have not finished configuring
-  // this" and a visualization that looks broken.
   const missing = fields.filter((field) => !options[field.key])
 
   return (
@@ -78,7 +63,6 @@ export function CohortEditor({ options: rawOptions, columns, onChange }: CohortE
               <SelectValue placeholder="Select column..." />
             </SelectTrigger>
             <SelectContent>
-              {/* Keeps a chosen column clearable: without this item the select has no way back to unset. */}
               <SelectItem value="">Select column...</SelectItem>
               {columns.map((c) => (
                 <SelectItem key={c.name} value={c.name}>{c.name}</SelectItem>

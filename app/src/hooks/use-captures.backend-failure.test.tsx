@@ -1,10 +1,3 @@
-// The half of the Feed Health defect that lives below the page: with a backend
-// configured, a 404 from /api/captures has to reach the caller as an error. It
-// nearly did not. `withFixtureFallback` swaps in fixtures on a 503 ("not wired
-// yet"), and a fourth status quietly joining that list would put mock captures
-// on a real instance, which is the same lie the page was telling in a
-// different place. Real-API mode is forced here, so this file is separate from
-// use-captures.test.tsx, which covers mock mode.
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -27,8 +20,6 @@ describe('useCaptures against a configured backend', () => {
     const { result } = renderHook(() => useCaptures(), { wrapper })
 
     await waitFor(() => expect(result.current.isError).toBe(true))
-    // Not [] and not the fixtures: either would render as a healthy instance
-    // with nothing in it.
     expect(result.current.data).toBeUndefined()
   })
 

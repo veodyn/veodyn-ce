@@ -1,9 +1,3 @@
-// The example package's own test.
-//
-// The mechanism (registration, the import boundary) is tested elsewhere:
-// index.test.ts and plugin-boundary.test.ts. This file proves the plugin
-// itself is real: it registers into the shared registry with origin
-// 'plugin', and it actually mounts.
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { MockVisualization, QueryResultData } from '@/lib/mock-data'
@@ -11,8 +5,6 @@ import { registerVisualization, registeredVisualizations } from '@veodyn/viz'
 import { authoringFor } from '@veodyn/viz/lib/visualizations'
 import { HELLO_PANEL_TYPE, helloPanelPlugin } from './hello-panel'
 
-// Same reason a tenant package's own panel test does it: registration is per
-// module graph, and this graph is the one under test.
 registerVisualization(helloPanelPlugin)
 
 function viz(): MockVisualization {

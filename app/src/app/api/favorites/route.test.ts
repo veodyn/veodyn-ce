@@ -1,18 +1,7 @@
 // @vitest-environment node
-//
-// The proxy in front of the sidecar's favorites. Two things matter here and
-// nowhere else: the browser's credential has to reach the backend, because a
-// favorite belongs to a person rather than to the instance, and the type
-// segment is caller input that must not be forwarded blind.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FeatureDescriptor } from '@/features/types'
 
-// The closed list of kinds the item route will relay is derived from the
-// installed features, so a suite that asserted a relay against whatever the
-// tree held was really asserting which packages were in it. The registry is
-// stubbed with two kinds of this file's own instead: the relay is exercised for
-// a kind this build serves, and the case below it stays a kind this build does
-// not.
 vi.mock('@/features/generated-registry', async () => {
   const { Star } = await import('lucide-react')
   const FEATURES: Record<string, FeatureDescriptor> = {
@@ -87,9 +76,6 @@ describe('GET /api/favorites', () => {
   })
 
   it('takes the reports URL when only that half is configured', async () => {
-    // One veodyn-api serves /kpis, /reports and /favorites, and helm points
-    // both vars at it. Reading only the KPI one would break report favorites on
-    // an instance that configured just the reports half.
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValue(new Response(JSON.stringify({ kpi: [], report: [] }), { status: 200 }))
@@ -108,9 +94,6 @@ describe('GET /api/favorites', () => {
 })
 
 describe('POST/DELETE /api/favorites/:type/:id', () => {
-  // Both kinds here are the stub registry's, which is what lets this case be
-  // about the verbs and the empty-body status rather than about which feature
-  // packages the tree it runs in contains.
   it('adds with POST and removes with DELETE, passing 204 through bare', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -147,8 +130,6 @@ describe('POST/DELETE /api/favorites/:type/:id', () => {
       params('dashboard', '1')
     )
 
-    // Dashboards are Redash's, and this proxy carries a browser credential: an
-    // unknown kind is refused here rather than tried against the sidecar.
     expect(res.status).toBe(400)
     expect(fetchSpy).not.toHaveBeenCalled()
   })

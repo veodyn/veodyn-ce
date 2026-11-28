@@ -12,9 +12,6 @@ describe('readWidgetTheme', () => {
     expect(readWidgetTheme({ theme: 'dark' })).toBe('dark')
   })
 
-  // A visualization saved before this option existed has no `theme` key at all,
-  // and it has to keep behaving exactly as it did rather than pinning itself to
-  // whatever an absent value happens to coerce to.
   it.each([
     ['no key', {}],
     ['null options', null],

@@ -67,20 +67,13 @@ describe('readServerSession', () => {
     cookieJar.set('session', 'whatever')
 
     expect(await readServerSession()).toBeNull()
-    // The distinction that matters: mock mode signs itself in on the client, so
-    // answering `anonymous` here would bounce every demo visitor to /login.
     expect(redashFetch).not.toHaveBeenCalled()
   })
 
   it('does not ask Redash at all on a route the middleware marked public', async () => {
-    // A share link, an embed or an invite. Nothing there reads the session, so
-    // a round trip in front of that HTML buys nothing, and on an embed the
-    // latency is the product. Only a SIGNED-IN reader would have paid it: an
-    // outside recipient carries no cookie and short-circuits below anyway.
     requestHeaders.set('x-veodyn-public-route', '1')
     cookieJar.set('session', 'abc')
 
-    // null, not anonymous: declining to ask is not a claim that nobody is here.
     expect(await readServerSession()).toBeNull()
     expect(redashFetch).not.toHaveBeenCalled()
   })
@@ -101,8 +94,6 @@ describe('readServerSession', () => {
       payload: SESSION_OK,
       needsApiKeyHeal: false,
     })
-    // Redash wants csrf_token alongside the session, so this must be the whole
-    // header rather than the one cookie the gate above looked at.
     expect(redashFetch).toHaveBeenCalledWith('/api/session', {
       cookie: 'session=abc; csrf_token=xyz; redash_api_key=key',
     })
@@ -127,8 +118,6 @@ describe('readServerSession', () => {
     cookieJar.set('session', 'abc')
     answers(500, {})
 
-    // A backend that fell over is not a verdict about who the reader is. Mapping
-    // it to `anonymous` would redirect a signed-in user to /login over a blip.
     expect(await readServerSession()).toBeNull()
   })
 

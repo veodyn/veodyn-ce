@@ -1,7 +1,3 @@
-// A cookie-less browser could open /users, /settings and /admin/status in a
-// configured deployment: the shell rendered first and asked about the session
-// afterwards. These pin the gate, and pin that it stays out of the way of mock
-// mode and of the routes that exist for people with no session.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -9,7 +5,6 @@ const ORIGIN = 'https://veodyn.example'
 
 async function loadMiddleware(redashUrl: string | undefined) {
   vi.resetModules()
-  // The module reads the flag once at import, so each mode needs its own import.
   vi.stubEnv('NEXT_PUBLIC_REDASH_URL', redashUrl ?? '')
   return (await import('@/middleware')).middleware
 }
@@ -54,8 +49,6 @@ describe('the session gate in a configured deployment', () => {
   })
 
   it('does not redirect the MCP endpoint, which authenticates for itself', async () => {
-    // An MCP client sends a Redash API key, not a session cookie, and wants a
-    // status code rather than an HTML sign-in page.
     const middleware = await loadMiddleware('https://redash.example')
 
     const response = middleware(request('/mcp'))
@@ -77,11 +70,8 @@ describe('the session gate in a configured deployment', () => {
   )
 
   it.each([
-    // Analyst routes, not anonymous links.
     '/reports/publications',
     '/dashboards/publications',
-    // A bare startsWith would have exempted every one of these from the gate,
-    // silently, the moment someone added the route.
     '/mcp-admin',
     '/mcpanything',
     '/loginhistory',

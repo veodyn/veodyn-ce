@@ -1,11 +1,3 @@
-// A filter on a date column. `captured_at >= 2026` used to compile into
-// perfectly valid SQL that ClickHouse then refused:
-//
-//   Code: 41. DB::Exception: Cannot parse DateTime: while converting '2026' to
-//   DateTime64(3, 'UTC'). (CANNOT_PARSE_DATETIME)
-//
-// The value was quoted as an ordinary string literal, because only numeric
-// columns had a rule about what belongs in them.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'

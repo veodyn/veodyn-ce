@@ -18,8 +18,6 @@ vi.mock('@/services/ai/chat-client', async (importOriginal) => ({
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
-// Monaco does not run in jsdom, so the editor is a plain textarea here. Every
-// assertion below is about the SQL the page holds, never Monaco internals.
 vi.mock('./query-editor', () => ({
   QueryEditor: ({ value, onChange }: { value: string; onChange: (next: string) => void }) => (
     <textarea
@@ -42,23 +40,18 @@ describe('QueryEditorPage with AI disabled', () => {
   it('renders the manual editor with no AI affordance and no extra chrome', async () => {
     renderQueryEditorPage({ aiEnabled: false })
 
-    // The manual path is complete: schema browser, controls, editor, results.
     expect(await screen.findByLabelText('SQL editor')).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Run' })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Save/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Format' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Search schema...')).toBeInTheDocument()
 
-    // Nothing AI is mounted: no prompt bar, no mode toggle, no Visual builder.
     expect(screen.queryByRole('textbox', { name: 'Generate SQL with AI' })).not.toBeInTheDocument()
     expect(screen.queryByRole('tablist', { name: 'Authoring mode' })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'Visual' })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: 'SQL Editor' })).not.toBeInTheDocument()
     expect(screen.queryByText('Visual builder')).not.toBeInTheDocument()
 
-    // And the editor pane keeps exactly its two original rows, in order, so
-    // the disabled build has no layout shift from an empty AI wrapper: the
-    // controls row, and the resizable editor/results split.
     const rows = Array.from(editorPane().children)
     expect(rows).toHaveLength(2)
     expect(rows[0]).toContainElement(screen.getByRole('button', { name: 'Run' }))
@@ -67,13 +60,6 @@ describe('QueryEditorPage with AI disabled', () => {
   })
 
   it('exposes the editor splitter as a keyboard-operable separator that actually moves the split', async () => {
-    // react-resizable-panels sizes a group by summing each panel's own
-    // offsetHeight (see `ne()` in the library), not the group's own rect.
-    // jsdom never runs layout, so offsetHeight is always 0; with a 0 group
-    // size the library defers computing a layout at all, and a keyboard
-    // nudge against that deferred state throws an internal invariant error
-    // ("Previous layout not found for panel index 1") instead of moving
-    // anything. This stands in for the real layout only a browser gives it.
     const offsetHeight = vi
       .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
       .mockReturnValue(300)
@@ -86,9 +72,6 @@ describe('QueryEditorPage with AI disabled', () => {
       handle.focus()
       expect(handle).toHaveFocus()
 
-      // The role and the attribute alone would pass even if the key press
-      // were silently swallowed, so the assertion that matters is that the
-      // numeric position actually changed, not merely that it is present.
       const before = handle.getAttribute('aria-valuenow')
       expect(before).not.toBeNull()
 
@@ -132,7 +115,6 @@ describe('QueryEditorPage with AI enabled', () => {
     expect(screen.getByRole('tab', { name: 'Visual' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'SQL Editor' })).toBeInTheDocument()
 
-    // "Above the editor" is a document-order claim, not a styling one.
     expect(editorPane()).toContainElement(prompt)
     expect(prompt.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
@@ -151,9 +133,6 @@ describe('QueryEditorPage with AI enabled', () => {
     )
     renderQueryEditorPage({ aiEnabled: true })
 
-    // Name the table first. The bar no longer picks one for you: on a source
-    // with several tables the pick used to be schema[0], which on the real
-    // instance is the catalog of table names.
     await user.type(
       await screen.findByLabelText('SQL editor'),
       'select * from vehicle_locations'
@@ -168,19 +147,13 @@ describe('QueryEditorPage with AI enabled', () => {
     expect(screen.getByLabelText('SQL editor')).toHaveValue(
       'SELECT device_id FROM vehicle_locations'
     )
-    // The grounding is the data source schema, not the prompt.
     expect(received?.dataset.table).toBe('vehicle_locations')
     expect(received?.dataset.columns.map((column) => column.name)).toContain('device_id')
 
-    // A draft is a draft: it is never executed for the analyst.
     expect(screen.queryByText('Running query...')).not.toBeInTheDocument()
     expect(screen.queryByText(/mock/i)).not.toBeInTheDocument()
   })
 
-  // The defect this replaces: an empty editor on a multi-table source got a
-  // draft written against historical._catalog, with a rationale asserting that
-  // the catalog was the only accessible table, and a count that returned 0 for
-  // a table holding 347,839 rows.
   it('asks which table rather than generating against a guess', async () => {
     renderQueryEditorPage({ aiEnabled: true })
 
@@ -192,13 +165,9 @@ describe('QueryEditorPage with AI enabled', () => {
     const user = userEvent.setup()
     renderQueryEditorPage({ aiEnabled: true })
 
-    // It belongs to the toggle's own row, which is above the columns the toggle
-    // switches, so it is not inside the editor pane either mode replaces.
     const button = await screen.findByRole('button', { name: 'Create with AI' })
     expect(editorPane()).not.toContainElement(button)
 
-    // Visual is where it was missing: the builder has no prompt of its own, so
-    // switching modes used to take the only AI entry point off the page.
     await user.click(screen.getByRole('tab', { name: 'Visual' }))
     expect(await screen.findByText('Visual builder')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Generate SQL with AI' })).not.toBeInTheDocument()
@@ -216,11 +185,6 @@ describe('aiDatasetFromSchema', () => {
     { name: 'stops', columns: [{ name: 'stop_id', type: 'String' }] },
   ]
 
-  // It used to ground on schema[0] whenever the editor was empty. On the real
-  // instance schema[0] is historical._catalog, the table that lists the other
-  // tables, so a new query was told the catalog was its only table and wrote
-  // SQL against it, explaining that "only historical._catalog is accessible
-  // directly". A guess handed to the model as a fact reads back as one.
   it('grounds on nothing rather than guessing when the SQL names no table', () => {
     expect(aiDatasetFromSchema(schema, '')).toEqual({ table: '', columns: [] })
   })
@@ -231,7 +195,6 @@ describe('aiDatasetFromSchema', () => {
       { name: 'historical.trips', columns: [{ name: 'route', type: 'String' }] },
     ]
 
-    // No choice to get wrong, and the catalog is never the intended one.
     expect(aiDatasetFromSchema(single, '').table).toBe('historical.trips')
   })
 
@@ -246,7 +209,6 @@ describe('aiDatasetFromSchema', () => {
   })
 
   it('does not match a table name inside a longer identifier', () => {
-    // Two candidates and neither is named, so there is nothing to fall back to.
     expect(aiDatasetFromSchema(schema, 'SELECT * FROM stops_archive').table).toBe('')
   })
 

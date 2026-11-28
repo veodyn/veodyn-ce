@@ -81,9 +81,6 @@ describe('config-schema', () => {
     expect(cfg.ai.endpoint).toBeNull()
   })
 
-  // Omitted means "offer every visualization this build registers". Null is the
-  // value that says so, and a default of [] would instead read as "offer
-  // nothing" and empty the type selector on every instance that never asked.
   it('defaults visualizations.enabled to null, meaning offer everything', () => {
     expect(veodynConfigSchema.parse({}).visualizations.enabled).toBeNull()
     expect(veodynConfigSchema.parse({ visualizations: {} }).visualizations.enabled).toBeNull()
@@ -95,9 +92,6 @@ describe('config-schema', () => {
     expect(cfg.visualizations.enabled).toEqual(['TABLE', 'MAP'])
   })
 
-  // The type selector and the Visual builder are client components, so a rule
-  // that stopped at the server would filter nothing. Both fields have to make
-  // the crossing, not just the allowlist.
   it('ships the visualizations allowlist and audience overrides to the client', () => {
     const cfg = veodynConfigSchema.parse({
       visualizations: { enabled: ['TABLE'], audience: { EXAMPLE_IMAGE_PANEL: 'analyst' } },
@@ -112,15 +106,11 @@ describe('config-schema', () => {
     })
   })
 
-  // Empty rather than absent, so every reader can index it without a guard.
   it('defaults visualizations.audience to no overrides', () => {
     expect(veodynConfigSchema.parse({}).visualizations.audience).toEqual({})
     expect(NEUTRAL_CONFIG.visualizations.audience).toEqual({})
   })
 
-  // The audience vocabulary is closed. A typo like 'analysts' has to fail at
-  // boot, where it is one message, rather than silently leaving a type in the
-  // picker an operator meant to hide.
   it('rejects an audience that is not one of the two values', () => {
     expect(() =>
       veodynConfigSchema.parse({ visualizations: { audience: { TABLE: 'analysts' } } })
@@ -131,8 +121,6 @@ describe('config-schema', () => {
     ).toEqual({ TABLE: 'internal' })
   })
 
-  // A name this build does not know is tolerated (it is dropped where the list
-  // is read); a name that is not a string is a malformed config.
   it('accepts an unknown type name but rejects a non-string one', () => {
     expect(
       veodynConfigSchema.parse({ visualizations: { enabled: ['NOT_IN_THIS_BUILD'] } }).visualizations

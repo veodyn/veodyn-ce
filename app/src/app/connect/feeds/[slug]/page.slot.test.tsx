@@ -1,12 +1,7 @@
-// The publishedFeed.schedule seam on a feed's detail page.
-//
-// A separate file from page.test.tsx, which mocks the registry as empty at
-// module scope, so the filled case needs its own module graph.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import type { FeatureDescriptor } from '@/features/types'
 
-/** Whatever a feature puts in the publishedFeed.schedule slot, standing in for it. */
 function SchedulePanelStub({ slug }: { slug: string }) {
   return <p>Publishing {slug} every 5 minutes</p>
 }

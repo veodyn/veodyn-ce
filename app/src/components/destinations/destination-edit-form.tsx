@@ -17,15 +17,6 @@ import { useUpdateDestination } from '@/hooks/use-destinations'
 import type { MockDestination, MockDestinationType } from '@/lib/mock-data'
 import { PageContainer } from '@/components/layout/page-container'
 
-/**
- * The edit form for one destination.
- *
- * It lives apart from the route so the route can render it only once the
- * destination has loaded, keyed by id. Seeding `useState` from a value that is
- * undefined on the first render (which is every first render, the destination
- * arrives from a query) left the form permanently blank, and Save then wrote
- * that blank name and an empty options object over the real ones.
- */
 export function DestinationEditForm({
   destination,
   typeSchema,
@@ -62,15 +53,6 @@ export function DestinationEditForm({
       return
     }
     try {
-      // `type` is not optional and not decoration: Redash reads req["type"]
-      // before it touches the record, so an update without it is a KeyError
-      // and nothing is saved. It is sent back unchanged; this form does not
-      // offer changing a destination's type.
-      //
-      // `options` may carry Redash's `--------` placeholder for a secret,
-      // which is correct to send verbatim: ConfigurationContainer.update()
-      // maps that exact string back to the stored value, so the credential
-      // survives. Anything that rewrites the placeholder would overwrite it.
       await updateDestination.mutateAsync({
         id: destination.id,
         name: name.trim(),
@@ -78,8 +60,6 @@ export function DestinationEditForm({
         options,
       })
     } catch (err) {
-      // A refused save used to be silent: mutate() swallowed the rejection and
-      // the form still showed the edits as though they had been stored.
       fail(err instanceof Error ? err.message : 'Could not save the destination.')
       return
     }

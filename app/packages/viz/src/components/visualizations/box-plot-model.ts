@@ -2,11 +2,6 @@ import type { QueryResultData } from '../../types/viz-data'
 import type { RedashBoxPlotOptions } from '../../services/redash/visualization-options'
 import { formatExactNumber } from '../../lib/chart-format'
 
-// Pure model for the box plot: no React, no DOM. Split out of
-// box-plot-renderer.tsx along the same seam cohort-model.ts uses, so the
-// statistics, the axis domain and the strings a screen reader reads can be
-// asserted as plain input/output rather than only through a rendered plot.
-
 export interface BoxStats {
   category: string
   min: number
@@ -71,29 +66,11 @@ export function computeBoxStats(category: string, values: number[]): BoxStats {
   }
 }
 
-// Breathing room at each end of the axis, as a share of the data's own extent,
-// so the tallest whisker and the lowest outlier are not drawn on the frame.
 const DOMAIN_PADDING = 0.05
-// Domain for a distribution with no spread at all (every sample identical),
-// where a share of the extent would be zero. Scaled off the value itself so a
-// flat series of 1000 does not get a domain of plus or minus half a unit.
 const FLAT_PADDING = 0.05
 const FLAT_PADDING_FLOOR = 0.5
-// How many gridlines the axis aims for. Real tick count varies: ticks are
-// round multiples inside the domain, not the domain's own endpoints.
 const TICK_TARGET = 5
 
-// The axis domain is the data's own extent, padded, and is deliberately NOT
-// anchored at zero. Zero-anchoring is honest for a magnitude, where a mark's
-// length from the baseline is the value (a bar). A box encodes position and
-// spread: nothing about it is measured from zero, so a forced zero baseline
-// adds empty plot instead of meaning. The demo fixture is the case that made
-// this visible: corridor travel times of 22 to 93 minutes were all squeezed
-// into the top of the plot over an empty lower two thirds.
-//
-// A distribution that genuinely straddles zero still reads correctly, because
-// the domain then contains zero and every tick below is a labelled negative.
-// Nothing here special-cases the sign.
 export function computeBoxPlotDomain(boxes: BoxStats[]): { domainMin: number; domainMax: number } {
   const values = boxes.flatMap((b) => [b.min, b.max, ...b.outliers])
   if (values.length === 0) return { domainMin: 0, domainMax: 1 }
@@ -104,15 +81,6 @@ export function computeBoxPlotDomain(boxes: BoxStats[]): { domainMin: number; do
   return { domainMin: lo - pad, domainMax: hi + pad }
 }
 
-// Round tick values INSIDE the domain, rather than slicing the domain itself
-// into equal parts. Slicing labels the padded endpoints, which are arbitrary
-// numbers (18.45, 96.55) nobody can read a value off. Snapping the domain to a
-// round step instead would drag it back towards zero for data that lives far
-// from it, undoing the fix above.
-//
-// Every tick is a multiple of the step, so zero is always among them when the
-// domain contains zero: a distribution straddling zero gets a labelled zero
-// line for free, with no special case.
 export function computeAxisTicks(domainMin: number, domainMax: number): number[] {
   const span = domainMax - domainMin
   if (!(span > 0)) return [domainMin]
@@ -122,10 +90,6 @@ export function computeAxisTicks(domainMin: number, domainMax: number): number[]
   const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude
   const first = Math.ceil(domainMin / step) * step
   const ticks: number[] = []
-  // The epsilon keeps a tick that lands exactly on the top of the domain from
-  // being dropped by binary-float noise, and toPrecision(12) drops that same
-  // noise from the value itself, which would otherwise label a round tick
-  // 0.30000000000000004.
   const limit = domainMax + step * 1e-9
   for (let i = 0; first + i * step <= limit; i += 1) ticks.push(Number((first + i * step).toPrecision(12)))
   return ticks
@@ -149,8 +113,6 @@ export function buildBoxPlotModel(data: QueryResultData, categoryCol: string, va
   return { boxes, domainMin, domainMax, ticks: computeAxisTicks(domainMin, domainMax) }
 }
 
-// The five-number summary in plot order, top to bottom, so the tooltip reads
-// down the box the way the eye does.
 export function boxSummaryRows(box: BoxStats): { label: string; value: string }[] {
   return [
     { label: 'Max', value: formatExactNumber(box.max) },
@@ -167,10 +129,6 @@ export function describeOutliers(box: BoxStats): string | null {
   return `${box.outliers.length} ${noun}: ${box.outliers.map((v) => formatExactNumber(v)).join(', ')}`
 }
 
-// The one string a column's accessible name is built from, sharing its numbers
-// with the tooltip through boxSummaryRows/describeOutliers. A box plot draws no
-// text at all except the category label, so without this a screen reader gets
-// the categories and nothing else: not a median, not a spread, not an outlier.
 export function describeBox(box: BoxStats): string {
   const summary = boxSummaryRows(box)
     .map((row) => `${row.label} ${row.value}`)

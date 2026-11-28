@@ -1,13 +1,5 @@
 'use client'
 
-// The presentational pieces of the app sidebar: the brand mark, the nav and the
-// footer. Split from app-sidebar.tsx, which owns the state and the two shells
-// these render into (the desktop rail and the mobile drawer), so neither file
-// carries both jobs.
-//
-// Every piece takes `collapsed`. The mobile drawer always passes false: a
-// drawer you have deliberately opened has no reason to be a 56px rail.
-
 import type { ReactElement } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -24,28 +16,10 @@ import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { ThemeToggle } from '@/components/theme/theme-toggle'
 
-/**
- * The label of a collapsed rail item: still in the accessible tree, still
- * announced, just not taking horizontal space.
- *
- * `sr-only` rather than removing the text, so the link keeps its accessible
- * name and does not become an unnamed icon.
- */
 function ItemLabel({ label, collapsed }: { label: string; collapsed: boolean }) {
   return <span className={collapsed ? 'sr-only' : undefined}>{label}</span>
 }
 
-/**
- * Gives a collapsed rail item back the label the rail took away, on hover and
- * on keyboard focus.
- *
- * Only when collapsed: an expanded item already reads its own name, and a
- * tooltip that repeats a visible label is noise. This used to be a `title`
- * attribute, which the pointer gets after a browser-controlled delay of about a
- * second, in the OS tooltip style, and which a keyboard never gets at all. The
- * app mounts one TooltipProvider (see `app/providers.tsx`), so the machinery
- * that argument was avoiding is a single import now.
- */
 function RailTooltip({
   label,
   collapsed,
@@ -135,16 +109,12 @@ export function SidebarNav({
   sections: NavSection[]
   pathname: string
   collapsed?: boolean
-  /** Fires when a link is clicked. The mobile sheet uses this to close itself. */
   onNavigate?: () => void
 }) {
   return (
     <nav className={cn('flex flex-col gap-4 py-2', collapsed ? 'px-1.5' : 'px-2')}>
       {sections.map((section) => (
         <div key={section.id} className="flex flex-col gap-0.5">
-          {/* A collapsed rail has no width for "LIBRARY", and a truncated
-              heading is worse than none: the gap between groups already says
-              where one ends. The separator keeps that reading without text. */}
           {section.label && collapsed ? (
             <Separator className="my-1" />
           ) : section.label ? (
@@ -153,10 +123,6 @@ export function SidebarNav({
             </p>
           ) : null}
           {section.items.map((item) => {
-            // Section-parent links (e.g. /data) stay visually "active" for any
-            // nested route so the section reads as current, but only the exact
-            // path match may claim aria-current: otherwise a domain route like
-            // /data/transit would mark both /data and /data/transit as current.
             const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
             const isExactMatch = pathname === item.href
             return (
@@ -168,9 +134,6 @@ export function SidebarNav({
                   className={cn(
                     'flex items-center gap-3 rounded-md py-2 text-sm transition-colors',
                     collapsed ? 'justify-center px-0' : 'px-3',
-                    // The active background is the only thing marking the
-                    // current route once the labels are gone, so it stays
-                    // either way.
                     isActive
                       ? 'bg-accent text-foreground font-medium'
                       : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
@@ -198,16 +161,10 @@ export function SidebarFooter({
   onNavigate,
 }: {
   helpUrl: string | null
-  /** The product documentation site (brand.docs_url); help_url stays the tenant's own support site. */
   docsUrl: string | null
   onLogout: () => void | Promise<void>
   collapsed?: boolean
-  /** Absent in the mobile drawer, which is never a rail. */
   onToggleCollapsed?: () => void
-  // Profile is the only in-app link down here, and the sidebar outlives a
-  // client-side navigation, so without this the mobile drawer stays open on
-  // top of the page it just navigated to. Help opens a new tab and Sign Out
-  // tears the session down, so neither needs it.
   onNavigate?: () => void
 }) {
   const row = cn(
@@ -216,9 +173,6 @@ export function SidebarFooter({
   )
   return (
     <div className={cn('mt-auto flex flex-col gap-0.5 py-2', collapsed ? 'px-1.5' : 'px-2')}>
-      {/* Theme and collapsing are both properties of this browser rather than
-          of the account, so they sit together above the divider with the rest
-          of the chrome, not below it among Profile and Sign Out. */}
       <ThemeToggle collapsed={collapsed} />
       {onToggleCollapsed ? (
         <RailTooltip label="Expand sidebar" collapsed={collapsed}>
@@ -226,9 +180,6 @@ export function SidebarFooter({
             variant="ghost"
             size="sm"
             onClick={onToggleCollapsed}
-            // The name says what the click does, not what the state is, so a
-            // screen reader hears the action rather than having to infer it from
-            // a chevron. aria-expanded carries the state.
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
             className={cn(
@@ -246,8 +197,6 @@ export function SidebarFooter({
         </RailTooltip>
       ) : null}
       <Separator className="my-2" />
-      {/* The switcher is a name, an email and a menu: there is no honest way to
-          show it in a 56px rail, so it waits for the rail to open. */}
       {collapsed ? null : <IdentitySwitcher />}
       <RailTooltip label="Profile" collapsed={collapsed}>
         <Link href="/profile" onClick={onNavigate} className={row}>

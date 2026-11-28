@@ -1,6 +1,3 @@
-// The adapter half of KPI_HISTORY: everything the KPI page passes as a typed
-// prop has to be recovered from an options bag and a query result here, so this
-// is where the recovery is pinned.
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
@@ -53,8 +50,6 @@ describe('reading the columns', () => {
     })
   })
 
-  // The funnel's fallback, for the same reason: a widget created from a builder
-  // tile has no options at all, and an empty panel reads as a broken renderer.
   it('falls back to the first two columns when nothing is named', () => {
     expect(kpiHistoryColumns({}, data)).toEqual({
       timeColumn: 'measured_at',
@@ -70,8 +65,6 @@ describe('reading the readings', () => {
     ])
   })
 
-  // Plotted as 0 it would draw a dip the data does not have, which is worse
-  // than a shorter series: the reader cannot tell the difference.
   it('drops a row whose value is not a number rather than plotting it as zero', () => {
     const withGap: QueryResultData = {
       ...data,
@@ -86,10 +79,6 @@ describe('reading the readings', () => {
   })
 })
 
-// Everything Number() reads as a finite number without being one. Each of
-// these drew a reading at 0 or at 1 that the reader could not tell from a real
-// one, which for a chart whose whole subject is distance from a target means
-// invented dips and invented threshold breaches.
 describe('cells that look like readings and are not', () => {
   function readings(rows: Record<string, unknown>[]): { at: string; value: number }[] {
     return kpiHistoryReadings(OPTIONS, { columns: data.columns, rows })
@@ -100,8 +89,6 @@ describe('cells that look like readings and are not', () => {
     expect(readings([{ measured_at: '2026-03-05T06:00:00Z', on_time_pct: '\t\n' }])).toEqual([])
   })
 
-  // Picking a boolean column is a mis-click in the editor, not a data fault,
-  // and it drew a flat run of zeroes and ones under the thresholds.
   it('drops a boolean rather than plotting false as zero and true as one', () => {
     expect(readings([{ measured_at: '2026-03-05T06:00:00Z', on_time_pct: false }])).toEqual([])
     expect(readings([{ measured_at: '2026-03-05T06:00:00Z', on_time_pct: true }])).toEqual([])
@@ -111,8 +98,6 @@ describe('cells that look like readings and are not', () => {
     expect(readings([{ measured_at: '2026-03-05T06:00:00Z', on_time_pct: 'n/a' }])).toEqual([])
   })
 
-  // The reason strings cannot simply be refused: ClickHouse sends a Decimal as
-  // one, and refusing it would empty the chart of a perfectly good column.
   it('keeps a numeric string, which is how a ClickHouse Decimal arrives', () => {
     expect(readings([{ measured_at: '2026-03-05T06:00:00Z', on_time_pct: '91.40' }])).toEqual([
       { at: '2026-03-05T06:00:00Z', value: 91.4 },
@@ -144,8 +129,6 @@ describe('reading the target and the thresholds', () => {
     expect(kpiHistoryTarget({ target: { direction: 'lower-is-better' } })).toBeUndefined()
   })
 
-  // Half a pair would let statusBands clamp the missing side to the edge of the
-  // domain and shade half the plot a colour nobody asked for.
   it('takes thresholds only when both bounds are real numbers', () => {
     expect(kpiHistoryThresholds({ thresholds: { atRisk: 88, breached: 82 } })).toEqual({
       atRisk: 88,
@@ -165,8 +148,6 @@ describe('the registered renderer', () => {
     expect(label).toContain('Target 90%')
   })
 
-  // Distinct from the chart's own "No readings yet", which answers the KPI
-  // page's question. Here the query DID return rows and none of them plotted.
   it('says why it drew nothing rather than leaving a blank panel', () => {
     renderWithProviders(
       <KpiHistoryRenderer visualization={viz({ valueColumn: 'gone' })} data={data} />

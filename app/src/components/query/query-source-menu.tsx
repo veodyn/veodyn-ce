@@ -46,38 +46,17 @@ export function QuerySourceMenu({
   const toast = useToast()
   const [confirmingArchive, setConfirmingArchive] = useState(false)
 
-  // can_edit is Redash's can_modify, and it is the right rule for Schedule,
-  // API Key, Permissions and the draft toggle: those all go through
-  // require_object_modify_permission.
   const canEdit = query.can_edit || currentUser?.isAdmin
-  // Archiving does not. QueryResource.delete is guarded by
-  // require_admin_or_owner(query.user_id) (redash/handlers/queries.py:431),
-  // with no has_access arm, so an ACL editor who was granted MODIFY has
-  // can_edit, sees Archive, and gets a 403 on it. Owner or admin only, which is
-  // what currentUser.canEdit answers.
   const canArchive = currentUser?.canEdit(query) === true
   const isShared = !query.is_draft
-  // Centralised so the row menu on /queries and this one cannot describe the
-  // same act differently. The description is the part that matters here: see
-  // confirmArchive below.
   const archiveCopy = removalCopy('query', query.name)
 
   const handleFork = async () => {
     const forked = await forkQuery.mutateAsync(query.id)
-    // Redash forks into a draft: Query.fork builds a bare Query, and the
-    // is_draft column defaults to true. With the draft workflow off there is no
-    // control anywhere that would get the copy back out of that state, so it
-    // would sit in its author's list and nobody else's for good. Same second
-    // request the create path needs, for the same reason.
     if (!draftsEnabled) await updateQuery.mutateAsync({ id: forked.id, is_draft: false })
     router.push(`/queries/${forked.id}/source`)
   }
 
-  // Archiving a query is not the tidy-up the label suggests. Query.archive
-  // (node/redash/models/__init__.py:491-505) clears the schedule, deletes
-  // every alert on the query and deletes every widget built on every one of its
-  // visualizations; unarchiving brings none of that back. This fired on one
-  // unconfirmed click and said none of it, so the dialog is the change.
   const confirmArchive = () => {
     archiveQuery.mutate(query.id, {
       onSuccess: () => {
@@ -96,21 +75,10 @@ export function QuerySourceMenu({
     updateQuery.mutate({ id: query.id, is_draft: isShared })
   }
 
-  // Names the audience, because that is the only thing the action changes: the
-  // query joins or leaves the list the rest of the org browses. It grants and
-  // revokes nothing, since the read path gates on data source access alone.
-  // Absent entirely unless the draft workflow is on: with the flag off saving
-  // already shares the query, so this would be the one control that could take
-  // it back out of the shared list, and "draft" is a word the product never
-  // otherwise uses.
   const shareItem = isShared
     ? { label: 'Make it a draft', icon: PenLine }
     : { label: 'Share with the team', icon: Users }
 
-  // Publishing a visualization is deliberately NOT here. It is a per-tab act
-  // (the ScreenShare button on the active visualization tab), because a menu
-  // this far from the tabs can only publish "the query", and the one time it
-  // did, it published visualizations[0] whatever tab was on screen.
   const menuItems = [
     { label: 'Fork', icon: GitFork, onClick: handleFork, show: true },
     { ...shareItem, onClick: handleToggleDraft, show: canEdit && draftsEnabled },
@@ -130,9 +98,6 @@ export function QuerySourceMenu({
   return (
     <>
       <DropdownMenu>
-        {/* A lone kebab beside Run and Save says nothing about what it holds
-            (Share, Schedule, Permissions, Archive), and it is the only way to
-            reach any of them. */}
         <Tooltip>
           <TooltipTrigger
             render={

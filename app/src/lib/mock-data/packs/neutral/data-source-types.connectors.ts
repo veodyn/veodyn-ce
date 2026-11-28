@@ -1,15 +1,5 @@
-// The transport/ITS connector family, split out of data-source-types.ts.
-//
-// These entries mirror runners built on the fork's `connector_base`
-// (node/redash/query_runner/connector_base.py), descriptions included, because
-// the data-source form renders those as help text. connector_base appends four
-// more fields to every runner in the family after whatever the runner declares;
-// they live once in COMMON_CONNECTOR_FIELDS and are spread into each entry.
-
 import type { ConfigSchemaProperty, MockDataSourceType } from '../types/data-source-types'
 
-// connector_base.build_configuration_schema, verbatim and in the order the real
-// schema appends them. Each `order` array below ends with the same four names.
 const COMMON_CONNECTOR_FIELDS: Record<string, ConfigSchemaProperty> = {
   request_timeout: { type: 'number', title: 'Request Timeout (seconds)', default: 30 },
   redis_url: { type: 'string', title: 'Redis URL for PubSub (optional)', default: '' },
@@ -74,11 +64,6 @@ export const connectorDataSourceTypes: MockDataSourceType[] = [
     },
   },
   {
-    // Mirrors TMDD.configuration_schema() in
-    // node/redash/query_runner/tmdd_config.py, plus the four common fields.
-    // The real schema's `enum` and `minLength`/`maxLength` facets are omitted:
-    // nothing in schema-fields.ts reads them. The property SET is what must
-    // match, and neutral.test.ts asserts it literally.
     type: 'tmdd',
     name: 'TMDD Center-to-Center',
     configuration_schema: {

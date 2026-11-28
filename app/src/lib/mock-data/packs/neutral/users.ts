@@ -1,11 +1,5 @@
 import type { MockUser } from '../types/users'
 
-// profile_image_url carries a synthesised gravatar URL rather than an empty
-// string, because that is what Redash actually returns: User.profile_image_url
-// falls back to gravatar.com/avatar/<md5(email)> for anyone with no upload
-// (node/redash/models/users.py). Mock mode used to return '', so nothing here
-// ever exercised the "this is a gravatar, draw initials instead" path.
-
 export const mockUsers: MockUser[] = [
   {
     id: 1,
@@ -87,10 +81,6 @@ export const mockUsers: MockUser[] = [
     is_email_verified: false,
     auth_type: 'password',
   },
-  // The second identity that can publish. Four-eyes needs two of them, and
-  // with only one the report subsystem could be submitted for review and then
-  // never approved by anybody, which is what a walkthrough of a demo instance
-  // ran into.
   {
     id: 6,
     name: 'Maya Reviewer',

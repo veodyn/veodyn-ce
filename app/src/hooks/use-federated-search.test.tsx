@@ -10,9 +10,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import * as federatedSearchModule from '@/services/search/federated-search'
 import type { MockQuery } from '@/lib/mock-data'
 
-// Partial mock: wrap the real federatedSearch in a vi.fn so this file can
-// assert what it was called with (query, signal), while calls still pass
-// through to the real implementation, so results stay genuine.
 vi.mock('@/services/search/federated-search', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/search/federated-search')>()
   return { ...actual, federatedSearch: vi.fn(actual.federatedSearch) }
@@ -43,16 +40,6 @@ function wrapper({ children }: { children: ReactNode }) {
   )
 }
 
-/**
- * Empty EVERY collection the store holds, not a named four.
- *
- * Federated search assembles its sources from the registry, so which
- * collections can produce a match is a property of which features this build
- * installs: the named list used to say `kpis` and would have had to say
- * `reports` next, and neither exists in a build without that feature. Every
- * pack fixture is a match waiting to leak into these assertions, so the honest
- * clear is all of them.
- */
 function emptyEveryCollection() {
   const patch: Record<string, unknown[]> = {}
   for (const [key, value] of Object.entries(useMockDataStore.getState())) {

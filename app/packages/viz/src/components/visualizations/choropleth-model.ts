@@ -8,8 +8,6 @@ export interface ChoroplethModel {
   min: number
   max: number
   matchedCount: number
-  // Rows whose geometry cell could not be read, in geometry-column mode. Always
-  // 0 in map mode, where regions come from the bundled asset.
   skippedCount: number
 }
 
@@ -28,9 +26,6 @@ function emptyModel(skippedCount = 0): ChoroplethModel {
   }
 }
 
-// A value is joinable only when it is present and finite. Rejecting null and
-// '' before Number(...) matters: both coerce to 0, which would turn a no-data
-// row into a matched region shaded at the bottom of the scale.
 function numericValue(raw: unknown): number | undefined {
   if (raw == null || raw === '') return undefined
   const value = Number(raw)
@@ -42,8 +37,6 @@ function domain(values: number[]): { min: number; max: number } {
   return { min: Math.min(...values), max: Math.max(...values) }
 }
 
-// Geometry-column mode: each row IS a region, so there is nothing to match.
-// The row's own key labels the feature and its own value shades it.
 function buildFromGeometryColumn(
   options: RedashChoroplethOptions,
   data: QueryResultData,
@@ -89,11 +82,6 @@ function buildFromGeometryColumn(
   return { featureCollection: { type: 'FeatureCollection', features }, min, max, matchedCount, skippedCount }
 }
 
-// Pure join and color: no React, no fetch, no MapLibre. Given the choropleth
-// options, a query result, and geometry, produces a colored FeatureCollection
-// plus min, max, and the matched-region count. The color scale is injected
-// (colors.makeScale) so this stays testable without the DOM; the renderer
-// passes getSequentialScaleHex for concrete WebGL fills.
 export function buildChoroplethModel(
   options: RedashChoroplethOptions,
   data: QueryResultData,
@@ -104,8 +92,6 @@ export function buildChoroplethModel(
     return buildFromGeometryColumn(options, data, colors)
   }
 
-  // A 200 response that is not a real FeatureCollection (missing or non-array
-  // features) must degrade to the renderer's no-data state, not throw.
   if (!geojson || !Array.isArray(geojson.features)) {
     return emptyModel()
   }
@@ -123,10 +109,6 @@ export function buildChoroplethModel(
     }
   }
 
-  // Resolve each feature's joined value before picking a domain, so the scale
-  // reflects only values that actually land on a region. A row that never
-  // joins to a geometry feature (e.g. an outlier key with no matching
-  // country) must not widen the domain and compress the matched regions.
   const joined = geojson.features.map((feature) => {
     const featureKey = targetField ? feature.properties?.[targetField] : undefined
     const value = featureKey != null ? valueByKey.get(String(featureKey)) : undefined
@@ -144,9 +126,6 @@ export function buildChoroplethModel(
       ...feature,
       properties: {
         ...feature.properties,
-        // The tooltip labels a region from __key in both modes. Here it is the
-        // property the join matched on, which is the only name the bundled
-        // geometry carries that the analyst chose.
         __key: featureKey == null ? null : String(featureKey),
         __value: matched ? value : null,
         fillColor: matched ? scale(value as number) : colors.noValue,

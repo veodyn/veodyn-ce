@@ -6,9 +6,7 @@ import { useToggleFavorite, type FavoriteType } from '@/hooks/use-favorites'
 import { IconButton } from '@/components/shared/icon-button'
 
 interface FavoritesControlProps {
-  /** Which library the object belongs to. The hook picks the backend from it. */
   type: FavoriteType
-  /** A Redash id is a number; a KPI or report id is its slug. */
   id: number | string
   isFavorite: boolean
   className?: string
@@ -19,8 +17,6 @@ export function FavoritesControl({ type, id, isFavorite, className }: FavoritesC
 
   return (
     <IconButton
-      // A filled star and an empty one only read as a pair once you have seen
-      // both, so the tooltip names the state as well as the action.
       tooltip={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
       type="button"
       variant="ghost"

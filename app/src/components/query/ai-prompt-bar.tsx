@@ -16,11 +16,6 @@ interface AiPromptBarProps {
   dataset: AiDataset
   currentSql: string
   onGenerated: (sql: string) => void
-  /**
-   * Why generation is off, when it is. Said rather than hidden: a bar that
-   * vanishes for some data sources reads as a missing feature, and the reason
-   * ("takes json, not SQL") is the thing worth knowing.
-   */
   blockedReason?: string | null
 }
 
@@ -38,16 +33,10 @@ export function AiPromptBar({
   const [prompt, setPrompt] = useState('')
   const [result, setResult] = useState<GenerateSqlResponse | null>(null)
 
-  // A superseded or unmounted generation must not overwrite a newer draft. Each
-  // submit gets its own controller and a monotonic token: a new submit aborts
-  // the old request, and only the current token's response is applied.
   const controllerRef = useRef<AbortController | null>(null)
   const tokenRef = useRef(0)
   useEffect(() => () => controllerRef.current?.abort(), [])
 
-  // The latest editor content, so a response can be dropped when the analyst
-  // hand-edits the draft while the generation is still pending. A new submit is
-  // not the only way the base moves out from under an in-flight request.
   const currentSqlRef = useRef(currentSql)
   useEffect(() => {
     currentSqlRef.current = currentSql
@@ -76,16 +65,12 @@ export function AiPromptBar({
     controllerRef.current = controller
     const token = tokenRef.current + 1
     tokenRef.current = token
-    // The editor content this generation is based on. If the analyst hand-edits
-    // the draft before the response lands, applying it would clobber that edit.
     const baseSql = currentSql
 
     generation.mutate(
       { prompt: trimmedPrompt, dataset, currentSql, signal: controller.signal },
       {
         onSuccess: (response) => {
-          // Ignore a response the editor has already moved past, whether from a
-          // newer generation (token) or a manual edit under this one (baseSql).
           if (token !== tokenRef.current) return
           if (currentSqlRef.current !== baseSql) return
           setResult(response)
@@ -110,11 +95,6 @@ export function AiPromptBar({
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
           placeholder={
-            // "off for this data source" was untrue for the block an author
-            // meets most: an empty editor on a source with several tables,
-            // which naming one turns on. It also contradicted the reason
-            // printed directly below. The placeholder now states only the part
-            // that is always true, and the specific reason stays the answer.
             blocked ? 'SQL generation is off' : isIteration ? 'Edit with prompt' : 'Describe the SQL you want'
           }
           disabled={blocked}
@@ -142,8 +122,6 @@ export function AiPromptBar({
         </p>
       ) : null}
       {blocked ? (
-        // status, not alert: nothing failed. The offer was never applicable to
-        // this source, and saying so is the whole content of the line.
         <p id={errorId} role="status" className="text-xs text-muted-foreground">
           {blockedReason} Write SQL manually below.
         </p>

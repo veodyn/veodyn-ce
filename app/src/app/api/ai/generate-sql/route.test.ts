@@ -42,7 +42,6 @@ describe('POST /api/ai/generate-sql: gate and caller auth', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  // ── Finding 1: authenticate the caller before doing any work ───────────────
   it('refuses an unauthenticated caller before running the mock', async () => {
     const { POST } = await loadRoute({
       enabled: true,
@@ -50,12 +49,11 @@ describe('POST /api/ai/generate-sql: gate and caller auth', () => {
       realMode: false,
     })
 
-    const response = await POST(request(validPayload)) // no session cookie
+    const response = await POST(request(validPayload))
     const body = await response.json()
 
     expect(response.status).toBe(401)
     expect(body).toMatchObject({ id: 'E_AUTH_001' })
-    // The mock never ran: no SQL leaked to an anonymous caller.
     expect(body).not.toHaveProperty('sql')
   })
 
@@ -68,7 +66,7 @@ describe('POST /api/ai/generate-sql: gate and caller auth', () => {
       realMode: true,
     })
 
-    const response = await POST(request(validPayload)) // no session cookie
+    const response = await POST(request(validPayload))
 
     expect(response.status).toBe(401)
     expect(await response.json()).toMatchObject({ id: 'E_AUTH_001' })
@@ -84,7 +82,7 @@ describe('POST /api/ai/generate-sql: gate and caller auth', () => {
       session: 'invalid',
     })
 
-    const response = await POST(authedRequest()) // cookie present but not valid
+    const response = await POST(authedRequest())
 
     expect(response.status).toBe(401)
     expect(await response.json()).toMatchObject({ id: 'E_AUTH_001' })
@@ -109,8 +107,6 @@ describe('POST /api/ai/generate-sql: gate and caller auth', () => {
 
     await POST(incoming)
 
-    // A cancelled AI request must be able to abort the upstream session check,
-    // so the route hands requireSession the request's own signal, not nothing.
     expect(sessionValidationSignals.at(-1)).toBe(incoming.signal)
   })
 

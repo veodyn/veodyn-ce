@@ -1,21 +1,5 @@
 'use client'
 
-// The one unauthenticated visualization route. It resolves an unlisted share
-// token to a single visualization and its latest result, so it needs no session
-// and runs no query: a revoked token, an expired one, a token that was never
-// issued, and an outage upstream all end on the same "no longer available"
-// panel rather than an error boundary or a sign-in redirect.
-//
-// Reached by /embed in middleware.ts PUBLIC_ROUTES. That entry is matched on a
-// segment boundary (`pathname === '/embed' || startsWith('/embed/')`), so
-// /embed/public/<token> is already covered and a second entry would only be a
-// second thing to keep in sync.
-//
-// The page fills the viewport. Its audience is a webview on a wall screen as
-// much as an iframe in a document, and the host iframe or webview is the
-// sizing surface either way. Charts size themselves to exactly that surface;
-// a TABLE sizes to its rows instead, so the wrapper scrolls rather than clips
-// (see the wrapper below for what clipping cost).
 import { use } from 'react'
 import type { CSSProperties } from 'react'
 import { Link2Off } from 'lucide-react'
@@ -35,7 +19,6 @@ function Unavailable() {
         <CardHeader className="justify-items-center text-center">
           <Link2Off className="size-8 text-muted-foreground" aria-hidden="true" />
           <CardTitle>
-            {/* The only heading on the page: there is no visualization to name. */}
             <h1 className="font-display text-2xl font-medium tracking-tight">
               This visualization is no longer available.
             </h1>
@@ -70,8 +53,6 @@ export default function PublicEmbedPage({
   const search = use(searchParams)
   const refresh = refreshIntervalMs(search.refresh)
   const parameters = publicParameters(search)
-  // The token is a lookup key and is never rendered, so a screenshot of the
-  // dead-link panel cannot hand a working token back out.
   const {
     data: payload,
     isLoading,
@@ -87,35 +68,18 @@ export default function PublicEmbedPage({
     )
   }
 
-  // One branch for every refusal: unknown token, revoked, expired, a backend
-  // that is not configured, and a request that failed outright.
   if (isError || !payload || (payload.data === null && payload.status === 'unavailable')) return <Unavailable />
 
-  // A payload can arrive without a result: the owning query has never run.
-  // Whether that is fatal is the type's call, not this page's. A `needs:
-  // 'none'` plugin (a wall image panel) draws from EMPTY_QUERY_RESULT; a chart
-  // is a dead link, exactly as it was when the route answered 404 for it.
   const data = visualizationData(payload.visualization.type, payload.data)
   if (!data) return <Unavailable />
 
   return (
     <div
-      // overflow-auto, not hidden: a chart fills exactly 100dvh and never
-      // scrolls, but QueryResultTable sizes to its rows, and with the document
-      // scrollbar removed a public TABLE taller than the viewport clipped its
-      // lower rows and its pagination with no way to reach them.
       className="h-dvh w-full overflow-auto bg-background"
-      // Charts size themselves from this variable (see chart-frame.tsx); on a
-      // page that is nothing but the visualization, the room they have is the
-      // viewport itself.
       style={{ [CHART_FILL_VAR]: '100dvh' } as CSSProperties}
     >
       <h1 className="sr-only">{payload.visualization.name || 'Shared visualization'}</h1>
       <VisualizationRenderer
-        // The id and the timestamps are not part of the public contract: Redash
-        // sends none of them, a reader has no use for when the chart was
-        // configured, and the renderer reads neither. A local stand-in and empty
-        // strings, rather than values invented to fill the type.
         visualization={{
           ...payload.visualization,
           id: PUBLIC_VISUALIZATION_ID,

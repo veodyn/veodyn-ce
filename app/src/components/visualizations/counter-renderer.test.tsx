@@ -50,14 +50,6 @@ describe('CounterRenderer countRow', () => {
     expect(screen.getByText('45')).toBeInTheDocument()
   })
 
-  // jsdom does no layout, so this cannot assert the pixels that actually broke
-  // (measured in a browser instead: the box was 24px around a 30px number).
-  // What it CAN pin is the rule those pixels came from. `container-type: size`
-  // means the box never grows to fit its children, so with `h-full` against an
-  // auto-height parent (a report <figure>, the embed route) it collapses and
-  // overflow-hidden crops the value. aspect-ratio is what gives it a definite
-  // height there while staying inert under a definite-height parent. Dropping
-  // either class silently reintroduces a clipped counter on every report.
   it('keeps an aspect ratio so a size-contained box cannot collapse under an auto-height parent', () => {
     const { container } = render(
       <CounterRenderer visualization={viz({ countRow: true })} data={data} />,
@@ -68,15 +60,9 @@ describe('CounterRenderer countRow', () => {
     )
 
     expect(box.className).toContain('aspect-[4/1]')
-    // h-full has to stay too: it is what makes the ratio yield in a dashboard
-    // tile, where the parent does supply a height.
     expect(box.className).toContain('h-full')
   })
 
-  // The other half of the fix. The ratio alone still cropped below ~600px of
-  // width and in the smallest dashboard tile (~60px of content area, clipped
-  // long before any of this). These drop the supporting lines rather than grow
-  // the box, so the value itself is never the thing that gets cut.
   it('drops the label and trend rather than the value when the box is short', () => {
     const { container } = render(
       <CounterRenderer
@@ -88,15 +74,10 @@ describe('CounterRenderer countRow', () => {
     const label = required(box.lastElementChild, 'counter label')
 
     expect(label.className).toContain('[@container_(max-height:4.5rem)]:hidden')
-    // The value is the first child and carries no hide rule at any height.
     expect(required(box.firstElementChild, 'counter value').className).not.toContain('hidden')
   })
 })
 
-// A counter's caption is the one line of text it has, so a type name landing
-// there costs the reader the only thing telling them what the number is. On
-// /dashboards/15 the Current Weather panel read `86.56` over the word
-// `Counter`, with no unit: degrees, humidity and wind speed all look like that.
 describe('CounterRenderer caption', () => {
   function named(name: string): MockVisualization {
     return { ...viz({}), name }
@@ -106,7 +87,6 @@ describe('CounterRenderer caption', () => {
     render(<CounterRenderer visualization={named('Counter')} data={data} />)
 
     expect(screen.queryByText('Counter')).not.toBeInTheDocument()
-    // The column instead, which at least says what was measured.
     expect(screen.getByText('vehicle_id')).toBeInTheDocument()
   })
 

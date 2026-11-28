@@ -1,11 +1,3 @@
-/**
- * The dashboard renders one control per parameter its widgets promote, and
- * applying a value reaches the widgets underneath.
- *
- * The add-widget dialog has always written `options.parameterMappings`; until
- * now nothing read them, so a dashboard with parameters offered no way to set
- * them and every widget ran with none supplied.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -93,7 +85,6 @@ describe('a dashboard whose widgets promote parameters', () => {
     expect(await screen.findByLabelText('Region')).toBeInTheDocument()
   })
 
-  // widget-level stays private to the widget, so it must not appear up here.
   it('leaves a widget-level parameter off the dashboard', async () => {
     seedDashboard([parameterisedWidget()])
     await renderPage()

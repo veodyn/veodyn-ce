@@ -1,15 +1,5 @@
-// The two palettes, as data, for a widget that pins its own appearance.
-//
-// widget-theme-boundary.tsx applies these as inline custom properties rather
-// than a CSS class: a nested scope class does not survive this project's CSS
-// pipeline, its rules reaching no stylesheet the browser loads.
-//
-// The token set is exactly what `.dark` overrides in tokens.css;
-// widget-theme-palette.test.ts re-reads that file and fails if these drift.
-
 export type ThemeTokens = Readonly<Record<string, string>>
 
-/** The tokens a theme switch changes. Everything else is theme-independent. */
 export const THEME_TOKEN_NAMES: readonly string[] = [
   '--accent',
   '--accent-foreground',

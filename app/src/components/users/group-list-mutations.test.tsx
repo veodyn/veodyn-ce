@@ -110,8 +110,6 @@ describe('GroupList create', () => {
         body: { name: 'Platform Team' },
       })
     )
-    // Reported to the caller so the page can open the new group, and refetched
-    // so the list behind it is not one group out of date.
     await waitFor(() =>
       expect(onSelectGroup).toHaveBeenCalledWith(expect.objectContaining({ name: 'Platform Team' }))
     )
@@ -142,8 +140,6 @@ describe('GroupList create', () => {
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(toastOfType('error')).toHaveTextContent(/failed to create group/i))
-    // Closing the dialog on a refusal would look like it worked, and the typed
-    // name would be gone with it.
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Group Name' })).toHaveValue('Platform Team')
     expect(onSelectGroup).not.toHaveBeenCalled()

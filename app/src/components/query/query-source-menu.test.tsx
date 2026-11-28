@@ -16,11 +16,6 @@ vi.mock('next/navigation', () => ({
 
 const target = mockQueries[0]
 
-/**
- * Archive is gated on admin-or-owner rather than on can_edit, because
- * QueryResource.delete is require_admin_or_owner. So these tests have to say
- * who is signed in; can_edit on the row is not enough and should not be.
- */
 function signIn(id: number, isAdmin = false) {
   useAuthStore.setState({
     isAuthenticated: true,
@@ -37,15 +32,10 @@ beforeEach(() => signIn(target.user.id))
 
 afterEach(() => {
   resetStores()
-  // resetStores leaves the query rows alone, and these tests both edit them and
-  // add to them (Fork), so the whole set goes back or the next test inherits a
-  // flipped is_draft and a stray "Copy of" row.
   useMockDataStore.setState({ queries: mockQueries })
   push.mockReset()
 })
 
-// `features` is one object, so a partial override replaces the whole of it and
-// every key it holds has to be named.
 function features(queryDrafts: boolean) {
   return { config: { features: { query_snippets: false, query_drafts: queryDrafts } } }
 }
@@ -107,18 +97,12 @@ describe('QuerySourceMenu', () => {
     expect(screen.queryByRole('menuitem', { name: 'Schedule' })).not.toBeInTheDocument()
   })
 
-  // "Publish" under a globe claimed an audience this action does not touch, and
-  // "Publish to query list" named a UI surface rather than the people on the
-  // other side of it. What changes is who finds the query, so the label says
-  // who.
   it('names the audience rather than the mechanism', async () => {
     const user = renderMenu({ is_draft: true })
 
     await user.click(screen.getByRole('button'))
 
     const item = await screen.findByRole('menuitem', { name: 'Share with the team' })
-    // People, not a list widget. The glyph is half the label at a glance, and a
-    // list icon said the same wrong thing "Publish to query list" did.
     expect(item.querySelector('svg')).toHaveClass('lucide-users')
     expect(screen.queryByRole('menuitem', { name: /publish/i })).not.toBeInTheDocument()
   })
@@ -163,24 +147,18 @@ describe('QuerySourceMenu', () => {
   })
 })
 
-// The default. With the draft workflow off, saving already puts a query in
-// front of the team, so this item would be the only way to take one back out of
-// the shared list and the only place the word "draft" appears.
 describe('QuerySourceMenu with the draft workflow off', () => {
   it('offers no way to draft a shared query', async () => {
     const user = renderMenu({ is_draft: false }, false)
 
     await user.click(screen.getByRole('button'))
 
-    // The menu opened, so the absences below are real absences.
     await waitFor(() => expect(screen.getByRole('menuitem', { name: 'Fork' })).toBeInTheDocument())
     expect(screen.queryByRole('menuitem', { name: 'Make it a draft' })).not.toBeInTheDocument()
     expect(screen.queryByText(/draft/i)).not.toBeInTheDocument()
   })
 
   it('offers no way to share a query that is somehow still a draft', async () => {
-    // The state is reachable through a stored row whatever the flag says, and
-    // the menu must not put a control back on screen for it.
     const user = renderMenu({ is_draft: true }, false)
 
     await user.click(screen.getByRole('button'))
@@ -190,8 +168,6 @@ describe('QuerySourceMenu with the draft workflow off', () => {
   })
 
   it('shares the copy a fork makes, which Redash mints as a draft', async () => {
-    // Otherwise Fork is a way to make a query nobody but its author can find,
-    // with nothing in the product able to undo it.
     const user = renderMenu({}, false)
 
     await user.click(screen.getByRole('button'))
@@ -210,7 +186,6 @@ describe('QuerySourceMenu archive confirmation', () => {
     await user.click(screen.getByRole('button', { name: 'Query actions' }))
     await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
 
-    // The click asked a question. It must not have sent the DELETE.
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     expect(stored()?.is_archived).toBe(false)
     expect(push).not.toHaveBeenCalled()
@@ -218,8 +193,6 @@ describe('QuerySourceMenu archive confirmation', () => {
     await user.click(screen.getByRole('button', { name: 'Archive' }))
 
     await waitFor(() => expect(stored()?.is_archived).toBe(true))
-    // Back to the list, because the page behind the dialog now shows a query
-    // that is no longer in anyone's library.
     await waitFor(() => expect(push).toHaveBeenCalledWith('/queries'))
   })
 
@@ -245,15 +218,12 @@ describe('QuerySourceMenu archive confirmation', () => {
     expect(dialog).toHaveTextContent(target.name)
     expect(dialog).toHaveTextContent(/alerts/i)
     expect(dialog).toHaveTextContent(/widgets/i)
-    // The query itself survives, and the dialog has to say which half is which
-    // or "will not come back" reads as being about the query.
     expect(dialog).toHaveTextContent(/restored/i)
   })
 })
 
 describe('QuerySourceMenu with the draft workflow on', () => {
   it('leaves the copy a fork makes as a draft, for its author to share', async () => {
-    // The other direction, so the un-drafting above cannot be unconditional.
     const user = renderMenu({}, true)
 
     await user.click(screen.getByRole('button'))

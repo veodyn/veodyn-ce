@@ -18,15 +18,6 @@ interface DashboardViewActionsProps {
   onShare: () => void
 }
 
-/**
- * The header action cluster a dashboard shows when it is not being edited. The
- * edit-session cluster stays in the page, driven by that page's own state.
- *
- * Two actions are not community. "Promote to report" belongs to the reports
- * feature and arrives through the dashboard.viewActions slot, after Present and
- * before Edit. Present is community markup pointing at /present, a route the
- * wall package owns, so it is gated on that package rather than contributed.
- */
 export function DashboardViewActions({ dashboard, onEdit, onShare }: DashboardViewActionsProps) {
   const router = useRouter()
 
@@ -44,9 +35,6 @@ export function DashboardViewActions({ dashboard, onEdit, onShare }: DashboardVi
       <IconButton tooltip="Share dashboard" variant="outline" size="icon" onClick={onShare}>
         <Share2 className="h-4 w-4" />
       </IconButton>
-      {/* Archiving from a detail page has to leave it: the dashboard drops out
-          of every listing, so staying put strands the reader on a page that no
-          longer resolves. */}
       <DashboardRowActions
         dashboard={dashboard}
         onArchived={() => router.push('/dashboards')}

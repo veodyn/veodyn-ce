@@ -16,7 +16,6 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
-/** The envelope veodyn-api puts every refusal in (`veodyn_api/errors.py`). */
 function errorBody(id: string, message: string) {
   return { error: { id, message } }
 }
@@ -74,8 +73,6 @@ describe('fetchRedashTagVocabulary', () => {
     expect(fetchSpy).toHaveBeenCalledWith('/api/node/dashboards/tags', expect.anything())
   })
 
-  // Redash wraps the list in `{tags: [...]}`; the sidecar does not. Reading only
-  // the bare array would silently produce an empty Redash vocabulary.
   it('unwraps the {tags: [...]} envelope Redash returns', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       jsonResponse({ tags: [{ name: 'metro', count: 5 }] })
@@ -116,8 +113,6 @@ describe('putObjectTags', () => {
     )
   })
 
-  // The backend normalizes and drops too, so the client renders what was kept
-  // rather than what it sent.
   it('returns the stored list from the response, not the list it sent', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ tags: ['rail'] }))
     expect(await putObjectTags('report', 'r-1', ['  Rail ', ''])).toEqual(['rail'])
@@ -133,9 +128,6 @@ describe('putObjectTags', () => {
     expect(isAppError(error) && error.context.status).toBe(422)
   })
 
-  // The status alone cannot tell these two apart: a reserved prefix and a tag
-  // over the length cap are both 422 with different remediations, so the cause
-  // has to survive the trip out of the client.
   it('carries the reserved-prefix cause out of the error body', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       jsonResponse(errorBody('VEODYN_TAG_PREFIX_RESERVED', 'reserved prefix'), 422)
@@ -164,10 +156,6 @@ describe('putObjectTags', () => {
     expect(tagErrorCause(error)).toBe(TagErrorCause.REPORT_EDIT_LOCKED)
   })
 
-  // The proxy's own 502/503 bodies put a plain string under `error`, and a
-  // backend that fell over answers no JSON at all. Neither may be read as a
-  // cause, or every such failure would be reported as whichever cause the
-  // caller checks for first.
   it('reports no cause when the body is not the sidecar error envelope', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       jsonResponse({ error: 'tag backend unreachable' }, 502)

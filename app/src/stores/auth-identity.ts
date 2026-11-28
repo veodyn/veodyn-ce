@@ -1,10 +1,5 @@
-// Identity shapes and the pure functions that build them, split out of
-// auth-store. Everything here is side-effect free except the two browser helpers
-// at the bottom, which are the store's only durable client state.
-
 import type { MockUser } from '@/lib/mock-data'
 
-// ─── Permission types (mirrors Redash Group model) ──────────────────────────
 export type Permission =
   | 'admin'
   | 'super_admin'
@@ -21,16 +16,10 @@ export type Permission =
   | 'list_data_sources'
   | 'schedule_query'
   | 'publish_report'
-  // External publishing. Like publish_report these belong to this product, so no
-  // built-in group carries them and an admin qualifies by being an admin (see
-  // buildPolicy).
   | 'publish_dashboard'
   | 'publish_visualization'
-  // A DENY flag, and the only one in this union: it takes export away from a
-  // group that carries it. See policy.ts.
   | 'no_export_data'
 
-// ─── CurrentUser (mirrors client/app/services/auth.js currentUser object) ───
 export interface CurrentUser extends MockUser {
   permissions: Permission[]
   isAdmin: boolean
@@ -39,7 +28,6 @@ export interface CurrentUser extends MockUser {
   canCreate: () => boolean
 }
 
-// ─── ClientConfig (mirrors handlers/authentication.py client_config()) ──────
 export interface ClientConfig {
   allowScriptsInUserInput: boolean
   showPermissionsControl: boolean
@@ -57,11 +45,6 @@ export interface ClientConfig {
   pageSizeOptions: number[]
 }
 
-// ─── The server-read session, as it travels to the client ───────────────────
-// Declared here rather than beside the reader in src/lib/server-session.ts, whose
-// runtime half pulls next/headers and the server env boundary.
-
-/** Exactly what Redash's GET /api/session answers, and what the store consumes. */
 export interface SessionPayload {
   user: Record<string, unknown>
   client_config: Partial<ClientConfig>
@@ -70,18 +53,6 @@ export interface SessionPayload {
   org_slug?: string
 }
 
-/**
- * What the server managed to decide about this request, as a serializable prop.
- *
- * `null` is its own answer and not a synonym for anonymous: this render could not
- * decide, so the client asks for itself. Mock mode is the ordinary case (no
- * backend to ask), a public route the second, a server-side unreachable backend
- * the third.
- *
- * It does NOT rescue a signed-in reader from an outage: the client fallback is
- * `loadSession`, which maps every non-OK response to signed-out, so two
- * consecutive Redash 500s still end at /login.
- */
 export type InitialSession =
   | { status: 'authenticated'; payload: SessionPayload; needsApiKeyHeal: boolean }
   | { status: 'anonymous' }
@@ -120,11 +91,6 @@ export function buildCurrentUser(raw: Record<string, unknown>): CurrentUser {
   return user
 }
 
-// ─── Mock helpers ───────────────────────────────────────────────────────────
-// WITHOUT publish_report: Redash's built-in admin group carries a fixed list that
-// will never contain it, and an admin publishes by being an admin, the rule
-// `buildPolicy` and the server both apply. Granting it here made the mock admin
-// the one account that could not reproduce what every real admin saw.
 const ADMIN_PERMISSIONS: Permission[] = [
   'admin', 'super_admin', 'list_users', 'create_query', 'edit_query',
   'view_query', 'view_source', 'execute_query', 'list_dashboards',
@@ -154,7 +120,6 @@ export function buildMockCurrentUser(user: MockUser): CurrentUser {
   return buildCurrentUser({ ...user, permissions })
 }
 
-// ─── Defaults ───────────────────────────────────────────────────────────────
 export const defaultClientConfig: ClientConfig = {
   allowScriptsInUserInput: false,
   showPermissionsControl: true,
@@ -172,11 +137,6 @@ export const defaultClientConfig: ClientConfig = {
   pageSizeOptions: [5, 10, 20, 25, 50, 100, 250],
 }
 
-// ─── Durable client state ───────────────────────────────────────────────────
-// Mock mode has no backend, so login is client-only and sets no server cookie.
-// Same-origin API routes that must recognise a signed-in caller (the AI relay
-// authenticates even in demo mode) still need a marker, so the demo session drops
-// a plain `session` cookie the server can see.
 const MOCK_SESSION_COOKIE = 'session=mock-demo-session'
 
 export function setMockSession(present: boolean) {
@@ -186,10 +146,6 @@ export function setMockSession(present: boolean) {
     : 'session=; path=/; Max-Age=0; SameSite=Lax'
 }
 
-// A first visit in mock mode signs itself in, which is the point of a demo that
-// needs no backend. This marker is what tells a deliberate Sign Out apart from
-// that, and it survives a reload: without it loadSession() runs again on the next
-// navigation and hands back the same admin identity.
 const SIGNED_OUT_KEY = 'veodyn.signed-out'
 
 export function readSignedOut(): boolean {
@@ -197,8 +153,6 @@ export function readSignedOut(): boolean {
   try {
     return window.localStorage.getItem(SIGNED_OUT_KEY) === '1'
   } catch {
-    // Private browsing and blocked storage: fall back to signing in, the demo's
-    // normal state, rather than locking the user out.
     return false
   }
 }
@@ -209,7 +163,5 @@ export function writeSignedOut(signedOut: boolean) {
     if (signedOut) window.localStorage.setItem(SIGNED_OUT_KEY, '1')
     else window.localStorage.removeItem(SIGNED_OUT_KEY)
   } catch {
-    // Same reasoning as readSignedOut: storage is a convenience, not a security
-    // boundary.
   }
 }

@@ -1,5 +1,3 @@
-// Finding 6: one annotation rule, shared by the manual dialog, the AI
-// suggest-annotations request, and an accepted AI suggestion.
 import { describe, expect, it } from 'vitest'
 import { annotationDraftError, isValidAnnotationDraft } from './annotation-validation'
 

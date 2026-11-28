@@ -1,12 +1,3 @@
-/**
- * The neutral pack's publication guard: a stock public build bundles this pack,
- * so anything naming a real tenant or a real piece of our infrastructure ships
- * with the product. Structural parity with the LA pack is neutral.test.ts.
- *
- * The KPI and report fixtures run the same assertions in ./kpis.test.ts and
- * ./reports.test.ts: they are not exported from ./index, so this file cannot
- * reach them.
- */
 import { describe, expect, it } from 'vitest'
 import {
   currentUser,
@@ -28,8 +19,6 @@ import {
   mockUsers,
 } from './index'
 
-// Every exported fixture collection, not a hand-picked few: a leak can sit in
-// any of them.
 const ALL_FIXTURES = {
   mockUsers,
   currentUser,
@@ -57,10 +46,6 @@ describe('neutral demo pack, publication guard', () => {
     expect(everything).not.toContain('riits')
   })
 
-  // Our own infrastructure hostnames leak past the customer-name check above,
-  // so any host a stranger could resolve back to us belongs in this list.
-  // A list of real domains, not a rule like "no URL outside example.com": the
-  // connectors legitimately document public vendor endpoints.
   it('names none of our own or our customers real domains', () => {
     const everything = JSON.stringify(ALL_FIXTURES).toLowerCase()
 

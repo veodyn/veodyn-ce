@@ -3,14 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
 import { HeatmapRenderer } from './heatmap-renderer'
 
-// Asserts the observable thing: the ink a cell paints changes on a real theme
-// toggle.
-//
-// Real default tokens, matching chart-colors.test.ts's own LIGHT_TOKENS and
-// DARK_TOKENS. normalize() gives any domain's max value a mix of exactly 100%
-// (bare --chart-1, no --card blended in), and light and dark sit on opposite
-// sides of that colour's contrast crossover, so the max cell in this fixture
-// (Tuesday/Evening: 34) is the cell this test needs.
 const LIGHT_TOKENS = { card: '#FFFFFF', chart1: '#485EA7', foreground: '#1C1B18' }
 const DARK_TOKENS = { card: '#12161F', chart1: '#4A61AA', foreground: '#E7E9EE' }
 
@@ -62,10 +54,6 @@ describe('HeatmapRenderer ink on a real theme toggle', () => {
     const maxCell = screen.getByLabelText('Tuesday / Evening: 34')
     expect(maxCell).toHaveStyle({ color: 'var(--card)' })
 
-    // A real theme toggle: the class change useThemeTokenVersion's
-    // MutationObserver watches, plus the values a browser's .dark selector would
-    // resolve to. jsdom runs no CSS cascade, so the class alone changes nothing
-    // getComputedStyle returns for these custom properties.
     setTokens(DARK_TOKENS)
     await act(async () => {
       document.documentElement.classList.add('dark')

@@ -15,7 +15,7 @@ describe('SchemaTable', () => {
   it('renders one row per column with the name and type in font-mono', () => {
     renderWithProviders(<SchemaTable schema={schema} />)
 
-    expect(screen.getAllByRole('row')).toHaveLength(schema.length + 1) // + header row
+    expect(screen.getAllByRole('row')).toHaveLength(schema.length + 1)
 
     const observedAtName = screen.getByText('observed_at')
     expect(observedAtName).toHaveClass('font-mono')

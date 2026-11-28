@@ -6,9 +6,6 @@ import { RowActionsMenu } from './row-actions-menu'
 
 describe('RowActionsMenu', () => {
   it('renders nothing at all when there is nothing the viewer may do', () => {
-    // Permission is expressed by handing over a shorter list. A kebab holding
-    // one greyed-out item is worse than no kebab: it advertises an action and
-    // refuses to say why it is unavailable.
     const { container } = render(<RowActionsMenu label="Actions for Weekly revenue" actions={[]} />)
     expect(container).toBeEmptyDOMElement()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
@@ -40,8 +37,6 @@ describe('RowActionsMenu', () => {
   })
 
   it('does not trigger the row it sits in', async () => {
-    // ItemsTable makes library rows clickable and Enter/Space-operable. Opening
-    // the menu must not also navigate to the item.
     const user = userEvent.setup()
     const onRowClick = vi.fn()
     render(
@@ -81,12 +76,6 @@ describe('RowActionsMenu', () => {
   })
 
   it('marks the destructive action as destructive, and the other one not', async () => {
-    // Asserted on data-variant, NOT on className. Every DropdownMenuItem carries
-    // `data-[variant=destructive]:text-destructive` and friends in its class list
-    // whatever its variant, so `className).toContain('destructive')` passes for a
-    // plain item too and proves nothing. Rendering both variants in one case is
-    // the other half of the guard: a component that hardcoded the destructive
-    // variant would satisfy a single-item assertion.
     const user = userEvent.setup()
     render(
       <RowActionsMenu

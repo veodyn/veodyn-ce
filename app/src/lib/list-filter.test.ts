@@ -16,9 +16,7 @@ describe('matchesSearch', () => {
   })
 
   it('narrows as terms are added, rather than widening', () => {
-    // Both terms present, in different fields.
     expect(matchesSearch('rail ops', ['Rail ridership', 'Ops'])).toBe(true)
-    // The second term is nowhere.
     expect(matchesSearch('rail finance', ['Rail ridership', 'Ops'])).toBe(false)
   })
 

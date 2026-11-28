@@ -44,7 +44,6 @@ export function useCreateUser() {
   return useMutation({
     mutationFn: async (data: { name: string; email: string }) => {
       if (USE_REAL_API) {
-        // On mail-less installs the response carries invite_link
         return usersService.create(data)
       }
       const id = store.nextId('users')

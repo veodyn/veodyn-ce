@@ -1,16 +1,8 @@
-// Miniatures of what each visualization type produces, for pickers that ask
-// "how should this look?". A lucide icon answers that with a symbol standing in
-// for the chart; these are small drawings of the chart itself.
-//
-// Everything is stroked and filled with `currentColor` at varying opacity, so a
-// thumbnail inherits its tile's text colour and needs no second palette for
-// dark mode. Nothing here is loaded: no image requests, no chart library.
 import type { ComponentType, ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 
 export type VizThumbnail = ComponentType<{ className?: string }>
 
-// One viewBox for all of them, so a row of tiles draws at a consistent scale.
 function Frame({ className, children }: { className?: string; children: ReactNode }) {
   return (
     <svg
@@ -28,9 +20,7 @@ function Frame({ className, children }: { className?: string; children: ReactNod
   )
 }
 
-/** A filled shape: `fill` wins, so the frame's stroke is turned off per shape. */
 const FILL = { fill: 'currentColor', stroke: 'none' } as const
-/** The x axis most of the cartesian charts sit on. */
 const Axis = () => <path d="M5 26h38" opacity={0.35} />
 
 export function TableThumbnail({ className }: { className?: string }) {
@@ -44,8 +34,6 @@ export function TableThumbnail({ className }: { className?: string }) {
   )
 }
 
-// A pivot is a table with a header column as well as a header row. Without that
-// second band this drawing and the table's are the same picture.
 export function PivotThumbnail({ className }: { className?: string }) {
   return (
     <Frame className={className}>
@@ -67,9 +55,6 @@ export function LineThumbnail({ className }: { className?: string }) {
   )
 }
 
-// A trend read against a rule, which is the whole difference between this and
-// the plain line above: the dashed target, the shaded on-track band over it,
-// and a series that crosses into the band rather than only rising.
 export function KpiHistoryThumbnail({ className }: { className?: string }) {
   return (
     <Frame className={className}>
@@ -127,7 +112,6 @@ export function ScatterThumbnail({ className }: { className?: string }) {
   )
 }
 
-// A counter is one number, so the number is the drawing.
 export function CounterThumbnail({ className }: { className?: string }) {
   return (
     <Frame className={className}>
@@ -157,7 +141,6 @@ export function FunnelThumbnail({ className }: { className?: string }) {
   )
 }
 
-// Label and value, three rows of it: what the Details renderer puts on screen.
 export function DetailsThumbnail({ className }: { className?: string }) {
   return (
     <Frame className={className}>
@@ -183,8 +166,6 @@ export function MapThumbnail({ className }: { className?: string }) {
 }
 
 export function HeatmapThumbnail({ className }: { className?: string }) {
-  // Read row-major from the top left. Varying weight is the whole point of the
-  // drawing, so these are literal rather than generated.
   const cells = [0.2, 0.55, 0.35, 0.8, 0.7, 0.25, 0.85, 0.4, 0.3, 0.75, 0.5, 0.65]
   return (
     <Frame className={className}>

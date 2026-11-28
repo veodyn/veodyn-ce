@@ -62,8 +62,6 @@ describe('parseGeometryCell', () => {
       expect(parseGeometryCell({ type: 'FeatureCollection', features: [] })).toBeNull()
     })
 
-    // A recognized type with the wrong nesting is the shape that used to pass
-    // the type check and reach MapLibre as invalid GeoJSON.
     it('rejects a recognized type nested too shallowly', () => {
       expect(parseGeometryCell({ type: 'Polygon', coordinates: [0, 0] })).toBeNull()
       expect(parseGeometryCell({ type: 'Polygon', coordinates: RING })).toBeNull()
@@ -89,8 +87,6 @@ describe('parseGeometryCell', () => {
       expect(parseGeometryCell({ type: 'Point', coordinates: [] })).toBeNull()
     })
 
-    // A NaN reaching the bbox fit poisons the whole viewport, not just its own
-    // region.
     it('rejects a position holding a value that is not a finite number', () => {
       expect(parseGeometryCell({ type: 'Point', coordinates: [Number.NaN, 2] })).toBeNull()
       expect(parseGeometryCell({ type: 'Point', coordinates: [1, Infinity] })).toBeNull()
@@ -104,7 +100,6 @@ describe('parseGeometryCell', () => {
       expect(parseGeometryCell({ type: 'LineString', coordinates: [[1, 2], [3]] })).toBeNull()
     })
 
-    // The shape that threw inside the bbox walk rather than being skipped.
     it('rejects a GeometryCollection with no geometries array', () => {
       expect(parseGeometryCell({ type: 'GeometryCollection' })).toBeNull()
       expect(parseGeometryCell({ type: 'GeometryCollection', geometries: null })).toBeNull()

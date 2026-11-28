@@ -12,31 +12,18 @@ import {
   startsContextPeriod,
   type TimeGranularity,
 } from '../../../lib/chart-time-axis'
-// Type sizes come from axis-config so this axis matches the other four
-// renderers and the chrome guard has one place to check. AXIS_TICK.fontSize is
-// 12, ANNOTATION_LABEL_FONT_SIZE is 11.
 import { ANNOTATION_LABEL_FONT_SIZE, AXIS_TICK } from './axis-config'
 import type { ResolvedChartConfig } from './resolve-config'
 
-// The numeric mirror of the x column, added per row so recharts can run a real
-// time scale over it. The original column stays untouched: tooltips,
-// annotations, and the table view still read the value the query returned.
 export const X_TIME_KEY = '__xTime'
 
-// Roughly how many ticks to aim for before recharts thins them by minTickGap.
 const TARGET_TICKS = 8
 
-// Enough room for the tick label plus the context line under it.
 const TWO_LINE_AXIS_HEIGHT = 44
 
 export interface XAxisPlan {
-  // Rows to hand the chart: the input rows, plus X_TIME_KEY when the axis is
-  // temporal. The same array reference when nothing was added.
   data: Record<string, unknown>[]
-  // Spread onto <XAxis>.
   props: Record<string, unknown>
-  // Maps a raw x value (an annotation's snapped timestamp, a reference line's
-  // configured x) into whatever coordinate space the axis ended up in.
   toAxisValue: (value: unknown) => string | number | undefined
 }
 
@@ -45,14 +32,6 @@ function passThrough(value: unknown): string | number | undefined {
   return typeof value === 'number' ? value : String(value)
 }
 
-/**
- * Axis props for the x column, and the rows to draw against them. A date column
- * gets a real time scale, so ticks land on round boundaries and a gap in the data
- * reads as a gap; a category axis gives every row equal width instead.
- *
- * `categorical` opts out for bar charts, whose bars need discrete bands to size
- * themselves against; those still get span-aware tick labels.
- */
 export function planXAxis(
   config: ResolvedChartConfig,
   rows: Record<string, unknown>[],
@@ -68,8 +47,6 @@ export function planXAxis(
   }
 
   const epochs = config.xIsDatetime ? rows.map((row) => parseDateValue(row[config.xCol])) : []
-  // One unparseable cell and a numeric axis would drop that row silently, so
-  // fall back to the category axis for the whole column instead.
   if (epochs.length === 0 || epochs.some((epoch) => epoch == null)) {
     return { data: rows, props: base, toAxisValue: passThrough }
   }
@@ -109,11 +86,6 @@ export function planXAxis(
       minTickGap: 40,
       height: contextFor(granularity) == null ? undefined : TWO_LINE_AXIS_HEIGHT,
       tick: <TimeAxisTick granularity={granularity} ticks={ticks} patterns={patterns} />,
-      // TimeAxisTick renders its own text, but recharts measures a tick's width
-      // by running tickFormatter over the raw value (getTicks.js) against
-      // minTickGap, and without this it measures a 13-digit epoch. Same formatter
-      // as the tick element, so a 12-hour format (three characters wider than
-      // 24-hour) is measured as what the axis actually draws.
       tickFormatter: (value: unknown) => formatCategoryTick(value, granularity, patterns),
     },
     toAxisValue: (value) => parseDateValue(value) ?? undefined,
@@ -131,29 +103,14 @@ function formatCategoryTick(
 
 interface TimeAxisTickProps {
   granularity: TimeGranularity
-  // Threaded down from the renderer rather than read from a hook: recharts
-  // clones this element per tick, and the plan's tickFormatter above needs the
-  // same patterns from outside React, or the drawn and measured labels differ.
   patterns: DisplayPatterns
-  // The planned ticks, so the first one can tell whether its own context line
-  // is about to be superseded by the next tick's.
   ticks?: number[]
-  // Supplied by recharts when it clones this element for each tick.
   x?: number
   y?: number
   index?: number
   payload?: { value?: number }
 }
 
-/**
- * A tick label plus, on a second line, the coarser unit it leaves ambiguous. The
- * context line is drawn only where it changes (the first tick, then each midnight
- * or new year), so an intraday axis states the date once.
- *
- * The first tick suppresses its date when the NEXT tick starts a period: the two
- * land one tick gap apart, and a ten-character date is wider than that, so they
- * overprinted into "2026-07-2026-07-25".
- */
 export function TimeAxisTick({ granularity, patterns, ticks, x = 0, y = 0, index = 0, payload }: TimeAxisTickProps) {
   const value = payload?.value
   if (typeof value !== 'number') return null
@@ -181,8 +138,6 @@ export function TimeAxisTick({ granularity, patterns, ticks, x = 0, y = 0, index
           x={0}
           y={0}
           dy={27}
-          // The leftmost tick sits on the plot's left edge, where a centred
-          // second line would hang out over the y-axis labels.
           textAnchor={index === 0 ? 'start' : 'middle'}
           fontSize={ANNOTATION_LABEL_FONT_SIZE}
           fill="var(--muted-foreground)"

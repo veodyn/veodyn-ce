@@ -1,7 +1,4 @@
 // @vitest-environment node
-//
-// Connect > MCP has always documented this URL and it returned 404, so the page
-// handed out a copyable client config for a server that did not exist.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBackend, jsonResponse, loadWithRelay, unloadRelay } from '@/lib/mcp/mcp-registry-fixtures'
 
@@ -58,8 +55,6 @@ describe('authentication', () => {
   })
 
   it('refuses a cookie header that carries no credential', async () => {
-    // Any non-empty Cookie header used to count, so `Cookie: theme=dark` got an
-    // anonymous caller past the gate and had the endpoint call Redash for them.
     const { POST } = await loadRoute(REDASH)
 
     const res = await POST(
@@ -70,9 +65,6 @@ describe('authentication', () => {
   })
 
   it('forwards the API key and NOT the cookie when both arrive', async () => {
-    // One credential establishes identity. Sending both lets whichever Redash
-    // resolves first decide the permissions, which is how a caller reads a
-    // query their own identity may not run.
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ count: 0, results: [] }), {
         status: 200,
@@ -182,9 +174,6 @@ describe('the JSON-RPC envelope', () => {
   it.each(['tools/list', 'initialize', 'ping'])(
     'says nothing back to %s sent without an id, which JSON-RPC forbids answering',
     async (method) => {
-      // These are request-shaped methods, but a message with no id is a
-      // notification whatever its method, and replying with `id: null` is a
-      // protocol violation a strict client rejects.
       const { POST } = await loadRoute(REDASH)
 
       const res = await POST(rpc({ jsonrpc: '2.0', method }))

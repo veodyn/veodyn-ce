@@ -115,15 +115,6 @@ export const mockDashboards: MockDashboard[] = [
         width: 1,
         options: { position: { col: 0, row: 0, sizeX: 6, sizeY: 8 } },
       },
-      // Widget ids 70 and 71 rather than the next integer: these ids are
-      // per-pack and already crowded, and a collision makes find(w => w.id === n)
-      // return the wrong widget. These were 50 and 51 and hit exactly that on the
-      // way in: a branch developed in parallel had put its parameterised fixture
-      // on widget 50 of this same dashboard, and dashboard-parameters.fixture
-      // then found this chart instead and read no parameters off it. Leaving a
-      // gap is not enough when two branches leave the same gap. Placed on
-      // dashboard 3, not dashboard 1, because three tests assert dashboard 1's
-      // slide count in the wall/present deck.
       {
         id: 70,
         dashboard_id: 3,
@@ -145,8 +136,6 @@ export const mockDashboards: MockDashboard[] = [
         width: 1,
         options: { position: { col: 0, row: 16, sizeX: 6, sizeY: 10 } },
       },
-      // The only fixture with dashboard parameters, mirrored in packs/la. See
-      // that file for why it lives on this dashboard rather than dashboard 1.
       {
         id: 50,
         dashboard_id: 3,
@@ -193,8 +182,6 @@ export const mockDashboards: MockDashboard[] = [
     public_url: null,
     api_key: null,
   },
-  // Archived, so the Archive tab and its Restore action are walkable without a
-  // backend. Every other listing filters this row out, which is the point.
   {
     id: 4,
     name: 'Retired Fleet Report',
@@ -212,11 +199,6 @@ export const mockDashboards: MockDashboard[] = [
     public_url: null,
     api_key: null,
   },
-  // One widget per visualization type that had no fixture at all, so every
-  // type can be seen rendering side by side without a backend. Its own
-  // dashboard rather than an existing one: dashboard 1 is the wall/present
-  // deck and three tests assert its slide count, and the other two are
-  // subject-matter dashboards a gallery does not belong on.
   {
     id: 5,
     name: 'Visualization Gallery',

@@ -1,13 +1,3 @@
-/**
- * Per-column display for table results, mirroring Redash's `displayAs`.
- *
- * The link and image kinds resolve templates against the row: `{{ other_col }}`
- * reads another column and `{{ @ }}` reads the column being rendered. See
- * viz-lib formatSimpleTemplate and the prepareData functions in
- * shared/columns/link.tsx and image.tsx.
- */
-
-/** The kinds handled here. Anything else falls back to plain text. */
 export type ColumnDisplayAs = 'text' | 'number' | 'datetime' | 'boolean' | 'link' | 'image'
 
 export interface ColumnDisplayOptions {
@@ -25,11 +15,6 @@ export interface ColumnDisplayOptions {
 
 const TAG = /\{\{\s*([^\s{}]+?)\s*\}\}/g
 
-/**
- * Resolves `{{ name }}` references against a row. An unknown name is left as
- * written, which is Redash's behaviour and the useful one: a silently empty URL
- * reads as missing data rather than as a template that needs fixing.
- */
 export function formatColumnTemplate(
   template: string | undefined,
   row: Record<string, unknown>,
@@ -57,8 +42,6 @@ export function resolveLinkCell(
   value: unknown
 ): LinkCell | null {
   const href = formatColumnTemplate(column.linkUrlTemplate, row, value).trim()
-  // No template, or one that resolved to nothing, means there is no link here.
-  // A dead anchor looks clickable and is not.
   if (!href) return null
 
   const text = formatColumnTemplate(column.linkTextTemplate, row, value).trim()
@@ -68,8 +51,6 @@ export function resolveLinkCell(
     href,
     text: text || href,
     ...(title ? { title } : {}),
-    // rel travels with target, never apart from it: a _blank link without it
-    // hands the opened page a handle on this one.
     ...(column.linkOpenInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
   }
 }
@@ -101,8 +82,6 @@ export function resolveImageCell(
 
   return {
     src,
-    // Never absent. An image in a data table with no alt gives a screen reader
-    // a filename or nothing; empty at least marks it decorative.
     alt: title,
     ...(title ? { title } : {}),
     ...(width ? { width } : {}),

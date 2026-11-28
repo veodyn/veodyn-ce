@@ -1,14 +1,5 @@
 'use client'
 
-// The add-a-tag affordance, split out of TagsControl. Hand-built rather than
-// assembled from the popover primitive, whose focus trap and portal fight an
-// inline chip row.
-//
-// It picks a candidate, it does not decide what gets stored: it hands back a
-// `TagCandidate` tagged `vocabulary` (the vocabulary's own spelling) or `typed`
-// (exactly what was typed), and the owner of the tag array normalizes. The
-// "create <tag>" row is `typed`, since the string came from the input.
-
 import { useId, useState, type KeyboardEvent } from 'react'
 import { Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -23,22 +14,17 @@ import {
 
 const RESERVED_MESSAGE = `Tags starting with "${RESERVED_PREFIX}" belong to domains and cannot be set here.`
 
-/** Enough to choose from without turning the row into a scrolling panel. */
 const MAX_OPTIONS = 8
 
 interface SuggestItem {
-  /** Normalized. Used for comparison and as the row's key, never submitted. */
   key: string
-  /** What is handed to `onSubmit`, with its provenance attached. */
   candidate: TagCandidate
-  /** How many objects already carry it, or null for the create affordance. */
   count: number | null
   label: string
 }
 
 interface TagSuggestInputProps {
   suggestions?: TagSuggestion[]
-  /** Tags already on the object. Never offered again, since re-adding is a no-op. */
   existing?: string[]
   onSubmit: (candidate: TagCandidate) => void
   onDismiss?: () => void
@@ -59,15 +45,11 @@ function buildItems(
     .slice(0, MAX_OPTIONS)
     .map<SuggestItem>((s) => ({
       key: normalizeTag(s.name),
-      // Verbatim, so tags written before normalization existed stay pickable as
-      // spelled rather than being rewritten into a second, sibling tag.
       candidate: { source: 'vocabulary', value: s.name },
       count: s.count,
       label: s.name,
     }))
 
-  // "Create" is offered only when no vocabulary row already is the tag being
-  // typed, so two rows never read the same.
   const exact = matches.some((m) => m.key === typed)
   if (!typed || exact || applied.has(typed)) return matches
   return [
@@ -91,8 +73,6 @@ export function TagSuggestInput({
   const typed = normalizeTag(value)
   const refused = typed !== '' && isReserved(typed)
   const items = refused ? [] : buildItems(suggestions, existing, value)
-  // Clamped rather than reset in an effect: the list shrinks as the person
-  // types, and a stale index would highlight a row that is no longer there.
   const active = activeIndex >= 0 && activeIndex < items.length ? activeIndex : -1
 
   const accept = (candidate: TagCandidate) => {
@@ -101,8 +81,6 @@ export function TagSuggestInput({
       onDismiss?.()
       return
     }
-    // Enter on a reserved value must not write, whatever the inline message
-    // says. The backend answers 422 for the same reason.
     if (isReserved(tag)) return
     onSubmit(candidate)
     setValue('')
@@ -174,8 +152,6 @@ export function TagSuggestInput({
               id={optionId(i)}
               role="option"
               aria-selected={i === active}
-              // mousedown, not click: blur fires first and dismisses this list.
-              // preventDefault keeps focus put so the pick lands.
               onMouseDown={(e) => {
                 e.preventDefault()
                 accept(item.candidate)

@@ -1,9 +1,5 @@
 // @vitest-environment node
 
-// The auth gate must let a caller's abort reach the upstream Redash session
-// round-trip: a cancelled AI request should not leave a session-validation
-// fetch consuming a connection. These pin the signal plumbing through both
-// redashFetch and requireSession, and prove the no-signal path is unchanged.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { redashFetch, requireSession } from './redash-server'
 

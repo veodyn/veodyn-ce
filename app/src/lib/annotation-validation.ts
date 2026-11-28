@@ -1,8 +1,3 @@
-// The one rule for what a valid annotation is. The manual dialog form, the
-// AI suggest-annotations request, and an accepted AI suggestion all check the
-// same thing here, so an AI draft cannot become a stored annotation the manual
-// form would have refused (a blank label, `start: "not-a-date"`, an end before
-// its start). Pure: no React, no I/O.
 import { parseDateValue } from '@veodyn/viz/lib/chart-format'
 
 export interface AnnotationDraft {
@@ -11,7 +6,6 @@ export interface AnnotationDraft {
   end?: string | null
 }
 
-/** True when the value parses as a date/time the chart axis can place. */
 export function isValidTimestamp(value: unknown): boolean {
   return typeof value === 'string' && value.trim() !== '' && parseDateValue(value) !== null
 }

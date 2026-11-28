@@ -58,8 +58,6 @@ describe('ChoroplethEditor boundary source', () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...MAP_OPTIONS, boundarySource: 'column' })
   })
 
-  // targetField and mapType are read by nothing in this mode, so offering them
-  // would invite an analyst to configure a join that is not happening.
   it('hides the bundled-map controls and offers a geometry column instead', async () => {
     const user = userEvent.setup()
 
@@ -69,7 +67,6 @@ describe('ChoroplethEditor boundary source', () => {
     expect(screen.queryByText(/matched against/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/^map type$/i)).not.toBeInTheDocument()
     expect(screen.getByText(/geometry column \(geojson\)/i)).toBeInTheDocument()
-    // Key and value stay: they still label and shade each region.
     expect(screen.getByText(/key column/i)).toBeInTheDocument()
     expect(screen.getByText(/value column/i)).toBeInTheDocument()
   })
@@ -79,7 +76,6 @@ describe('ChoroplethEditor boundary source', () => {
 
     renderWithProviders(<ControlledChoroplethEditor initial={{ ...MAP_OPTIONS, boundarySource: 'column' }} />)
 
-    // Key column, value column, geometry column: the geometry picker is last.
     await user.click(screen.getAllByRole('combobox')[2])
 
     const labels = (await screen.findAllByRole('option')).map((o) => o.textContent)
@@ -123,9 +119,6 @@ describe('ChoroplethEditor boundary source', () => {
     expect(screen.queryByText(/nothing can be drawn/i)).not.toBeInTheDocument()
   })
 
-  // The option is dropped, not merely ignored: left behind, it names a column
-  // that map mode never reads, and the missing-column check would report it
-  // above a map that is drawing perfectly well.
   it('goes back to the bundled map, clearing the geometry column and restoring its controls', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -145,9 +138,6 @@ describe('ChoroplethEditor boundary source', () => {
     expect(screen.getByText(/^map type$/i)).toBeInTheDocument()
   })
 
-  // Switching the other way keeps mapType and targetField: neither names a
-  // result column, so neither can go stale, and keeping them makes the toggle
-  // non-destructive in the direction an analyst is most likely to undo.
   it('keeps the bundled-map options when switching to the geometry column', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

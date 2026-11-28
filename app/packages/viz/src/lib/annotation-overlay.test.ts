@@ -5,9 +5,6 @@ import type { Annotation } from '../types/annotation'
 describe('snapToNearestX', () => {
   it('snaps to the nearest existing x value by absolute time distance', () => {
     const result = snapToNearestX('2026-01-02T00:00:00Z', ['2026-01-01', '2026-01-03', '2026-01-05'])
-    // Jan 2 is exactly a day from both Jan 1 and Jan 3, so either is a
-    // correct "nearest" answer; the important behavior under test is that it
-    // does not return the far value (Jan 5) or null.
     expect(['2026-01-01', '2026-01-03']).toContain(result)
   })
 
@@ -99,8 +96,6 @@ describe('annotationsForWidget', () => {
   })
 
   it('drops a range annotation entirely when its end falls outside the widget x-range', () => {
-    // start (Jan 2) is in range, but end is a year out: the whole range must
-    // be dropped, not degrade into a point at x with x2: null.
     const result = annotationsForWidget(
       [
         annotation({

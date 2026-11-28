@@ -4,16 +4,11 @@ import { useAuthStore, type Permission } from '@/stores/auth-store'
 
 interface RequirePermissionProps {
   permission: Permission | Permission[]
-  /** If true, requires ALL listed permissions (AND). Otherwise requires ANY (OR). */
   requireAll?: boolean
   children: React.ReactNode
   fallback?: React.ReactNode
 }
 
-/**
- * Mirrors Redash's @require_permission / @require_any_of_permission pattern.
- * Conditionally renders children based on current user's permissions.
- */
 export function RequirePermission({
   permission,
   requireAll = false,
@@ -44,10 +39,6 @@ export function RequirePermission({
   return <>{children}</>
 }
 
-/**
- * Shorthand: only renders for admin users.
- * Mirrors Redash's @require_admin decorator.
- */
 export function RequireAdmin({
   children,
   fallback,

@@ -1,6 +1,3 @@
-// Fixtures for the users/groups admin tests: a session at a known permission
-// level, and the small backend a GroupDetail talks to. Extracted so the test
-// files hold assertions rather than object literals and handler lists.
 import { http, HttpResponse } from 'msw'
 import { server } from '@/test/msw/server'
 import { buildCurrentUser } from '@/stores/auth-identity'
@@ -29,13 +26,6 @@ export interface DataSourceFixture {
   view_only: boolean
 }
 
-/**
- * Signs a session in through buildCurrentUser, the same function the session
- * response goes through, so `isAdmin` is DERIVED from the permission list
- * rather than asserted by the test. A hand-built object can claim
- * `isAdmin: true` with no admin permission on it, which no real session can,
- * and every permission assertion below would then be testing the fixture.
- */
 export function signIn(id: number, isAdmin: boolean) {
   useAuthStore.setState({
     isAuthenticated: true,
@@ -48,9 +38,7 @@ export function signIn(id: number, isAdmin: boolean) {
   })
 }
 
-/** Someone who administers the instance. */
 export const signInAsAdmin = (id = 1) => signIn(id, true)
-/** Someone with an account and no admin claim on anything. */
 export const signInAsMember = (id = 2) => signIn(id, false)
 
 export function member(over: Partial<MemberFixture> = {}): MemberFixture {
@@ -67,16 +55,10 @@ export function dataSource(over: Partial<DataSourceFixture> = {}): DataSourceFix
   return { id: 11, name: 'Production PostgreSQL', type: 'pg', view_only: false, ...over }
 }
 
-/** A backend that answers, and refuses. Not a network error: a real 500 with a
- * message, which is what the client turns into the text a toast shows. */
 const refuse = () => new HttpResponse('{"message":"backend refused"}', { status: 500 })
 
-/** The one status that means the group is genuinely not there, as opposed to
- * unreachable or forbidden. The client turns it into an ApiError carrying 404,
- * which is the only thing that separates a missing group from a failed load. */
 const missing = () => new HttpResponse('{"message":"Not Found"}', { status: 404 })
 
-/** How the three GETs on mount answer: normally, refused, or 404. */
 function groupGet(
   opts: { failLoad?: boolean; notFound?: boolean },
   body: GroupFixture | MemberFixture[] | DataSourceFixture[]
@@ -86,7 +68,6 @@ function groupGet(
   return HttpResponse.json(body)
 }
 
-/** One write the component sent, recorded so a guarded action can be proven. */
 export interface Write {
   method: string
   path: string
@@ -98,11 +79,8 @@ interface ServeGroupOptions {
   members?: MemberFixture[]
   dataSources?: DataSourceFixture[]
   allDataSources?: Array<{ id: number; name: string }>
-  /** The directory the admin's member search reads, matched on name. */
   allUsers?: Array<{ id: number; name: string; email: string }>
-  /** Refuse the initial GETs, the way an unreachable backend does. */
   failLoad?: boolean
-  /** Answer the initial GETs with a 404, the way a deleted group id does. */
   notFound?: boolean
   failRename?: boolean
   failDelete?: boolean
@@ -110,13 +88,6 @@ interface ServeGroupOptions {
   failRemoveMember?: boolean
 }
 
-/**
- * Serves the three GETs GroupDetail issues on mount plus the writes it can
- * send, and records every write. Recording rather than counting requests:
- * "the DELETE never went out" is the assertion a confirmation guard needs, and
- * a spy on the client would still pass if the component called a different
- * path.
- */
 export function serveGroup(opts: ServeGroupOptions = {}) {
   const group: GroupFixture = {
     id: GROUP_ID,
@@ -192,7 +163,6 @@ export function serveGroup(opts: ServeGroupOptions = {}) {
   return { group, writes, state }
 }
 
-/** A row of the group list, which carries a created_at the detail shape lacks. */
 export interface GroupRow extends GroupFixture {
   created_at: string
 }
@@ -208,12 +178,6 @@ export function groupRow(over: Partial<GroupRow> = {}): GroupRow {
   }
 }
 
-/**
- * Serves the group list and the two writes it can send, recording both. The
- * list is stateful so a delete or a create shows up in the refetch the
- * component issues afterwards, which is the half a request assertion alone
- * cannot see.
- */
 export function serveGroupList(
   rows: GroupRow[],
   opts: { failCreate?: boolean; failDelete?: boolean } = {}
@@ -243,7 +207,6 @@ export function serveGroupList(
   return { writes }
 }
 
-/** The newest toast sonner is showing of the given type, or null. */
 export function toastOfType(type: 'success' | 'error'): HTMLElement | null {
   return document.querySelector(`[data-sonner-toast][data-type="${type}"]`)
 }

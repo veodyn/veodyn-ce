@@ -1,9 +1,3 @@
-/**
- * Users against the real Redash backend.
- * List supports disabled=true / pending=true filters. On mail-less installs
- * user creation returns an invite_link — surfaced to the caller.
- */
-
 import { redashApi, ApiError } from '@/services/api-client'
 import type { MockUser } from '@/lib/mock-data'
 import type { RedashPaginatedResponse } from './types'
@@ -31,7 +25,6 @@ export function normalizeUser(raw: RedashUser): MockUser & { invite_link?: strin
     name: raw.name,
     email: raw.email,
     profile_image_url: raw.profile_image_url ?? '',
-    // Some Redash versions serialize groups as objects
     groups: (raw.groups ?? []).map((g) => (typeof g === 'number' ? g : g.id)),
     api_key: raw.api_key ?? '',
     created_at: raw.created_at ?? '',

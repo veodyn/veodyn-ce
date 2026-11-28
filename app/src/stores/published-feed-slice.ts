@@ -3,8 +3,6 @@ import { mockPublishedFeeds, mockPublishAttempts } from '@/lib/mock-data'
 import type { PublishAttempt, PublishedFeed, PublishedFeedInput } from '@/types/published-feed'
 import type { MockDataState } from './mock-data-store'
 
-// Mock mode issues no request at all, so without this slice every page in
-// /connect/feeds is blank in dev and in both demo packs.
 export interface PublishedFeedSlice {
   publishedFeeds: PublishedFeed[]
   publishAttempts: Record<string, PublishAttempt[]>
@@ -37,8 +35,6 @@ export const createPublishedFeedSlice: StateCreator<MockDataState, [], [], Publi
       revision: (existing?.revision ?? 0) + 1,
       bindingState: 'ok',
     }
-    // The revision bump takes the feed off the air, exactly as the endpoint
-    // does, so mock mode shows the same dark window the real one produces.
     set((s) => ({
       publishedFeeds: s.publishedFeeds.map((f) => (f.slug === slug ? feed : f)),
       publishAttempts: {

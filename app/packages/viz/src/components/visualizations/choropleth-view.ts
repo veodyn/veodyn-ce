@@ -6,11 +6,8 @@ export interface ChoroplethView {
   zoom: number
 }
 
-/** The bundled world map's opening view, and the fallback with nothing to frame. */
 export const WORLD_VIEW: ChoroplethView = { latitude: 20, longitude: 0, zoom: 1 }
 
-// Same span-to-zoom curve the marker map uses (map-renderer.tsx), so the two
-// maps open at comparable scale for comparable data.
 function zoomForSpan(span: number): number {
   if (!Number.isFinite(span) || span <= 0) return 11
   return Math.min(15, Math.max(2, Math.round(Math.log2(360 / span) - 1)))
@@ -42,9 +39,6 @@ function visit(coordinates: unknown, bounds: Bounds): void {
 function visitGeometry(geometry: Geometry | null, bounds: Bounds): void {
   if (!geometry) return
   if (geometry.type === 'GeometryCollection') {
-    // Guarded rather than trusted: a FeatureCollection reaching here has not
-    // been through parseGeometryCell, and a collection with no `geometries` is
-    // valid JSON that would throw mid-walk.
     if (!Array.isArray(geometry.geometries)) return
     for (const nested of geometry.geometries) visitGeometry(nested, bounds)
     return
@@ -52,13 +46,6 @@ function visitGeometry(geometry: Geometry | null, bounds: Bounds): void {
   visit(geometry.coordinates, bounds)
 }
 
-/**
- * The opening viewport for a set of region outlines, fitted to their extent.
- *
- * Geometry read from a query column can be a city's census tracts or one
- * country's provinces, so the world view the bundled map opens on would leave
- * them a speck.
- */
 export function viewForFeatureCollection(featureCollection: FeatureCollection): ChoroplethView {
   const bounds: Bounds = {
     minLon: Infinity,

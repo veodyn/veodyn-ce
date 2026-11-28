@@ -1,11 +1,3 @@
-// What normalizeUser fills in, and the two fields where the default is a
-// decision rather than a formality.
-//
-// It rebuilds the row field by field, so anything it does not name never
-// reaches the users table. `groups` is the field most likely to break silently:
-// some Redash versions serialize a membership as a bare id and others as an
-// object, and an unconverted object turns every group check into a comparison
-// against NaN, which quietly answers "not a member".
 import { describe, expect, it } from 'vitest'
 import { normalizeUser } from './users'
 
@@ -27,7 +19,6 @@ const RAW: RawUser = {
   auth_type: 'password',
 }
 
-/** The minimum Redash guarantees: everything else is optional on the wire. */
 const MINIMAL: RawUser = { id: 4, name: 'Ada', email: 'ada@example.com', groups: [] }
 
 describe('normalizeUser keeps what the payload carries', () => {
@@ -39,8 +30,6 @@ describe('normalizeUser keeps what the payload carries', () => {
     expect(normalizeUser({ ...RAW, groups: [1, 2, 7] }).groups).toEqual([1, 2, 7])
   })
 
-  // The version difference. An object membership has to become its id, or the
-  // admin checks that read `groups.includes(adminGroupId)` all answer false.
   it('flattens object group memberships to their ids', () => {
     expect(normalizeUser({ ...RAW, groups: [{ id: 1 }, { id: 2 }] }).groups).toEqual([1, 2])
   })
@@ -49,8 +38,6 @@ describe('normalizeUser keeps what the payload carries', () => {
     expect(normalizeUser({ ...RAW, groups: [1, { id: 2 }] }).groups).toEqual([1, 2])
   })
 
-  // On a mail-less install this is the ONLY way the new user can ever sign in:
-  // there is no invitation email, so dropping the link strands the account.
   it('keeps the invite link a mail-less install returns', () => {
     expect(normalizeUser({ ...RAW, invite_link: 'https://r/invite/abc' }).invite_link).toBe(
       'https://r/invite/abc'
@@ -94,20 +81,14 @@ describe('normalizeUser fills in what the payload omits', () => {
     })
   })
 
-  // An absent groups array is a user in no group, not a crash on `.map`.
   it('survives a payload with no groups array', () => {
     expect(normalizeUser({ ...RAW, groups: undefined as never }).groups).toEqual([])
   })
 
-  // A user who has never signed in has active_at null, and the table renders
-  // this field directly.
   it('turns a null active_at into an empty string', () => {
     expect(normalizeUser({ ...RAW, active_at: null }).active_at).toBe('')
   })
 
-  // Not false. Most instances do not do email verification at all and send no
-  // field, and defaulting to false would badge every user on them as
-  // unverified.
   it('assumes email is verified when the instance does not say', () => {
     expect(normalizeUser(MINIMAL).is_email_verified).toBe(true)
   })

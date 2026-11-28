@@ -17,14 +17,6 @@ import { ChangePasswordDialog } from './change-password-dialog'
 import type { RedashUserDetail } from './user-detail-types'
 import { SUBSECTION_HEADING } from '@/lib/section-heading'
 
-// ---------------------------------------------------------------------------
-// Security card: API key, password change/reset, and the invite/reset link
-// banner. Extracted from admin-user-detail.tsx to keep that file under the
-// file-size seam; owns its own local UI state (the change-password dialog)
-// and reports account-wide updates back to the parent (refreshed user
-// record, invite link) via callbacks.
-//
-
 interface AdminUserDetailSecurityProps {
   userId: string
   user: RedashUserDetail
@@ -93,9 +85,6 @@ export function AdminUserDetailSecurity({
         />
 
         <div className="pt-3 border-t">
-          {/* What sits under this label is a button, whose own name already says
-              what it does, so the label names the group rather than claiming a
-              control it does not own. */}
           <Label id={passwordLabelId} className="text-xs text-muted-foreground block mb-1.5">
             Password
           </Label>
@@ -131,9 +120,6 @@ export function AdminUserDetailSecurity({
             </div>
             <div className="flex items-center gap-2">
               <Input readOnly value={inviteLink} className="flex-1 text-xs font-mono" />
-              {/* Had no name of any kind: a bare copy glyph beside a long URL,
-                  invisible to a screen reader and unexplained to everyone
-                  else. */}
               <IconButton
                 tooltip="Copy link"
                 variant="outline"

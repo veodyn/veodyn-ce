@@ -26,17 +26,7 @@ interface VisualizationWidgetProps {
   isEditing: boolean
   onRemove?: () => void
   annotations?: Annotation[]
-  /**
-   * The dashboard-level parameter values, keyed by dashboard parameter name.
-   * Translated here into what this widget's own query calls them, because the
-   * mapping from one to the other is per widget.
-   */
   dashboardValues?: Record<string, unknown>
-  /**
-   * Rendered through a public share token, with no session behind it. Controls
-   * that lead into the authenticated app are dropped rather than shown and
-   * bounced to a sign-in page.
-   */
   isPublic?: boolean
 }
 
@@ -48,17 +38,10 @@ export function VisualizationWidget({
   dashboardValues,
   isPublic = false,
 }: VisualizationWidgetProps) {
-  // dashboard-grid only mounts this component for widgets that carry a
-  // visualization (see the widget.visualization ? <VisualizationWidget/> : null
-  // branch there), so the field is always present at this call site even
-  // though the shared MockDashboardWidget type marks it optional.
   const viz = widget.visualization as NonNullable<typeof widget.visualization>
   const queryId = viz.query.id
-  // Real widget payloads carry the query name inline; mock resolves it from the store
   const { data: query } = useQueryById(viz.query.name ? undefined : queryId)
   const queryName = viz.query.name ?? query?.name
-  // Memoised because it is part of the widget-data cache key and a fresh object
-  // each render would refetch forever.
   const parameters = useMemo(
     () => widgetParameters(widget, dashboardValues ?? {}),
     [widget, dashboardValues]
@@ -71,11 +54,6 @@ export function VisualizationWidget({
   const [now, setNow] = useState<number | null>(null)
   const toast = useToast()
   const updateViz = useUpdateVisualization()
-  // The widget's own copy of the query carries its owner (serialize_query with
-  // with_user), so this is admin-or-owner without a request per widget. An
-  // unknown owner answers no, which is the right way round: a control that is
-  // absent asks nothing of the reader, and one that fails on Save wasted their
-  // time and their edit.
   const canEditViz = usePolicy().canEditQuery(viz.query)
 
   useEffect(() => {
@@ -97,10 +75,6 @@ export function VisualizationWidget({
     updateViz.mutate(
       { queryId, vizId: viz.id, type: next.type, name: next.name, options: next.options },
       {
-        // Closed on click either way. Holding the dialog open until the write
-        // lands would need a busy state the dialog does not have, and the widget
-        // behind it is where the result shows: the invalidation in the hook
-        // refetches the dashboard, so a saved edit redraws here.
         onError: () => toast.error(`Could not save ${next.name}. Your changes are not stored.`),
       }
     )
@@ -117,19 +91,12 @@ export function VisualizationWidget({
     updated_at: '',
   }
 
-  // Only CHART widgets with a datetime x-axis get markers placed: annotations
-  // are a time-series feature, so a chart whose x-axis is a category (even
-  // one that happens to look date-parseable, e.g. "2025"/"2026" year labels)
-  // gets no annotations prop at all rather than a wrongly-placed one.
   const chartXInfo =
     viz.type === 'CHART' && queryResult?.data ? widgetXValues(visualization, queryResult.data) : null
   const placedAnnotations = chartXInfo?.xIsDatetime
     ? annotationsForWidget(annotations ?? [], widget.id, chartXInfo.xValues)
     : undefined
 
-  // Null means "show the empty state". A type that draws from something other
-  // than this query's rows gets an empty result instead, so it renders here and
-  // opens expanded like any other widget.
   const data = visualizationData(viz.type, queryResult?.data)
 
   const title = queryName ?? `Query #${queryId}`
@@ -138,18 +105,12 @@ export function VisualizationWidget({
     <>
       <div className="h-full bg-card rounded-lg border flex flex-col overflow-hidden">
         <div className="flex items-center justify-between px-3 py-2 border-b">
-          {/* The title takes the free space and the visualization suffix gives
-              way first, so a wide widget stops clipping its name to a few
-              characters. The full name stays available on hover. */}
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {isEditing && (
               <div className="widget-drag-handle shrink-0 cursor-move">
                 <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
               </div>
             )}
-            {/* Plain text on a public dashboard. The title is the widget's
-                second link into /queries/<id>, so gating only the icon beside
-                it would have left the same dead end one click to the left. */}
             {isPublic ? (
               <span title={title} className="min-w-0 truncate text-sm font-medium">
                 {title}
@@ -216,11 +177,6 @@ export function VisualizationWidget({
           annotations={placedAnnotations}
         />
       )}
-      {/* Mounted only while open, and keyed on the visualization: the dialog
-          seeds its whole draft from props in useState initializers, so a
-          long-lived instance would keep the options it opened with after a save
-          or a refetch. The same reason visualization-tabs.tsx mounts it this
-          way. */}
       {data && editOpen && (
         <EditVisualizationDialog
           key={viz.id}

@@ -1,12 +1,3 @@
-// The two-letter language subtags GBFS accepts in `system_information.language`,
-// with their registry names. Generated from the IANA Language Subtag Registry,
-// File-Date 2026-08-08.
-//
-// A list, not a constraint: the GBFS schema spells this field as a pattern
-// (`^[a-z]{2,3}(-[A-Z]{2})?$`), not an enum, so three-letter subtags and
-// region variants like `pt-BR` are valid and absent here. The field stays free
-// entry and this only suggests, which is why it may sit slightly behind the
-// registry without refusing anything.
 export const LANGUAGE_SUBTAGS: [code: string, name: string][] = [
   ['aa', 'Afar'],
   ['ab', 'Abkhazian'],

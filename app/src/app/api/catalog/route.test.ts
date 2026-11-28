@@ -39,7 +39,6 @@ describe('GET /api/catalog', () => {
       expect.stringContaining('http://backend.test'),
       expect.objectContaining({ signal: expect.anything() })
     )
-    // forwards the q param
     expect(fetchMock.mock.calls[0][0]).toContain('q=bus')
   })
 

@@ -16,20 +16,8 @@ export function SearchTypeTabs({
 }: {
   query: string
   activeTab: SearchTab
-  /**
-   * Which tabs to draw, defaulting to this build's own list. Stated by a test
-   * that needs the bar for a named registry rather than for whichever packages
-   * the tree it runs in installs, the same reason `searchTabs` takes the
-   * contributed types as a parameter. No caller in the app passes it.
-   */
   tabs?: SearchTab[]
-  /**
-   * Carried into every tab link. Without it, switching type from a tag search
-   * drops the facet, and with no search term the page then has nothing to
-   * search for and falls back to recents.
-   */
   tag?: string
-  /** Both omitted until the search settles, so a stale count is never shown. */
   counts?: SearchTypeCounts
   total?: number
 }) {
@@ -52,8 +40,6 @@ export function SearchTypeTabs({
             )}
           >
             {tab === 'all' ? 'All' : (searchTypeLabel(tab) ?? tab)}
-            {/* An explicit space so the accessible name reads "Queries 12"
-                rather than "Queries12"; the margin below is visual only. */}
             {count !== undefined ? (
               <>
                 {' '}

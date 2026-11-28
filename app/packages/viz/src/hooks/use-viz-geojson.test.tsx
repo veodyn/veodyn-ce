@@ -40,9 +40,6 @@ describe('useVizGeoJson', () => {
 
   it('does not fetch when disabled, gating the request behind the enabled flag', async () => {
     const { result } = renderHook(() => useVizGeoJson('world-countries', { enabled: false }), { wrapper })
-    // No MSW handler is registered for this path on purpose: if the hook fired
-    // anyway, onUnhandledRequest: 'error' (src/test/setup.ts config) would fail
-    // this test on its own.
     expect(result.current.fetchStatus).toBe('idle')
     expect(result.current.data).toBeUndefined()
     expect(result.current.isFetching).toBe(false)
@@ -56,9 +53,6 @@ describe('useVizGeoJson', () => {
   })
 
   it('rejects a mapType that would escape /geo/ without ever issuing a same-origin fetch', async () => {
-    // No MSW handler is registered for any path here on purpose: the mapType
-    // guard must throw before fetch() runs. If it fired anyway,
-    // onUnhandledRequest: 'error' (src/test/setup.ts) would fail this test.
     const { result } = renderHook(() => useVizGeoJson('../api/export'), { wrapper })
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect((result.current.error as { id?: string })?.id).toBe('E_UI_002')

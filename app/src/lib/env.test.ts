@@ -17,10 +17,6 @@ describe('env', () => {
   })
 
   it('keeps an explicitly empty value distinct from an unset one', async () => {
-    // CATALOG_API_URL is optional with no default, so unset yields undefined
-    // (asserted below). An operator who writes `CATALOG_API_URL=` has said
-    // something different from leaving the line out, and the schema has to
-    // carry that through rather than collapsing both to undefined.
     vi.stubEnv('CATALOG_API_URL', '')
 
     const { env } = await import('@/lib/env')

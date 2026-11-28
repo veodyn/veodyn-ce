@@ -25,13 +25,8 @@ function configFor(overrides: Partial<ResolvedChartConfig> = {}): ResolvedChartC
   }
 }
 
-// The display formats the axis writes its labels in. ISO-style here, which is
-// what the axis used to hardcode, so the label assertions below still describe
-// the same strings; the cases that vary the setting say so.
 const PATTERNS = { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' }
 
-// The shape that started this: a ClickHouse DateTime64 column, one row per
-// minute, whose raw cells are far too long to sit under a tick.
 const rows = [
   { ts: '2026-07-22 15:22:25.919', value: 4 },
   { ts: '2026-07-22 15:38:25.919', value: 6 },
@@ -49,10 +44,6 @@ describe('planXAxis', () => {
   })
 
   it('hands the planned ticks to the tick renderer', () => {
-    // The renderer decides whether the first tick's date line is about to be
-    // superseded by the next tick's, which it can only do if it can see the
-    // ticks. Getting the rule right and forgetting to pass them looks exactly
-    // like the bug it fixes, and every rendered assertion still passes.
     const plan = planXAxis(configFor(), rows, PATTERNS)
     const tick = plan.props.tick as ReactElement<{ ticks?: number[] }>
 
@@ -109,10 +100,6 @@ describe('planXAxis', () => {
   })
 
   it('measures a tick at the width the configured format actually draws', () => {
-    // recharts decides which labels fit by running tickFormatter over the raw
-    // value, so this formatter and the tick element have to agree. A 12-hour
-    // format is three characters wider than the 24-hour one, and measuring the
-    // narrower form packs the axis tighter than it draws.
     const plan = planXAxis(configFor(), rows, { dateFormat: 'MM/DD/YY', timeFormat: 'hh:mm A' })
     const format = plan.props.tickFormatter as (value: unknown) => string
 
@@ -120,8 +107,6 @@ describe('planXAxis', () => {
   })
 
   it('labels daily data by date, not by the midnight it happens to fall on', () => {
-    // Three daily bars span two days, which is short enough that a purely
-    // span-driven step would ask for hours and print "00:00" three times.
     const daily = [
       { ts: '2026-03-17', value: 1 },
       { ts: '2026-03-18', value: 2 },
@@ -188,11 +173,6 @@ describe('TimeAxisTick', () => {
   })
 
   it('drops the first tick date when the very next tick states its own', () => {
-    // The reported axis. A window opening at 21:00 puts the first tick one
-    // step before midnight, so two ten-character dates landed a single tick
-    // gap apart and overprinted into "2026-07-2026-07-25". The first one is
-    // superseded before a label's width has passed, so it says nothing the
-    // next tick is not about to say better.
     const evening = Date.parse('2026-07-24T21:00:00Z')
     const nextMidnight = Date.parse('2026-07-25T00:00:00Z')
 
@@ -203,8 +183,6 @@ describe('TimeAxisTick', () => {
   })
 
   it('keeps the first tick date when the next tick is an ordinary one', () => {
-    // The other half of the same rule. Suppressing here would leave an axis of
-    // bare clock times with no day attached anywhere on it.
     const evening = Date.parse('2026-07-24T21:00:00Z')
     const laterSameDay = Date.parse('2026-07-24T22:00:00Z')
 
@@ -223,10 +201,6 @@ describe('TimeAxisTick', () => {
   })
 
   it('writes both its lines in the configured formats', () => {
-    // The axis and the date line under it are one label in two parts, so a
-    // setting that changes either has to change both. This is the whole request:
-    // the reported axis read "21:00" over "2026-07-25" for an operator whose
-    // every other date read 07/25/26.
     renderTick(Date.parse('2026-07-24T21:00:00Z'), 0, undefined, {
       dateFormat: 'MM/DD/YY',
       timeFormat: 'hh:mm A',

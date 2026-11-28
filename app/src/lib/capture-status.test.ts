@@ -68,15 +68,11 @@ describe('whether a capture verdict was checked or only repeated back', () => {
     expect(captureStatusBasis(capture({ cadence: 'hourly' }))).toBe('derived')
   })
 
-  // Every capture on the stage instance reported this, so the entire column was
-  // a verdict nobody had checked wearing the clothes of one that had been.
   it('is reported when the cadence is not a schedule', () => {
     expect(captureStatusBasis(capture({ cadence: 'not scheduled' }))).toBe('reported')
     expect(captureStatusBasis(capture({ cadence: '' }))).toBe('reported')
   })
 
-  // The distinction has teeth: with no cadence the declared status stands
-  // unaged, so a capture silent for a year still reads however it last claimed.
   it('matches when deriveCaptureStatus stops aging the capture', () => {
     const silentForAYear = capture({
       cadence: 'not scheduled',
@@ -90,9 +86,6 @@ describe('whether a capture verdict was checked or only repeated back', () => {
 })
 
 describe('the label a declared interval renders as', () => {
-  // The round trip is the contract in both directions, and it is the whole
-  // reason this function exists rather than the control writing prose: a label
-  // cadenceToMs cannot read silently switches the derivation back off.
   it.each([60, 300, 900, 3_600, 21_600, 86_400, 604_800])(
     'round-trips %i seconds through cadenceToMs',
     (seconds) => {
@@ -116,8 +109,6 @@ describe('the label a declared interval renders as', () => {
     expect(cadenceToMs(cadenceLabel(0))).toBeNull()
   })
 
-  // The point of the whole change: a declared interval is what lets
-  // deriveCaptureStatus judge a capture at all.
   it('turns an unjudgeable capture into a judged one', () => {
     const unjudged = capture({ cadence: 'not scheduled', status: 'fresh', lastReceivedAt: '2026-07-01T00:00:00Z' })
     expect(captureStatusBasis(unjudged)).toBe('reported')

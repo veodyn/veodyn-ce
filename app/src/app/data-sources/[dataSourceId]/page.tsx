@@ -31,9 +31,6 @@ export default function DataSourceEditPage({ params }: { params: Promise<{ dataS
     )
   }
 
-  // A failed read is not a missing data source: saying "not found" for a
-  // backend that refused the request sends the reader looking for a deletion
-  // that never happened.
   if (dsError || typesError || !types) {
     return (
       <PageContainer width="narrow">
@@ -50,23 +47,9 @@ export default function DataSourceEditPage({ params }: { params: Promise<{ dataS
     )
   }
 
-  // Keyed on the record, so moving between two data sources rebuilds the form
-  // from the one now on screen rather than keeping the previous source's state.
   return <DataSourceEditForm key={ds.id} ds={ds} typeSchema={types.find((t) => t.type === ds.type)} />
 }
 
-/**
- * The form takes a loaded data source, never a possibly-loading one.
- *
- * Its state has to be seeded from `ds`, and `useState` only reads its argument
- * on the first render. When this lived in the page component above the loading
- * guard, that first render happened while the fetch was still in flight, so the
- * form initialised empty and never caught up: the name field went blank while
- * the heading beside it read the record directly, and every option field fell
- * back to its schema default (`http://127.0.0.1:8123`, user `default`) as
- * though that were the live configuration. Save wrote it. Mounting only once
- * the record exists is what makes the seeding correct.
- */
 function DataSourceEditForm({ ds, typeSchema }: { ds: MockDataSource; typeSchema?: MockDataSourceType }) {
   const router = useRouter()
   const updateDataSource = useUpdateDataSource()
@@ -80,9 +63,6 @@ function DataSourceEditForm({ ds, typeSchema }: { ds: MockDataSource; typeSchema
   const fields = schemaFields(typeSchema?.configuration_schema)
 
   const handleSave = () => {
-    // Mirrors the inline check DynamicForm already shows as the field is
-    // edited: this is what turns that into an actual block on save rather
-    // than a message the user can click straight past.
     const invalidJson = invalidJsonMessage(fields, values)
     if (invalidJson) {
       setError(invalidJson)
@@ -126,9 +106,6 @@ function DataSourceEditForm({ ds, typeSchema }: { ds: MockDataSource; typeSchema
         </div>
       </Card>
 
-      {/* Its own card below the configuration form, because it is an operational
-          switch rather than a setting: it takes effect immediately and has no
-          part in the Save above. */}
       <div className="mt-4">
         <DataSourcePause id={ds.id} paused={ds.paused ?? 0} pauseReason={ds.pause_reason ?? null} />
       </div>

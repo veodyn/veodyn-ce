@@ -1,9 +1,3 @@
-// Collapsing the desktop rail to icons.
-//
-// The rail only ever had one width, which on a small screen spends 240px on
-// labels the reader already knows. Collapsing hides the text without hiding the
-// destinations: the labels stay in the accessible tree, so an icon rail is not
-// a rail of unnamed buttons.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -57,17 +51,12 @@ afterEach(() => {
   useAuthStore.setState({ currentUser: null })
 })
 
-// The desktop rail is the one that collapses; the drawer renders the same body
-// expanded, so a query has to be scoped to avoid matching both copies.
 function rail(): HTMLElement {
   const aside = document.querySelector('aside')
   if (!aside) throw new Error('no desktop rail rendered')
   return aside as HTMLElement
 }
 
-// Tooltips portal out of the rail, and their text repeats the sr-only label of
-// the item they belong to, so they have to be read off the popup itself rather
-// than found by text.
 function tooltipTexts(): string[] {
   return [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(
     (popup) => popup.textContent ?? ''
@@ -86,7 +75,6 @@ describe('sidebar collapse', () => {
     await user.click(toggle)
 
     expect(rail().className).toContain('md:w-14')
-    // The control now offers the way back, and says so.
     const expand = screen.getByRole('button', { name: 'Expand sidebar' })
     expect(expand).toHaveAttribute('aria-expanded', 'false')
 
@@ -100,28 +88,15 @@ describe('sidebar collapse', () => {
 
     await user.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
 
-    // Not "the text is gone": the link must still carry its name, or the rail
-    // becomes a column of unlabelled icons for anyone not using their eyes.
-    // The names are the rows every build has, one from a section group and one
-    // from the account block below the divider, so what this proves is that
-    // collapsing keeps a rendered row named wherever it sits. A build with
-    // feature packages installed asserts the rows they contribute in its own
-    // suite.
     for (const name of ['Queries', 'Dashboards', 'Profile']) {
       expect(within(rail()).getByRole('link', { name })).toBeInTheDocument()
     }
-    // ...and the current route is still marked, which the background colour is
-    // the only remaining carrier of.
     expect(within(rail()).getByRole('link', { name: 'Queries' })).toHaveAttribute(
       'aria-current',
       'page'
     )
   })
 
-  // The sr-only label keeps the rail readable to a screen reader; the tooltip is
-  // what a sighted person gets, and a `title` attribute was not it: browser
-  // tooltips wait about a second, never follow the keyboard, and cannot be
-  // styled to look like the rest of the app.
   it('names a collapsed icon on hover', async () => {
     const user = userEvent.setup()
     renderSidebar()
@@ -168,8 +143,6 @@ describe('sidebar collapse', () => {
     expect(within(rail()).queryByText('MONITOR')).not.toBeInTheDocument()
   })
 
-  // Collapsing is chrome, not an account action, so the toggle sits above the
-  // divider that opens the account block rather than trailing Sign Out.
   it('puts the toggle ahead of the account actions', () => {
     renderSidebar()
 

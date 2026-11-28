@@ -35,7 +35,6 @@ describe('AuthSettings', () => {
     expect(
       screen.getByText(/LDAP, Google OAuth and JWT are configured on the server/i)
     ).toBeInTheDocument()
-    // The old auth-method dropdown wrote nothing; it is gone.
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
@@ -68,12 +67,6 @@ describe('AuthSettings', () => {
 
     await waitFor(() => expect(posted).not.toBeNull())
     expect(posted).toMatchObject({ auth_saml_enabled: true, auth_password_login_enabled: true })
-    // Toaster is not mounted by renderWithProviders, so this test mounts it
-    // itself alongside the component to assert on what actually reaches the
-    // screen, not a spy call. Scoped to sonner's own data-type="success"
-    // attribute rather than a bare text query: the text reaching the DOM
-    // proves the message was shown, not that it arrived as a confirmation
-    // rather than a refusal.
     await waitFor(() =>
       expect(document.querySelector('[data-sonner-toast][data-type="success"]')).toHaveTextContent(
         /Authentication settings saved/i

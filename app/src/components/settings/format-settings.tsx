@@ -1,17 +1,5 @@
 'use client'
 
-// This tab used to offer four formats and no surface in the product read any of
-// them. Date and time are now honoured wherever an absolute timestamp renders,
-// through useFormats. Charts included: they went a round longer than the rest
-// (an operator's axis still read 2026-07-25 while every table beside it read
-// 07/25/26), and they now reshape the same patterns to the precision each axis
-// is drawing at (chart-time-axis.ts, date-pattern.ts).
-//
-// Integer Format and Float Format are gone rather than wired. They are moment
-// and numeral pattern strings that Redash applies inside its own result grid,
-// which this app does not render through, so keeping the fields would have kept
-// exactly the promise the finding was about.
-
 import { useId, useState } from 'react'
 import { useOrgSettings, useUpdateOrgSettings } from '@/hooks/use-org-settings'
 import { useFormats } from '@/hooks/use-formats'
@@ -39,7 +27,6 @@ export function FormatSettings() {
   const dateFormatId = useId()
   const timeFormatId = useId()
 
-  // Server values are the base; local edits overlay them until saved
   const [edits, setEdits] = useState<{ date_format?: string; time_format?: string }>({})
   const dateFormat = edits.date_format ?? (orgSettings?.date_format as string) ?? DEFAULT_DATE_FORMAT
   const timeFormat = edits.time_format ?? (orgSettings?.time_format as string) ?? DEFAULT_TIME_FORMAT
@@ -109,9 +96,6 @@ export function FormatSettings() {
             </SelectContent>
           </Select>
         </div>
-        {/* Shows the saved formats, not the pending edit: what the rest of the
-            app is rendering right now is the useful thing to see next to a
-            control whose whole promise is that it changes that. */}
         <p className="text-sm text-muted-foreground" data-testid="format-preview">
           Dates currently read <span className="font-mono">{formats.dateTime(new Date())}</span>
         </p>

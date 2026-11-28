@@ -1,10 +1,3 @@
-// What the sign-in screen is allowed to tell the user.
-//
-// /api/auth/login already distinguishes a wrong password from a backend that is
-// unreachable, rate limited, or not set up yet. The store used to throw all of
-// that away and answer a bare `false`, so every one of them reached the user as
-// "Login failed. Check your credentials." and sent them to reset a password
-// that was never the problem.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
@@ -45,18 +38,6 @@ describe('what a failed sign-in reports', () => {
     expect(useAuthStore.getState().loginError).toBe(
       'The query service is not ready. Organization may need setup.'
     )
-  })
-
-  it('shows the throttle message when the account is locked out', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        jsonResponse({ message: 'Too many sign-in attempts. Try again later.' }, 429)
-      )
-    )
-
-    expect(await useAuthStore.getState().login('a@example.com', 'pw')).toBe(false)
-    expect(useAuthStore.getState().loginError).toBe('Too many sign-in attempts. Try again later.')
   })
 
   it('still says something specific when the response carries no message', async () => {

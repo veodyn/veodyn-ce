@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readQueryError } from '@/lib/query-error'
 
-// The exact shape a ClickHouse failure reaches the editor in, from a filter of
-// `captured_at >= 2026` on a DateTime64 column.
 const CLICKHOUSE_RAW =
   '{ "meta": [ ], "data": [ ], "rows": 0, "exception": "Code: 41. DB::Exception: Cannot parse DateTime: while converting \'2026\' to DateTime64(3, \'UTC\'). (CANNOT_PARSE_DATETIME) (version 25.7.5.34 (official build))" }'
 
@@ -24,8 +22,6 @@ describe('readQueryError', () => {
   })
 
   it('reads the field even when the payload is not strict JSON', () => {
-    // ClickHouse puts newlines inside its exception strings, which is enough to
-    // fail JSON.parse.
     const raw = '{ "exception": "Code: 62. DB::Exception: Syntax error:\nfailed at position 8" }'
 
     expect(readQueryError(raw).message).toBe('Syntax error:\nfailed at position 8')

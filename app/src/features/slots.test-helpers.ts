@@ -1,10 +1,3 @@
-// Fixtures shared by slots.test.tsx (the single-contributor mechanism) and
-// slots-multi.test.tsx (the multi-contributor one).
-//
-// Split out when the two suites together crossed the file-size limit, along
-// the same single/multi seam the mechanism itself is split on. What is here is
-// only what both files need: a descriptor with nothing on it but slots, and
-// the non-empty prop values the slot tables have to supply.
 import type { FeatureDescriptor, SlotContributions } from './types'
 import type { MockDashboard } from '@/lib/mock-data'
 import type { Dataset, HubCounter } from '@/types/catalog'

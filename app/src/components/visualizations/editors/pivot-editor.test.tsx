@@ -14,8 +14,6 @@ const columns: QueryResultColumn[] = [
   { name: 'revenue', friendly_name: 'Revenue', type: 'float' },
 ]
 
-// Keeps the editor's options controlled so a real column selection is
-// reflected before the select is reopened, like the actual edit dialog does.
 function ControlledPivotEditor({ onChange }: { onChange: (options: Record<string, unknown>) => void }) {
   const [options, setOptions] = useState<Record<string, unknown>>({})
   return (
@@ -42,8 +40,6 @@ describe('PivotEditor reset options', () => {
     await user.click(await screen.findByRole('option', { name: 'region' }))
     expect(onChange).toHaveBeenLastCalledWith({ rowField: 'region' })
 
-    // Reopen and click the reset option that carries the field's original
-    // empty-option label. Before the fix this option did not exist.
     await user.click(rowFieldTrigger)
     await user.click(await screen.findByRole('option', { name: 'Select column...' }))
     expect(onChange).toHaveBeenLastCalledWith({ rowField: '' })

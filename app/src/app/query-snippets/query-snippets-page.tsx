@@ -64,10 +64,6 @@ export function QuerySnippetsPage() {
     setSnippet('')
   }
 
-  // Redash's QuerySnippetResource.delete calls require_admin_or_owner(
-  // snippet.user.id), so anyone else was being shown a trash can that could
-  // only ever return 403. Nothing is offered instead of something that fails:
-  // RowActionsMenu renders no kebab at all for an empty list.
   const actionsFor = (s: MockQuerySnippet): RowAction[] => {
     const mine = currentUser != null && s.user.id === currentUser.id
     if (!mine && currentUser?.isAdmin !== true) return []
@@ -82,8 +78,6 @@ export function QuerySnippetsPage() {
     ]
   }
 
-  // The row menu and the confirmation are handed the same sentence from
-  // lib/removal, so the menu cannot promise one thing and the dialog another.
   const deleteCopy = removalCopy('snippet', pendingDelete?.trigger)
 
   const columns: Column<MockQuerySnippet>[] = [
@@ -114,11 +108,6 @@ export function QuerySnippetsPage() {
 
   return (
     <PageContainer>
-      {/* PageHeader's action slot is already `flex items-center gap-2`, so the
-          two header buttons need no flex wrapper of their own: a fragment leaves
-          the AI-off DOM byte-identical, since CreateWithAiButton renders null.
-          The AI button sits first so New Snippet keeps the position users reach
-          for. */}
       <PageHeader
         title="Query Snippets"
         description="Reusable SQL fragments, expanded by typing their trigger in the editor or inserted from the Snippets panel beside it."

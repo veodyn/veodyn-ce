@@ -22,10 +22,6 @@ export function useDestinations() {
   })
 }
 
-/**
- * One destination, with its `options`. The list endpoint does not carry them,
- * so this is the only read an edit form may be built on.
- */
 export function useDestination(id: number | undefined) {
   const store = useMockDataStore()
   return useQuery({
@@ -81,8 +77,6 @@ export function useUpdateDestination() {
   const qc = useQueryClient()
   const store = useMockDataStore()
   return useMutation({
-    // A whole destination, not a patch: Redash replaces name, type and options
-    // from the body and reads all three unconditionally.
     mutationFn: async ({ id, ...updates }: DestinationUpdate & { id: number }) => {
       if (USE_REAL_API) {
         return destinationsService.update(id, updates)

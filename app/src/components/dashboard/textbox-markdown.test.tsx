@@ -1,9 +1,3 @@
-// What a dashboard text box renders, and what it refuses to.
-//
-// The renderer these replace built an HTML string from a few regexes and
-// handed it to dangerouslySetInnerHTML, with no escaping anywhere, in two
-// separate copies. A text box is authored by one person and read by everyone
-// with access to the dashboard, so that was a stored-XSS surface.
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -39,7 +33,6 @@ describe('TextboxMarkdown', () => {
     const attack = '<img src=x onerror="alert(1)"><script>alert(2)</script>'
     const { container } = render(<TextboxMarkdown text={attack} />)
 
-    // The literal characters are on the page; no element was created from them.
     expect(container.textContent).toContain(attack)
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('script')).toBeNull()
@@ -74,9 +67,6 @@ describe('the preview and the saved widget agree', () => {
     render(<TextboxWidget text={source} />)
     const widgetHtml = screen.getByTestId('textbox-markdown').innerHTML
 
-    // Identical, because both mount the same component. The two used to hold
-    // their own copies of the regexes, so the preview could show something the
-    // dashboard never rendered.
     expect(widgetHtml).toBe(previewHtml)
   })
 })

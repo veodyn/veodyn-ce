@@ -5,12 +5,6 @@ import { LineAreaChart } from './line-area-chart'
 import type { ResolvedChartConfig } from './resolve-config'
 import type { QueryResultData } from '../../../types/viz-data'
 
-// recharts de-duplicates the legend payload only when `payloadUniqBy` is set:
-// getUniqPayload (recharts@3.8.0, util/payload/getUniqPayload.js) otherwise
-// falls through to `return payload`, and legendDefaultProps leaves the prop
-// undefined. No `<Legend>` in this tree passes it, so two series sharing a
-// display name both keep their legend item. Locked in here, because adding
-// `payloadUniqBy` later would silently change it.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 800,
@@ -44,8 +38,6 @@ const config: ResolvedChartConfig = {
   reverseX: false,
   showDataLabels: false,
   donut: false,
-  // Two distinct columns given the same display name: a user choice that makes
-  // an ambiguous chart, not a bug to disambiguate.
   seriesOptions: { a: { name: 'Total' }, b: { name: 'Total' } },
   yAxis: [],
   referenceLines: [],

@@ -7,9 +7,6 @@ import PublicEmbedPage from './page'
 const TOKEN = 'viz_tok_abc123456789'
 const UNAVAILABLE = 'This visualization is no longer available.'
 
-// What /api/public/visualizations/[token] serves, which carries no
-// visualization id because Redash's public_visualization serializer sends none.
-// See that route's test for the upstream body this is derived from.
 const PAYLOAD = {
   visualization: {
     type: 'TABLE',
@@ -23,9 +20,6 @@ const PAYLOAD = {
   },
 }
 
-// A type that never waits for a result, registered once for this file: what a
-// wall image panel or a backdrop plugin is. The route serves `data: null` for
-// its never-run query, and the page must still draw it.
 const DATALESS_TYPE = 'TEST_EMBED_DATALESS_PANEL'
 registerVisualization({
   apiVersion: PLUGIN_API_VERSION,
@@ -37,15 +31,11 @@ registerVisualization({
   Renderer: () => <div>Dataless panel content</div>,
 })
 
-// The page reads `params` via React's `use()`, which suspends on mount even for
-// an already-resolved promise, so the render is wrapped in an awaited act() to
-// flush that microtask and the Suspense retry it triggers.
 async function renderPage(token: string, search: Record<string, string> = {}) {
   let view: ReturnType<typeof renderWithProviders> | undefined
   await act(async () => {
     view = renderWithProviders(
       <PublicEmbedPage params={Promise.resolve({ token })} searchParams={Promise.resolve(search)} />,
-      // An anonymous reader, which is the only kind this page has.
       { authenticated: false }
     )
   })
@@ -78,14 +68,10 @@ describe('PublicEmbedPage', () => {
     expect(await screen.findByText('Central Station')).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: /station/i })).toBeInTheDocument()
     expect(fetchSpy.mock.calls[0]?.[0]).toBe(`/api/public/visualizations/${TOKEN}`)
-    // No session rides along: the token is the whole credential.
     expect((fetchSpy.mock.calls[0]?.[1] as RequestInit).credentials).toBe('omit')
   })
 
   it('renders the same way when the link carries a refresh cadence', async () => {
-    // `?refresh=` only sets the refetch interval; the first paint is identical.
-    // The cadence itself is a react-query refetchInterval, whose timer firing
-    // is react-query's contract, not this page's.
     respondWith(PAYLOAD)
 
     await renderPage(TOKEN, { refresh: '60' })
@@ -94,10 +80,6 @@ describe('PublicEmbedPage', () => {
   })
 
   it('lets a table taller than the viewport scroll instead of clipping it', async () => {
-    // The wrapper is h-dvh; overflow-auto is what keeps a tall TABLE's lower
-    // rows and its pagination reachable. With overflow-hidden they were
-    // clipped with no scrollbar anywhere. Charts fill exactly 100dvh, so no
-    // scrollbar appears for them either way.
     respondWith(PAYLOAD)
 
     const view = await renderPage(TOKEN)
@@ -116,9 +98,6 @@ describe('PublicEmbedPage', () => {
   })
 
   it('is a dead link for a result-needing type whose query never ran', async () => {
-    // The route now serves `data: null` rather than 404 for a never-run query,
-    // because whether that is fatal depends on the type. For a TABLE it is:
-    // same panel as a revoked token, exactly as before the change.
     respondWith({ ...PAYLOAD, data: null })
 
     await renderPage(TOKEN)
@@ -175,16 +154,6 @@ describe('PublicEmbedPage', () => {
   })
 
   it('shows a placeholder rather than a not-found flash while loading', async () => {
-    // The fetch stays pending until this test releases it, so "still loading"
-    // is a state the test CREATES rather than one it races.
-    //
-    // It used to call respondWith(PAYLOAD), whose mockResolvedValue hands back
-    // an already-settled promise, and then try to stop time with a single
-    // `await Promise.resolve()` inside act(). Whether the placeholder was still
-    // on screen came down to how many microtasks that act() happened to drain,
-    // which is a property of the machine and not of the component: it passed
-    // every time locally and failed on the slower CI runner on 2026-07-30,
-    // blocking a deploy for a defect that did not exist.
     let release: (response: Response) => void = () => {}
     const pending = new Promise<Response>((resolve) => {
       release = resolve
@@ -195,11 +164,8 @@ describe('PublicEmbedPage', () => {
 
     expect(view.container.querySelector('.animate-pulse')).toBeInTheDocument()
     expect(screen.queryByText(UNAVAILABLE)).not.toBeInTheDocument()
-    // Every branch owns exactly one h1, so the page is never headingless.
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 
-    // Now let the response land, which proves the placeholder was the loading
-    // state and not a page stuck on one.
     await act(async () => {
       release(
         new Response(JSON.stringify(PAYLOAD), {

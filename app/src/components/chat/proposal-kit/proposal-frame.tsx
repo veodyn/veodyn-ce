@@ -1,9 +1,5 @@
 'use client'
 
-// The chrome every proposal card wears: a titled card, the editable fields as
-// children, a failed create kept visible, and the one button that writes
-// anything. Shared so each card file is its own fields and its own commit and
-// nothing else, and so the busy state reads the same on all five.
 import type { ReactNode } from 'react'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -18,12 +14,9 @@ import {
 interface ProposalFrameProps {
   title: string
   description: string
-  /** The button's label when idle; "Creating ..." is derived from it. */
   createLabel: string
   busy: boolean
-  /** Rendered inline; the proposal stays on screen beside it. */
   error: string | null
-  /** False when a required field is still missing. Defaults to true. */
   canCreate?: boolean
   onCreate: () => void
   children: ReactNode
@@ -59,8 +52,6 @@ export function ProposalFrame({
         )}
 
         <div className="flex justify-end pt-2">
-          {/* aria-busy rather than a spinner alone: a disabled button with a
-              swapped icon says nothing to a screen reader about why. */}
           <Button
             type="button"
             onClick={onCreate}

@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label'
 
 interface TokenPasswordFormProps {
   token: string
-  /** 'invite' clears is_invitation_pending; 'reset' just updates the password */
   mode: 'invite' | 'reset'
 }
 

@@ -38,16 +38,11 @@ describe('the public gbfs member-file proxy', () => {
     const res = await GET(request(), PARAMS)
 
     expect(res.status).toBe(200)
-    // Hardcoding protobuf here, as this proxy once did, hands every GBFS
-    // consumer a body its parser refuses.
     expect(res.headers.get('content-type')).toBe('application/json')
     expect(await res.text()).toBe(STATION_STATUS)
   })
 
   it('never answers with a content type outside the two it can serve', async () => {
-    // Echoing the upstream header made this same-origin route able to answer
-    // text/html, which a top-level navigation RENDERS. /api/* carries no CSP
-    // and nosniff does not stop that, so the type is chosen, not reflected.
     vi.stubEnv('CATALOG_API_URL', 'http://sidecar:8000')
     vi.stubGlobal(
       'fetch',
@@ -99,9 +94,6 @@ describe('the public gbfs member-file proxy', () => {
   })
 
   it('forwards the presented Authorization header and still no cookie', async () => {
-    // A GBFS consumer reads the discovery document and then polls the files it
-    // names, so a token that opens one address and not the other opens nothing
-    // usable. The cookie rule is unchanged.
     vi.stubEnv('CATALOG_API_URL', 'http://sidecar:8000')
     const fetchMock = vi.fn<typeof fetch>(async () => new Response('{}', { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -135,8 +127,6 @@ describe('the public gbfs member-file proxy', () => {
     const res = await GET(request(), PARAMS)
 
     expect(res.status).toBe(404)
-    // The upstream body is never passed through: a file outside the set, a
-    // private feed and an unknown slug must be one answer.
     const { ErrorIds } = await import('@/lib/errorIds')
     expect(await res.json()).toEqual({
       error: 'feed not available',

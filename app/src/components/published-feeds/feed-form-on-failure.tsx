@@ -33,15 +33,6 @@ function retirementConsequence(retireOnFailure: boolean, mustRetire: boolean): s
     : 'A failed publish attempt is recorded and the artifact already serving stays up. What a vehicle-position feed usually wants, where slightly stale beats nothing at all.'
 }
 
-/**
- * Mirrors the API's own constraint on the cap
- * (`last_good_max_age_seconds: int | None = Field(default=None, gt=0, ...)`,
- * required exactly when `on_error` is `last_good`). Exported so feed-form.tsx
- * can run the same check at submit time, rather than the section here being
- * the only place that knows it: left blank, `Number('')` is 0, which passes
- * every other local check and reaches the API as a `gt=0` violation instead
- * of a refusal this form could have caught.
- */
 export function lastGoodAgeError(onError: PublishedFeedInput['onError'], raw: string): string | null {
   if (onError !== 'last_good') return null
   const trimmed = raw.trim()
@@ -53,18 +44,6 @@ export function lastGoodAgeError(onError: PublishedFeedInput['onError'], raw: st
   return null
 }
 
-/**
- * Split out of feed-form.tsx to keep that file under the size hook, not to
- * satisfy it with a hook: a hook returning `onError`/`lastGoodMaxAgeSeconds`
- * setters would make every callback that closes over them fail
- * react-hooks/preserve-manual-memoization. A component split has no such
- * cost, since the state itself stays in feed-form.tsx.
- *
- * The age cap only renders in `last_good` mode: the API refuses a cap on
- * `block` and requires one on `last_good` (a 422 on the mismatch either way),
- * so offering the field in the mode that forbids it would only ever produce a
- * refusal the reader could not have predicted from the form.
- */
 export function OnFailureSection({
   onError,
   onOnErrorChange,

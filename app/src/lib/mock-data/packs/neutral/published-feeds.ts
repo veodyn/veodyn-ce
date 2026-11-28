@@ -1,8 +1,5 @@
 import type { PublishAttempt, PublishedFeed } from '@/types/published-feed'
 
-// Published feeds are a community surface (/connect/feeds), the same as
-// mockCaptures beside them: fixtures live directly in the pack rather than
-// through the contributed-feature seam that mockKpis and mockReports use.
 export const mockPublishedFeeds: PublishedFeed[] = [
   {
     slug: 'vehicles-live',
@@ -36,8 +33,6 @@ export const mockPublishedFeeds: PublishedFeed[] = [
       timezone: 'America/New_York',
     },
     sourceColumn: null,
-    // Close to what the GBFS connector's stations_joined resource returns, which
-    // is the round trip this feature exists for.
     columnMap: {
       station_id: 'station_id',
       name: 'name',
@@ -77,10 +72,6 @@ export const mockPublishAttempts: Record<string, PublishAttempt[]> = {
       decision: 'blocked',
       reason: '2 conformance error(s)',
       findings: [
-        // occurrenceCount is the validator's TRUE total and the locators are its
-        // capped sample, so this pair renders as "showing 2 of 12 occurrences".
-        // Deliberately unequal: a fixture where they matched would hide the
-        // only case the count exists for.
         { ruleId: 'E003', severity: 'ERROR', title: 'GTFS-rt trip_id does not exist', locator: 'entity 0', occurrenceCount: 12 },
         { ruleId: 'E003', severity: 'ERROR', title: 'GTFS-rt trip_id does not exist', locator: 'entity 4', occurrenceCount: 12 },
       ],

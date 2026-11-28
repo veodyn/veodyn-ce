@@ -11,14 +11,6 @@ import { Label } from '@/components/ui/label'
 import type { RedashUserDetail } from '@/components/users/user-detail-types'
 import { SUBSECTION_HEADING } from '@/lib/section-heading'
 
-// ---------------------------------------------------------------------------
-// Account card: name and email, the two fields Redash lets a user edit about
-// themselves. Kept separate from ProfileIdentity because the email doubles as
-// the sign-in identity and deserves its own explanatory copy, and separate
-// from ApiKeyPanel/ChangePasswordDialog because those are credential-mutating
-// and this is not.
-// ---------------------------------------------------------------------------
-
 export function ProfileAccount({
   user,
   onSaved,
@@ -32,12 +24,6 @@ export function ProfileAccount({
   const [email, setEmail] = useState(user.email)
   const [saving, setSaving] = useState(false)
 
-  // Adopt refreshed server values, but only for fields the user has not
-  // touched. Seeding state from props once and never looking again would leave
-  // a pristine field showing a stale value while `dirty` reported true against
-  // the new prop, so Save would quietly write the old value back over a newer
-  // one. Editing in place still wins: an edited field is never overwritten
-  // from under the person typing in it.
   const [synced, setSynced] = useState(user)
   if (synced !== user) {
     if (name === synced.name) setName(user.name)
@@ -65,9 +51,6 @@ export function ProfileAccount({
         <h3 className={SUBSECTION_HEADING}>Account</h3>
       </CardHeader>
       <CardContent>
-        {/* The card spans the page; the fields do not. A name and an email are
-            short, and an input stretched to a wide display is neither readable
-            nor a plausible target. */}
         <div className="max-w-md space-y-4">
         <div>
           <Label htmlFor="profile-account-name" className="text-xs text-muted-foreground block mb-1">

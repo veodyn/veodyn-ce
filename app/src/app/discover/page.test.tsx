@@ -35,12 +35,10 @@ describe('DiscoverPage', () => {
     expect(screen.getByRole('heading', { name: 'Discover' })).toBeInTheDocument()
 
     const links = await screen.findAllByRole('link')
-    // The favorite ranks above the more-recent non-favorite.
     expect(links[0]).toHaveTextContent('Starred Board')
     expect(links[0]).toHaveAttribute('href', '/dashboards/1')
     expect(links[1]).toHaveTextContent('Plain Board')
 
-    // The favorite carries a non-color-alone favorite marker.
     expect(screen.getByLabelText('Favorite')).toBeInTheDocument()
   })
 
@@ -52,10 +50,6 @@ describe('DiscoverPage', () => {
 
     renderWithProviders(<DiscoverPage />)
 
-    // Card supplies py-4 but no horizontal padding of its own: px-4 lives on
-    // CardHeader/CardContent, which this page does not use. Without it the
-    // icon and the right-aligned timestamp sit flush against the border, which
-    // reads as the rightmost column being clipped.
     const card = (await screen.findAllByRole('link'))[0].querySelector('[data-slot="card"]')
     expect(card).toHaveClass('px-4')
   })

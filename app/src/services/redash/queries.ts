@@ -1,11 +1,3 @@
-/**
- * Queries CRUD against the real Redash backend.
- *
- * Redash quirks: updates are POST (not PUT) to /api/queries/:id and should
- * carry `version` for optimistic-lock conflict detection (409 on stale);
- * DELETE archives — a true delete does not exist.
- */
-
 import { redashApi, ApiError } from '@/services/api-client'
 import { fetchAllPages } from '@/services/redash/paging'
 import type { MockQuery } from '@/lib/mock-data'
@@ -38,22 +30,12 @@ function listParams(params?: QueryListParams) {
   }
 }
 
-/**
- * Every query, not just the first page. For screens that filter or monitor the
- * whole library rather than paging through it.
- */
 export async function listAll(params?: Omit<QueryListParams, 'page' | 'pageSize'>) {
   return fetchAllPages((page, pageSize) =>
     list({ ...params, page, pageSize }) as Promise<RedashPaginatedResponse<MockQuery>>
   )
 }
 
-/**
- * Every query the caller owns, paged through.
- *
- * The profile and the My tab both render the whole set without pagination, so
- * a single 25-row page would silently drop everything after it.
- */
 export async function listAllMy() {
   return fetchAllPages((page, pageSize) =>
     listMy({ page, pageSize }) as Promise<RedashPaginatedResponse<MockQuery>>
@@ -66,11 +48,6 @@ export async function listAllFavorites() {
   )
 }
 
-/**
- * Every archived query. The Archive tab pages in the browser like the others,
- * so it needs the whole set: a single 25-row page made everything archived
- * before the most recent 25 unreachable, and unarchiving is the only way back.
- */
 export async function listAllArchived() {
   return fetchAllPages((page, pageSize) =>
     listArchived({ page, pageSize }) as Promise<RedashPaginatedResponse<MockQuery>>
@@ -85,12 +62,8 @@ export async function list(params?: QueryListParams) {
   )
 }
 
-/** Federated-search entry: Redash `q=` search, with a cancellation signal. */
 export async function search(
   q: string,
-  // `tags` narrows server-side, so a tag facet does not depend on whatever
-  // happened to land on the first page. An empty `q` with a tag set is a valid
-  // search: everything carrying the tag.
   opts?: { signal?: AbortSignal; tags?: string[]; order?: string }
 ): Promise<RedashPaginatedResponse<MockQuery>> {
   return normalizePage(
@@ -125,7 +98,6 @@ export async function listArchived(params?: QueryListParams) {
   )
 }
 
-/** GET /api/queries/recent returns a bare array (no pagination envelope). */
 export async function listRecent(): Promise<{ count: number; results: MockQuery[] }> {
   const results = await redashApi.get<RedashQuery[]>('queries/recent')
   return { count: results.length, results: results.map(normalizeQuery) }
@@ -143,7 +115,6 @@ export async function get(id: number): Promise<MockQuery | null> {
 export type CreateQueryData = Partial<MockQuery> & { idempotency_key?: string }
 
 export async function create(data: CreateQueryData): Promise<MockQuery> {
-  // Redash creates the default TABLE visualization server-side
   const raw = await redashApi.post<RedashQuery>('queries', {
     name: data.name || 'New Query',
     description: data.description || '',
@@ -155,11 +126,6 @@ export async function create(data: CreateQueryData): Promise<MockQuery> {
     options: data.options ?? { parameters: [] },
     ...(data.idempotency_key ? { idempotency_key: data.idempotency_key } : {}),
   })
-  // QueryListResource.post overwrites whatever is_draft the body carried with
-  // True, unconditionally, so a caller asking for a query that is listed from
-  // the moment it exists has to ask again. A second request rather than a
-  // patched handler because the fork is kept close to upstream, and the window
-  // between the two is the author's own: nobody else could list it either way.
   if (data.is_draft === false) return update(raw.id, { is_draft: false })
   return normalizeQuery(raw)
 }
@@ -171,25 +137,14 @@ export async function update(
   return normalizeQuery(await redashApi.post<RedashQuery>(`queries/${id}`, changes))
 }
 
-/** Redash DELETE archives the query (no hard delete exists). */
 export async function archive(id: number): Promise<void> {
   await redashApi.delete(`queries/${id}`)
 }
 
-/**
- * Put an archived query back. There is no dedicated endpoint: `is_archived` is
- * an ordinary updatable field, and the update handler's strip-list
- * (redash/handlers/queries.py, QueryResource.post) does not remove it.
- */
 export async function unarchive(id: number): Promise<MockQuery> {
   return update(id, { is_archived: false })
 }
 
-/**
- * Rotate a query's own API key. Distinct from the user key rotated by
- * /api/users/<id>/regenerate_api_key: this one invalidates only this query's
- * result URLs. Gated server-side by require_admin_or_owner.
- */
 export async function regenerateApiKey(id: number): Promise<MockQuery> {
   return normalizeQuery(await redashApi.post<RedashQuery>(`queries/${id}/regenerate_api_key`))
 }

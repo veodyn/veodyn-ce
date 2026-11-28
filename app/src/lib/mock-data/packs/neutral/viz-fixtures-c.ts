@@ -1,9 +1,3 @@
-// De-branded twin of packs/la/viz-fixtures-c.ts: SANKEY, CHOROPLETH,
-// SUNBURST_SEQUENCE and WORD_CLOUD, the four types that had no fixture at all.
-// Same ids, column names, column types and row counts as the LA pack (queries
-// 11-14, visualizations and widgets 52-55, results 111-114, dashboard 5); only
-// the human-facing labels and values differ. Types come from the LA pack, as
-// every file in this pack does.
 import type { MockDashboardWidget } from '../types/dashboard-types'
 import type { MockQuery } from '../types/query-types'
 import type { MockQueryResult } from '../types/query-results'
@@ -11,8 +5,6 @@ import type { MockQueryResult } from '../types/query-results'
 const ANALYST = { id: 2, name: 'Jane Analyst', email: 'jane@example.com' }
 const AUTHORED = '2026-06-01T09:00:00Z'
 
-// The fields that are identical across all four queries, spread into each
-// below so the interesting part of a fixture is not buried under scaffolding.
 const QUERY_BASE = {
   data_source_id: 1,
   schedule: null,
@@ -29,14 +21,9 @@ const QUERY_BASE = {
   retrieved_at: AUTHORED,
 }
 
-// Each options object is shared by the query's visualization and by the gallery
-// widget that draws it, so the two cannot drift apart.
 const SANKEY_OPTIONS = {
   columnMapping: { source_node: 'source', target_node: 'target', trips: 'value' },
 }
-// targetField names the geojson property the key column is matched against.
-// public/geo/world-countries.geojson carries name, iso_a2 and iso_a3; the
-// country strings in result 112 are spelled exactly as its `name` values.
 const CHOROPLETH_OPTIONS = {
   mapType: 'world-countries',
   keyColumn: 'country',
@@ -135,10 +122,6 @@ LIMIT 10;`,
 ]
 
 export const vizQueryResultsC: Record<number, MockQueryResult> = {
-  // Query 11. One three-column edge list carrying both stages of the flow,
-  // which is why a station is a target in the first six rows and a source in
-  // the last five. Each station's inbound and outbound totals match, so no
-  // node visibly leaks riders.
   111: {
     id: 111,
     query_hash: 'hash_111',
@@ -167,10 +150,6 @@ export const vizQueryResultsC: Record<number, MockQueryResult> = {
     runtime: 0.612,
     retrieved_at: AUTHORED,
   },
-  // Query 12. Every country string is a verbatim `name` from
-  // world-countries.geojson. A near miss ("Czech Republic", "Holland") joins to
-  // nothing and the map degrades to "No regions matched the key column". A
-  // different country set from the LA pack, deliberately, but the same length.
   112: {
     id: 112,
     query_hash: 'hash_112',
@@ -197,11 +176,6 @@ export const vizQueryResultsC: Record<number, MockQueryResult> = {
     runtime: 0.238,
     retrieved_at: AUTHORED,
   },
-  // Query 13. sunburst-model detects Redash's edge-list shape from the column
-  // names alone (sequence, stage, node and value all present), so those four
-  // names are load-bearing. The value repeats on every row of a sequence
-  // because the model reads the leaf size from the group's first row rather
-  // than summing the group.
   113: {
     id: 113,
     query_hash: 'hash_113',
@@ -232,9 +206,6 @@ export const vizQueryResultsC: Record<number, MockQueryResult> = {
     runtime: 0.774,
     retrieved_at: AUTHORED,
   },
-  // Query 14. Single words, and the highest count is a short one, because the
-  // model scales the top term to a 100px font and d3-cloud drops any word too
-  // wide for its 480px canvas instead of shrinking it.
   114: {
     id: 114,
     query_hash: 'hash_114',

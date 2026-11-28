@@ -17,10 +17,6 @@ export function buildChartData(data: QueryResultData, config: ResolvedChartConfi
       for (const yCol of config.effectiveYCols) {
         group[seriesName] = row[yCol]
       }
-      // A yRight column has no single value at this x once rows are split by
-      // series, so keying by rightAxisSeriesKey(yRightCol, seriesName) gives
-      // each (x, series) its own slot. The bare column name is one slot every
-      // row at this x writes to, and the last write wins.
       for (const yRightCol of config.yRightCols) {
         group[rightAxisSeriesKey(yRightCol, seriesName)] = row[yRightCol]
       }
@@ -39,14 +35,6 @@ export function buildChartData(data: QueryResultData, config: ResolvedChartConfi
     rows = [...rows].reverse()
   }
 
-  // Runs after sorting and reversing: each series' base is its first nonzero
-  // value in plotted order, not in raw query order. Whether a chart is indexed
-  // at all is decided only in resolveChartConfig, which also forces it off
-  // under stacking, so it is not rechecked here.
-  //
-  // Left-axis and right-axis series index together, or one axis carries mixed
-  // units. The right-axis names come from rightAxisSeriesNamesFor, which is the
-  // keys the pivot above actually wrote, not the bare yRightCols.
   if (config.indexed) {
     rows = indexSeries(rows, config.xCol, [...seriesNamesFor(config, data), ...rightAxisSeriesNamesFor(config, data)])
   }

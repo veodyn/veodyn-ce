@@ -36,14 +36,10 @@ describe('formatExactNumber', () => {
   })
 
   it('bounds a repeating decimal to 2 places for a value >= 1', () => {
-    // 10 + 20 + 25, divided by 3: the exact 'avg' fixture this function was
-    // added for.
     expect(formatExactNumber(55 / 3)).toBe('18.33')
   })
 
   it('does not collapse a small fraction to "0.00"', () => {
-    // A flat toFixed(2) turns 0.004 into "0.00", the one place this value
-    // survives at all once density hides the cell's own printed text.
     expect(formatExactNumber(0.004)).toBe('0.0040')
     expect(formatExactNumber(0.0004)).toBe('0.00040')
     expect(formatExactNumber(-0.004)).toBe('-0.0040')
@@ -54,16 +50,7 @@ describe('formatExactNumber', () => {
   })
 
   it('keeps a value too small for toFixed readable as a number, not as zero', () => {
-    // toFixed throws for any argument outside 0-100 digits, and the leading-
-    // zero formula asks for more than 100 decimals somewhere around 1e-99.
-    // Clamping the digit count avoided the throw but printed "0." followed by
-    // 100 zeros, so a non-zero value read as exactly zero in the one string
-    // built to carry the exact value. The assertion is on the VALUE the
-    // string parses back to, not on any particular notation, so a different
-    // (but still lossless) rendering of the same number would pass too.
     expect(() => formatExactNumber(1e-120)).not.toThrow()
-    // 1e-120 needs only one significant digit, so a bounded-precision
-    // rendering of it is still exact and can be compared as a number.
     expect(Number(formatExactNumber(1e-120))).toBe(1e-120)
     expect(Number(formatExactNumber(-2.5e-120))).toBe(-2.5e-120)
   })
@@ -138,8 +125,6 @@ describe('formatDateLabel', () => {
   })
 
   it('adds seconds the configured format would have hidden, rather than rounding the instant away', () => {
-    // A tooltip is the one place a reader gets the exact value, so a format
-    // without seconds must not silently turn 15:22:25 into 15:22.
     expect(formatDateLabel('2026-07-22 15:22:25.919', true, US_TWELVE_HOUR)).toBe('07/22/26 03:22:25 PM')
   })
 })

@@ -1,16 +1,4 @@
 // @vitest-environment node
-//
-// Null-body statuses (204, 205, 304) cannot be handed a body. The Response
-// constructor throws "Invalid response status code 204" for `''` just as it
-// does for real bytes, and `response.text()` on an empty upstream body returns
-// exactly `''`.
-//
-// That matters here because the throw happens inside the proxy's try block, so
-// the catch at the bottom relabels a SUCCESSFUL upstream call as
-// "Failed to reach node backend" with status 502. The backend returns
-// `make_response("", 204)` from both data_sources.py and destinations.py, so
-// deleting a data source through this proxy succeeded on the backend while the
-// UI reported an outage and never invalidated its list.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -39,8 +27,6 @@ function deleteRequest(cookie = 'session=s1; redash_api_key=k456') {
 }
 
 describe('a null-body status from Redash', () => {
-  // Flask's make_response("", 204) still labels the empty body text/html, so
-  // the proxy reads it with response.text() and gets ''.
   it('passes a 204 delete through instead of relabelling it a 502', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
@@ -52,7 +38,6 @@ describe('a null-body status from Redash', () => {
 
     expect(res.status).toBe(204)
     expect(res.body).toBeNull()
-    // The bug's signature: a successful delete surfaced as a backend outage.
     expect(await res.text()).toBe('')
   })
 
@@ -82,9 +67,6 @@ describe('a null-body status from Redash', () => {
     expect(res.status).toBe(205)
   })
 
-  // A 304 carries no body but its headers are the whole point of the answer,
-  // so an early return that skipped the header forwarding below would trade
-  // one bug for another.
   it('passes a 304 through and keeps the headers that make it useful', async () => {
     const upstream = new Response(null, {
       status: 304,
@@ -98,8 +80,6 @@ describe('a null-body status from Redash', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { GET } = await loadRoute()
-    // No stored key, so the proxy uses cookie-session auth and forwards
-    // Redash's Set-Cookie headers.
     const res = await GET(
       new NextRequest('http://localhost/api/node/queries/8', {
         headers: { cookie: 'session=s1' },
@@ -116,8 +96,6 @@ describe('a null-body status from Redash', () => {
     expect(res.headers.getSetCookie()).toContain('session=rotated; Path=/; HttpOnly')
   })
 
-  // A 200 with a genuinely empty body is NOT a null-body status and must keep
-  // carrying its (empty) body rather than being special-cased alongside them.
   it('still carries an empty 200 body', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

@@ -1,14 +1,7 @@
-/**
- * The fixtures have to exercise this, or mock mode (which is what the suite and
- * the Playwright baseline run against) shows a dashboard with no parameters and
- * nothing catches a regression in the wiring.
- */
 import { describe, expect, it } from 'vitest'
 import { mockDashboards } from '@/lib/mock-data'
 import { collectDashboardParameters, widgetParameters } from './dashboard-parameters'
 
-// Dashboard 3, not 1: dashboard 1 is the wall/present fixture, whose tests
-// assert its widget count.
 const dashboard = mockDashboards.find((d) => d.id === 3)
 
 describe('the fixture dashboard', () => {

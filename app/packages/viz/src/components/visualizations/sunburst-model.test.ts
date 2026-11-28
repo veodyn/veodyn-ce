@@ -16,9 +16,6 @@ const data: QueryResultData = {
   ],
 }
 
-// Small oracle-friendly lookups so assertions below read as plain equality
-// checks instead of chained optional-access, and fail with a clear message
-// (rather than "Cannot read properties of undefined") when a node is missing.
 function findChild(node: SunburstNode, name: string): SunburstNode {
   const found = (node.children ?? []).find((c) => c.name === name)
   if (!found) throw new Error(`expected a child named "${name}" on "${node.name}"`)
@@ -51,10 +48,6 @@ describe('buildSunburstModel', () => {
     it('leaves intermediate nodes without their own value, deferring rollup to d3-hierarchy', () => {
       const root = buildSunburstModel({ valueColumn: 'value' }, data)
       const west = findChild(root, 'West')
-      // West is a depth-1 hierarchy node (region), not a leaf: it carries
-      // children but no value of its own. Task 9 rolls values up the tree
-      // via d3-hierarchy's .sum(), which only works if intermediate nodes
-      // are left undefined here rather than pre-summed.
       expect(west.value).toBeUndefined()
       expect(root.value).toBeUndefined()
     })
@@ -78,13 +71,8 @@ describe('buildSunburstModel', () => {
       const summed = hierarchy<SunburstNode>(root).sum((d) => d.value ?? 0)
       const west = findHierarchyChild(summed, 'West')
       const east = findHierarchyChild(summed, 'East')
-      // West's rolled-up total equals the sum of its LA and SF leaves (10 + 5).
       expect(west.value).toBe(15)
-      // East's rolled-up total equals its single NYC leaf.
       expect(east.value).toBe(8)
-      // The root's rolled-up total equals the sum of its direct children,
-      // which is the invariant d3-partition relies on to give each parent's
-      // angular span the exact width of the sum of its children's spans.
       expect(summed.value).toBe(23)
     })
   })
@@ -100,8 +88,6 @@ describe('buildSunburstModel', () => {
         rows: [{ region: 'West', value: 999, count: 3 }],
       }
       const root = buildSunburstModel({ valueColumn: 'count' }, withDecoy)
-      // 'count' is the explicit value column, so 'value' becomes an ordinary
-      // hierarchy level instead of being auto-detected as the value column.
       const west = findChild(root, 'West')
       expect(west.children).toEqual([{ name: '999', value: 3 }])
     })
@@ -129,11 +115,6 @@ describe('buildSunburstModel', () => {
   })
 
   describe('Redash sequence edge-list format', () => {
-    // sequence/stage/node/value is Redash's SUNBURST_SEQUENCE edge-list
-    // contract (upstream Redash viz-lib/src/visualizations/sunburst/initSunburst.ts,
-    // isDataInHierarchyFormat): each row is one stage of one sequence, and
-    // rows for the same sequence must chain into a single path, not become
-    // separate sequence/stage/node branches.
     const sequenceData: QueryResultData = {
       columns: [
         { name: 'sequence', friendly_name: 'sequence', type: 'string' },

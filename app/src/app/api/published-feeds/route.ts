@@ -1,5 +1,3 @@
-/** The binding collection. Forwarding rules live in ./forward.ts. */
-
 import { forward } from './forward'
 
 export const dynamic = 'force-dynamic'

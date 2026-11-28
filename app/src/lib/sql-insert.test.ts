@@ -5,8 +5,6 @@ const TABLE = 'historical.q_regional_demo_environment_current_weather_31'
 
 describe('appendSqlToken', () => {
   it('separates a name from a statement that had already ended', () => {
-    // The reported case: the caret sat after a complete statement and the click
-    // welded the table onto the end of it, silently invalid.
     expect(appendSqlToken('SELECT * FROM t LIMIT 50', TABLE)).toBe(
       `SELECT * FROM t LIMIT 50 ${TABLE}`
     )
@@ -38,9 +36,6 @@ describe('appendSqlToken', () => {
     expect(appendSqlToken('SELECT a,', 'b')).toBe('SELECT a, b')
   })
 
-  // A connector's schema lists its example queries as clickable lines. Each is
-  // a complete JSON object; joined onto the query already in the buffer it
-  // made two objects, and the runner refused the pair as "Extra data: line 2".
   it('replaces the buffer with a whole JSON query rather than joining it on', () => {
     expect(appendSqlToken('{"resource": "carriers"}', '{"resource": "departures"}')).toBe(
       '{"resource": "departures"}'

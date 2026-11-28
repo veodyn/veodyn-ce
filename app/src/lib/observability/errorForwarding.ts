@@ -1,6 +1,5 @@
 import { captureException, currentRoute } from './capture'
 
-/** Called from the Next error boundaries, which receive `digest` and nothing else. */
 export function forwardBoundaryError(
   error: unknown,
   ctx: { route?: string; digest?: string },
@@ -8,7 +7,6 @@ export function forwardBoundaryError(
   captureException(error, { route: ctx.route ?? '', digest: ctx.digest ?? '' })
 }
 
-/** Catches what never reaches a boundary: rejected promises and window errors. */
 export function installGlobalHandlers(): () => void {
   if (typeof window === 'undefined') return () => {}
   const onRejection = (e: PromiseRejectionEvent): void => {

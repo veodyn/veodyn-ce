@@ -4,15 +4,9 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 
-/** Shared with the command palette (Task 8) so both surfaces show identical copy. */
 export const SEARCH_PLACEHOLDER = 'Search queries, dashboards, datasets…'
 
 export interface OmnisearchInputProps {
-  /**
-   * Plan 03 seam. Search federation, the omnisearch results page, and the
-   * command palette consume the submitted query later; this shell only surfaces
-   * it and does not federate.
-   */
   onSubmit?: (query: string) => void
   placeholder?: string
 }

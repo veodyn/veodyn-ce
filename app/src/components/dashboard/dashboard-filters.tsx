@@ -12,25 +12,11 @@ interface DashboardFiltersProps {
 }
 
 interface FilterableColumn {
-  /** Raw column name, which is the key in every row. */
   name: string
-  /** What the control is labelled with. */
   label: string
   values: string[]
 }
 
-/**
- * Which columns filter this dashboard.
- *
- * An author who named a column `route_id::filter` has said so explicitly, and
- * that answer wins. The guess below (any string column with a handful of
- * distinct values) stays for dashboards built before the convention was
- * supported, but it is only ever a fallback.
- *
- * A plain function rather than an inline useMemo body: the early return past a
- * pile of accumulation is something the React Compiler will not memoize
- * through, and it fails the build rather than silently deoptimizing.
- */
 function filterableColumnsOf(allResults: QueryResultData[]): FilterableColumn[] {
   const declared = new Map<string, FilterableColumn & { values: string[] }>()
   for (const result of allResults) {
@@ -69,8 +55,6 @@ function filterableColumnsOf(allResults: QueryResultData[]): FilterableColumn[] 
 
 export function DashboardFilters({ allResults, onFilterChange }: DashboardFiltersProps) {
   const [filters, setFilters] = useState<Record<string, string[]>>({})
-  // One call, suffixed per column below: columns are derived from allResults
-  // and rendered via .map(), and useId() cannot be called inside a loop.
   const baseId = useId()
 
   const filterableColumns = useMemo(() => filterableColumnsOf(allResults), [allResults])
@@ -84,9 +68,6 @@ export function DashboardFilters({ allResults, onFilterChange }: DashboardFilter
         return (
           <div key={col.name} className="flex flex-col gap-1">
             <Label htmlFor={filterId} className="text-xs text-muted-foreground">
-              {/* The label, not the raw name: a declared filter column carries
-                  a `::filter` suffix that is an instruction to this component
-                  rather than something to show the reader. */}
               {col.label}
             </Label>
             <Select

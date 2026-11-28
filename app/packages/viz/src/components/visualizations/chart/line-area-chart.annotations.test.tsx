@@ -6,12 +6,6 @@ import type { ResolvedChartConfig } from './resolve-config'
 import type { QueryResultData } from '../../../types/viz-data'
 import type { PlacedAnnotation } from '../../../lib/annotation-overlay'
 
-// recharts' ResponsiveContainer measures its host div via
-// getBoundingClientRect in a useEffect and refuses to render children (or
-// the reference elements under test) until it sees a positive width and
-// height. jsdom's layout engine always returns an all-zero rect, so without
-// this stub ComposedChart never mounts and the annotation assertions below
-// would false-negative on an empty container rather than a real failure.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 800,
@@ -99,7 +93,6 @@ describe('annotationLabel', () => {
     const offsets = [0, 1, 2, 3].map((i) => annotationLabel('Event', i).offset)
 
     expect(new Set(offsets.slice(0, 3)).size).toBe(3)
-    // Row 4 wraps back to row 1, which is far enough apart to stay legible.
     expect(offsets[3]).toBe(offsets[0])
   })
 

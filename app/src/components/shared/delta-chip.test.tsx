@@ -25,8 +25,6 @@ describe('DeltaChip', () => {
   })
 
   it('spaces a non-percent unit rather than dropping it', () => {
-    // A bare "+5" beside a value of 342,910 reads as five more of the thing.
-    // The unit is the only thing that says what moved.
     renderWithProviders(<DeltaChip delta={5} unit="ms" />)
     expect(screen.getByText(/\+5 ms/)).toBeInTheDocument()
   })
@@ -44,26 +42,19 @@ describe('DeltaChip', () => {
     ['no change', 0],
     ['a fall', -1.5],
   ])('carries the delta test id when it reports %s', (_label, delta) => {
-    // e2e asks "is a delta being reported at all?" separately from "what does
-    // it say?". Dropping this hook from either branch would make that question
-    // unanswerable, and an absence assertion would start passing vacuously.
     renderWithProviders(<DeltaChip delta={delta} unit="%" />)
     expect(screen.getByTestId(DELTA_CHIP_TESTID)).toBeInTheDocument()
   })
 
   it('paints a rise as bad news when lower is better', () => {
-    // Downtime hours climbing is not a win, however green the token is.
     renderWithProviders(<DeltaChip delta={1.5} unit="h" direction="lower-is-better" />)
 
     const chip = screen.getByText(/\+1\.5 h/)
     expect(chip).toHaveClass('text-status-stale')
-    // The arrow still reports which way the number moved, only the colour flips.
     expect(chip.querySelector('svg')).toHaveClass('lucide-arrow-up')
   })
 
   it('rounds a long float instead of printing every digit it was given', () => {
-    // Measured on stage 2026-07-29: /kpis/average-rail-speed-by-line rendered
-    // "-0.0035567007803818 mph" beside a value of "1.582 mph".
     renderWithProviders(<DeltaChip delta={-0.0035567007803818} unit="mph" />)
 
     expect(screen.getByText(/-0\.0036 mph/)).toBeInTheDocument()
@@ -71,9 +62,6 @@ describe('DeltaChip', () => {
   })
 
   it('never rounds a real movement down to zero', () => {
-    // The guard that makes the case above safe. Rounding to a fixed 2dp would
-    // print "-0" here, which says no change while the arrow says a fall, and
-    // contradicts the dedicated "No change" branch that owns delta === 0.
     renderWithProviders(<DeltaChip delta={-0.0000191} unit="mph" />)
 
     const chip = screen.getByTestId(DELTA_CHIP_TESTID)
@@ -84,9 +72,6 @@ describe('DeltaChip', () => {
   })
 
   it('keeps a large delta exact rather than trading digits for brevity', () => {
-    // Significant-digit formatting is the small-number escape hatch only; a
-    // hub counter's delta is an absolute count and 342,910 must not become
-    // "343,000". It also gains the separator the raw number never had.
     renderWithProviders(<DeltaChip delta={342910} unit="boardings" />)
     expect(screen.getByText(/\+342,910 boardings/)).toBeInTheDocument()
   })

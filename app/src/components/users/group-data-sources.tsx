@@ -5,13 +5,6 @@ import { Badge } from '@/components/ui/badge'
 import { IconButton } from '@/components/shared/icon-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-// ---------------------------------------------------------------------------
-// Data sources tab: the group's data source grants plus an admin-only
-// selector to add another one. Extracted from group-detail.tsx to keep that
-// file under the file-size seam; a thin presentational list over data the
-// parent owns and refetches.
-// ---------------------------------------------------------------------------
-
 interface RedashGroupDataSource {
   id: number
   name: string

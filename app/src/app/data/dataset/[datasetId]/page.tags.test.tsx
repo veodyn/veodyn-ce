@@ -1,6 +1,3 @@
-// Tagging on the dataset detail page. A dataset has no owner to check against,
-// so the gate is only "signed in": curating shared warehouse tables is a
-// wiki-like surface. Split from page.test.tsx.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,10 +9,6 @@ import type { Dataset } from '@/types/catalog'
 import * as tagsService from '@/services/tags/client'
 import DatasetDetailPage from './page'
 
-// The whole tag client is stubbed: the vocabulary read is what tells the page
-// the backend is configured at all, and putObjectTags is the assertion target.
-// The real module is spread back in so `tagErrorCause` and `TagErrorCause`
-// survive the stub; the failure path reads both as soon as a write is refused.
 vi.mock('@/services/tags/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/tags/client')>()),
   fetchTagVocabulary: vi.fn(async () => []),

@@ -1,11 +1,3 @@
-// Creating a query that is shared from the moment it exists.
-//
-// QueryListResource.post in node/redash/handlers/queries.py sets
-// query_def["is_draft"] = True after reading the body, unconditionally, so the
-// field in the create payload is ignored. A caller that wants the query listed
-// therefore has to say so a second time. This is the test that would have
-// caught "send is_draft: false in the create body and call it done", which
-// looks right, passes in mock mode, and does nothing at all against Redash.
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/test/msw/server'
@@ -24,14 +16,12 @@ const BASE = {
   version: 1,
 }
 
-/** Serves create and update, recording every body either one receives. */
 function serveCreate() {
   const created: unknown[] = []
   const updated: unknown[] = []
   server.use(
     http.post('/api/node/queries', async ({ request }) => {
       created.push(await request.json())
-      // What Redash actually returns: a draft, whatever the body asked for.
       return HttpResponse.json({ ...BASE, is_draft: true })
     }),
     http.post(`/api/node/queries/${NEW_ID}`, async ({ request }) => {
@@ -51,8 +41,6 @@ describe('queriesService.create', () => {
 
     expect(created).toHaveLength(1)
     expect(updated).toEqual([{ is_draft: false }])
-    // The returned row is the one the caller asked for, not the draft the
-    // create endpoint handed back.
     expect(query.is_draft).toBe(false)
     expect(query.id).toBe(NEW_ID)
   })

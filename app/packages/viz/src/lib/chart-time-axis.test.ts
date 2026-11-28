@@ -14,8 +14,6 @@ const asIso = (ts: number) => new Date(ts).toISOString()
 
 describe('niceTimeTicks', () => {
   it('lands ticks on round boundaries, not on the domain edges', () => {
-    // The complaint this whole module answers: a domain that starts at an
-    // arbitrary instant must not label every tick with that instant's offset.
     const ticks = niceTimeTicks(iso('2026-07-22T15:22:25.919Z'), iso('2026-07-22T16:22:25.919Z'))
 
     expect(ticks.map(asIso)).toEqual([
@@ -58,8 +56,6 @@ describe('niceTimeTicks', () => {
   })
 
   it('never steps finer than the data resolution it is given', () => {
-    // Three daily points spanning two days: an 8-tick target would ask for a
-    // 6-hour step and label all three "00:00".
     const ticks = niceTimeTicks(
       iso('2026-03-17T00:00:00Z'),
       iso('2026-03-19T00:00:00Z'),
@@ -109,9 +105,6 @@ describe('granularityForStep', () => {
   })
 })
 
-// Formats an operator can pick in Settings > Formats. ISO_LIKE is the form the
-// axis used to hardcode, kept as a case so the old shape is still covered where
-// it is now one choice among several rather than the only option.
 const ISO_LIKE = { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' }
 const EUROPEAN = { dateFormat: 'DD/MM/YYYY', timeFormat: 'HH:mm' }
 const US_TWELVE_HOUR = { dateFormat: 'MM/DD/YY', timeFormat: 'hh:mm A' }
@@ -130,8 +123,6 @@ describe('formatDateTick', () => {
   })
 
   it('writes the day in the order the setting asks for', () => {
-    // The defect this closes: an operator picks DD/MM/YYYY, every table in the
-    // product follows it, and the chart axes keep printing month-first.
     expect(formatDateTick(ts, 'day', EUROPEAN)).toBe('22/07')
     expect(formatDateTick(ts, 'day', US_TWELVE_HOUR)).toBe('07/22')
   })
@@ -141,9 +132,6 @@ describe('formatDateTick', () => {
   })
 
   it('keeps the meridiem but not the seconds at minute granularity', () => {
-    // The rule the module follows: the setting decides the form, the axis's own
-    // step decides the precision. Seconds under every tick of a minute axis are
-    // always ":00", and they cost labels recharts would otherwise fit.
     const withSecondsSetting = { dateFormat: 'MM/DD/YY', timeFormat: 'hh:mm:ss A' }
 
     expect(formatDateTick(ts, 'minute', withSecondsSetting)).toBe('03:22 PM')
@@ -185,8 +173,6 @@ describe('tick context', () => {
 
     expect(formatDateContext(ts, 'date', ISO_LIKE)).toBe('2026-07-22')
     expect(formatDateContext(ts, 'year', ISO_LIKE)).toBe('2026')
-    // The second line under a time-of-day axis is a full date, so it takes the
-    // configured pattern whole rather than any reshaped form of it.
     expect(formatDateContext(ts, 'date', EUROPEAN)).toBe('22/07/2026')
     expect(formatDateContext(ts, 'date', US_TWELVE_HOUR)).toBe('07/22/26')
   })

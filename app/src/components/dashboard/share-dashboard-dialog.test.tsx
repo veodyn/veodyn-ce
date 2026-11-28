@@ -49,9 +49,6 @@ describe('ShareDashboardDialog', () => {
       <ShareDashboardDialog open onClose={() => {}} dashboard={mockDashboards[0]} />
     )
 
-    // By name rather than by position in the button list: the control is a
-    // switch now, and an index into every button in the dialog was only ever
-    // right by accident.
     await user.click(screen.getByRole('switch', { name: 'Toggle public access' }))
     await waitFor(() => expect(hit).toBe(true))
   })
@@ -97,12 +94,6 @@ describe('ShareDashboardDialog', () => {
     expect(body).toEqual({ expires_at: new Date('2026-09-01T10:30').toISOString() })
   })
 
-  // Stage handed out `http://flow-dev-redash/public/dashboards/<token>` under
-  // the heading "Anyone with the link can view this dashboard". That host is an
-  // in-cluster service name: it resolves for nobody the link was sent to, and
-  // the copy button copied it faithfully. The dialog renders the address this
-  // product actually serves, so a misconfigured Redash host cannot reach the
-  // reader.
   it('hands over a link on this origin, not the one Redash reports', () => {
     renderWithProviders(
       <ShareDashboardDialog
@@ -145,8 +136,6 @@ describe('ShareDashboardDialog', () => {
       <ShareDashboardDialog open onClose={() => {}} dashboard={mockDashboards[0]} />
     )
 
-    // The Base UI switch renders a span, so it reports disabled through ARIA
-    // rather than through the DOM property toBeDisabled reads.
     expect(screen.getByRole('switch', { name: 'Toggle public access' })).toHaveAttribute(
       'aria-disabled',
       'true'

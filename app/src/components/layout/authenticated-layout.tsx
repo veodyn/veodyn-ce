@@ -14,19 +14,8 @@ import { isAnonymousPath } from '@/features/anonymous-routes'
 export function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
 
-  // The report print route and the wall/present routes are feature-owned:
-  // both are chrome-free but still authenticated, so they share one branch
-  // below rather than joining the anonymous bypass above (which skips
-  // SessionProvider). With no reports or wall package installed,
-  // featureRouteFor finds nothing here and the path falls through to the
-  // default shell instead.
   const featureRoute = featureRouteFor(pathname)
 
-  // This boolean decides the SHELL. The theme is a separate question with a
-  // separate answer: forcedTheme() names the surfaces whose appearance is not
-  // the reader's to choose (print, embed, the presentation screens), and
-  // everything else follows their light/dark preference. ThemeProvider handles
-  // the rest, including putting the class on <html> so portals inherit it.
   const forced = forcedTheme(pathname) ?? undefined
 
   if (isAnonymousPath(pathname)) {

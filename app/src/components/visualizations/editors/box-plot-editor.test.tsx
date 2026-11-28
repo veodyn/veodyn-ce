@@ -11,10 +11,6 @@ const columns: QueryResultColumn[] = [
   { name: 'notes', friendly_name: 'Notes', type: 'string' },
 ]
 
-// These editors render the shadcn/base-ui Select, not a native <select>: the
-// trigger is a button showing the option's label, so state is read as text and
-// a change is a click on the trigger followed by a click on the option.
-
 afterEach(() => resetStores())
 
 describe('BoxPlotEditor', () => {

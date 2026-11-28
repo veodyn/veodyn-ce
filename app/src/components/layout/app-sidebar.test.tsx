@@ -119,7 +119,6 @@ describe('AppSidebar', () => {
   it('marks the nav link matching the current pathname as active', () => {
     useAuthStore.setState({ currentUser: mockUser, isAuthenticated: true, isLoading: false })
     renderSidebar()
-    // The mocked pathname is /queries, which is the Queries link's href.
     expect(screen.getByRole('link', { name: 'Queries' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Dashboards' })).not.toHaveAttribute('aria-current')
   })
@@ -129,8 +128,6 @@ describe('AppSidebar', () => {
     renderSidebar()
     const user = userEvent.setup()
 
-    // The Sheet content (including its sr-only title) is not in the DOM
-    // until the drawer is opened.
     expect(screen.queryByText('Navigation')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Open navigation' }))
@@ -146,9 +143,6 @@ describe('AppSidebar', () => {
     await user.click(screen.getByRole('button', { name: 'Open navigation' }))
     expect(await screen.findByText('Navigation')).toBeInTheDocument()
 
-    // The desktop aside and the mobile sheet both render a "Home" link once
-    // the sheet is open; the sheet's Popup is portalled to the end of the
-    // document, so it is the last match.
     const homeLinks = screen.getAllByRole('link', { name: 'Home' })
     await user.click(homeLinks[homeLinks.length - 1])
 
@@ -186,7 +180,6 @@ describe('AppSidebar', () => {
   it('renders a Documentation footer row only when brand.docs_url is configured', () => {
     useAuthStore.setState({ currentUser: mockUser, isAuthenticated: true, isLoading: false })
     const { unmount } = renderSidebar()
-    // The neutral config has no docs_url, so the row must be absent, not disabled.
     expect(screen.queryByRole('link', { name: /documentation/i })).not.toBeInTheDocument()
     unmount()
 
@@ -207,10 +200,6 @@ describe('AppSidebar', () => {
     expect(profile).toHaveAttribute('href', '/profile')
   })
 
-  // jsdom does no layout, so these assert the classes that produce the layout
-  // rather than measured geometry. Without them the rail stretches to the full
-  // document height on a long page, which pushes Sign Out below the fold and
-  // leaves the nav unable to scroll to its last item.
   it('bounds the desktop rail to the viewport so its footer stays reachable', () => {
     useAuthStore.setState({ currentUser: mockUser, isAuthenticated: true, isLoading: false })
     const { container } = renderSidebar()
@@ -225,8 +214,6 @@ describe('AppSidebar', () => {
     useAuthStore.setState({ currentUser: mockUser, isAuthenticated: true, isLoading: false })
     const { container } = renderSidebar()
 
-    // min-height:auto is the flex default; without min-h-0 flex-1 resolves to
-    // the nav's full content height and the scroller never scrolls.
     const scroller = container.querySelector('aside [data-slot="scroll-area"]')
     expect(scroller).toHaveClass('min-h-0')
     expect(scroller).toHaveClass('flex-1')

@@ -1,7 +1,3 @@
-// Pack-neutral home for the data-source-type fixture shapes.
-// `la/data-source-types.ts` re-exports these so `from './data-source-types'`
-// imports inside packs/la keep resolving; packs/neutral imports directly from
-// here.
 export interface ConfigSchemaProperty {
   type: string
   title?: string

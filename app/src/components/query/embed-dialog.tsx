@@ -20,17 +20,6 @@ import { usePolicy } from '@/lib/policy'
 import { embedPublicPath, publicLinkUrl } from '@/lib/public-links'
 import { USE_REAL_API } from '@/services/redash/config'
 
-/**
- * The refresh cadences a published link can carry, as `?refresh=` seconds.
- * '' is "never": the page fetches once, which is what a link pasted into a
- * document wants. The default is a minute, because the audience of a published
- * link is a screen nobody reloads, and a frozen board looks exactly like a
- * working one until someone misses their bus.
- *
- * The cadence re-reads the query's latest STORED result; it never runs the
- * query. Fresh numbers therefore need the query itself on a schedule, which is
- * why the dialog says so right under this control.
- */
 const REFRESH_CHOICES = [
   { value: '', label: 'Never' },
   { value: '30', label: 'Every 30 seconds' },
@@ -45,31 +34,11 @@ interface EmbedDialogProps {
   open: boolean
   onClose: () => void
   visualizationId: number
-  /**
-   * The query owning the visualization. A mint or revoke settles onto that
-   * query's cache entry (see settleShareToken in use-visualizations.ts), which
-   * is where the token survives this dialog closing.
-   */
   queryId: number
   isSafe: boolean
-  /**
-   * The share token this visualization already carries, from
-   * `visualization.api_key` on the owning query. The backend attaches it only
-   * for an admin or the query's owner, so null means either no link exists or
-   * the caller may not read it back. Without it every open offers "Create
-   * embed link", and each Create resets the terms of the one idempotent token:
-   * a click with the expiry field empty clears the expiry the link had.
-   */
   shareToken?: string | null
 }
 
-/**
- * What a published link is: a per-visualization share token, minted the way a
- * dashboard share link is, resolved anonymously by /embed/public/<token>. The
- * token is the whole of what publishing grants (one visualization, one
- * result), and revoking it kills every copy of the link at once: the iframe
- * in a document and the webview on a wall screen alike.
- */
 export function EmbedDialog({
   open,
   onClose,
@@ -82,10 +51,6 @@ export function EmbedDialog({
   const [height, setHeight] = useState('391')
   const [expiry, setExpiry] = useState('')
   const [refresh, setRefresh] = useState<string>(DEFAULT_REFRESH_SECONDS)
-  // Null until this dialog mints or revokes something, and authoritative after:
-  // `shareToken` is read off the visualization object captured when the dialog
-  // opened, so within this open it cannot learn about a mint or revoke, however
-  // current the query cache is. The next open reads the settled cache instead.
   const [minted, setMinted] = useState<{ token: string | null } | null>(null)
   const widthId = useId()
   const heightId = useId()
@@ -96,15 +61,11 @@ export function EmbedDialog({
   const canPublish = usePolicy().canPublishVisualization()
 
   const token = minted ? minted.token : shareToken
-  // The cadence rides the URL, not the token: two screens can hold the same
-  // link at two speeds, and changing the cadence is re-copying a URL rather
-  // than re-publishing anything.
   const publicUrl = token
     ? publicLinkUrl(embedPublicPath(token)) + (refresh ? `?refresh=${refresh}` : '')
     : ''
   const iframeCode = `<iframe src="${publicUrl}" width="${width}" height="${height}" frameborder="0"></iframe>`
 
-  // Stated rather than drawn as a disabled button that never says why.
   const blockedReason = !canPublish
     ? 'You do not have permission to publish this visualization. An administrator can grant publish_visualization to your group.'
     : !USE_REAL_API
@@ -135,8 +96,6 @@ export function EmbedDialog({
   if (!isSafe) {
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        {/* size="md" is the wrapper's own default, one step wider than
-            DialogContent's sm. */}
         <DialogContent size="md">
           <DialogHeader>
             <DialogTitle>Publish Visualization</DialogTitle>
@@ -219,8 +178,6 @@ export function EmbedDialog({
                 </div>
               </div>
               <InputWithCopy label="IFrame Code" value={iframeCode} />
-              {/* Only what this session asked for: a token that arrived on a
-                  prop carries no expiry we know about. */}
               {minted && expiry ? (
                 <p className="text-xs text-muted-foreground">
                   This link stops working on {new Date(expiry).toLocaleString()}.

@@ -5,9 +5,6 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/utils'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
 
-// Same WebGL-free mock as choropleth-renderer.test.tsx, plus the map's own
-// props: the fitted viewport is the thing column mode adds, and it is a prop,
-// not markup. Hover lives in choropleth-renderer-tooltip.test.tsx.
 vi.mock('react-map-gl/maplibre', () => ({
   default: ({ children, initialViewState }: { children?: React.ReactNode; initialViewState?: unknown }) => (
     <div data-testid="map" data-view={JSON.stringify(initialViewState)}>
@@ -29,8 +26,6 @@ const geoRequests = vi.fn()
 
 beforeEach(() => {
   geoRequests.mockClear()
-  // Registered so a request would succeed rather than surface as an unhandled
-  // one: the assertion has to be that nothing asked, not that asking failed.
   server.use(
     http.get('/geo/:file', () => {
       geoRequests()
@@ -84,8 +79,6 @@ describe('ChoroplethRenderer in geometry-column mode', () => {
     expect(north.geometry.type).toBe('Polygon')
   })
 
-  // The whole point of the mode: the boundaries are in the result, so there is
-  // no bundled asset to fetch and no reason to wait on one.
   it('fetches no map geometry at all', async () => {
     renderWithProviders(<ChoroplethRenderer visualization={viz(COLUMN_MODE)} data={twoDistricts} />)
 
@@ -99,8 +92,6 @@ describe('ChoroplethRenderer in geometry-column mode', () => {
     expect(screen.queryByText(/loading map geometry/i)).not.toBeInTheDocument()
   })
 
-  // A city's districts against the bundled map's fixed zoom 1 would be a speck
-  // in the ocean.
   it('opens fitted to the regions rather than on the whole world', async () => {
     renderWithProviders(<ChoroplethRenderer visualization={viz(COLUMN_MODE)} data={twoDistricts} />)
 
@@ -141,9 +132,6 @@ describe('ChoroplethRenderer in geometry-column mode', () => {
     expect(geoRequests).not.toHaveBeenCalled()
   })
 
-  // Unshaded regions still say where the districts are, which is more than an
-  // empty box says. Map mode has no such option: without a join there is
-  // nothing to draw but the whole world.
   it('still draws the regions when no row has a usable value', async () => {
     renderWithProviders(
       <ChoroplethRenderer
@@ -198,8 +186,6 @@ describe('ChoroplethRenderer in geometry-column mode', () => {
       expect(screen.queryByText(/unreadable geometry/i)).not.toBeInTheDocument()
     })
 
-    // The all-unreadable case is its own empty state and keeps its own words,
-    // rather than a map-less note counting rows.
     it('leaves the all-unreadable empty state alone', async () => {
       renderWithProviders(
         <ChoroplethRenderer

@@ -11,10 +11,6 @@ const files = readdirSync(EDITOR_DIR).filter(
 describe('visualization editors label their controls', () => {
   it.each(files)('%s has no unassociated raw <label>', (file) => {
     const source = readFileSync(join(EDITOR_DIR, file), 'utf8')
-    // No `s` (dotAll) flag needed: `[^>]` already matches newlines on its own,
-    // dotAll only changes what `.` matches, and this pattern has no `.`. The
-    // `s` flag requires targeting es2018+, which this project's tsconfig
-    // (ES2017) does not, so `tsc --noEmit` fails on it.
     const rawLabels = [...source.matchAll(/<label\b([^>]*)>/g)].filter(
       ([, attrs]) => !attrs.includes('htmlFor')
     )

@@ -7,10 +7,6 @@ import type { DisplayPatterns } from '../../../lib/date-pattern'
 interface ChartTooltipProps extends Partial<TooltipContentProps<number, string>> {
   xIsDatetime?: boolean
   xHasTime?: boolean
-  // The same configured formats the axis under this tooltip is labelled with,
-  // passed from the renderer that owns both. A tooltip that read the setting
-  // separately would be a second place to get it wrong, and the two disagreeing
-  // about the same instant is worse than either form on its own.
   patterns: DisplayPatterns
   valueFormatter?: (value: number) => string
 }

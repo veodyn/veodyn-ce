@@ -1,11 +1,5 @@
 'use client'
 
-// Mock mode only. Four-eyes governance needs a second person, a demo instance
-// has one browser, and there was no way to become anybody else, so the
-// publishing half of Reports could be submitted for review and then never
-// approved. This switches the mock identity in place. In a configured
-// deployment it does not render at all: real identities come from Redash.
-
 import { useId } from 'react'
 import { UserRoundCog } from 'lucide-react'
 import { mockUsers } from '@/lib/mock-data'
@@ -21,7 +15,6 @@ export function IdentitySwitcher() {
 
   if (useRealApi || !currentUser) return null
 
-  // An invitation that was never accepted is not an identity you can be.
   const switchable = mockUsers.filter((user) => !user.is_disabled && !user.is_invitation_pending)
 
   return (

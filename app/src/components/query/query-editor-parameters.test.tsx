@@ -1,13 +1,3 @@
-/**
- * Authoring a parameter end to end: type `{{ name }}` in the SQL, it appears,
- * you configure it, and it is saved with the query.
- *
- * Before this the editor had no parameter surface at all. Two consequences, not
- * one: nothing could create a parameter (use-query-mutations hardcoded an empty
- * list on create), and a buffer containing `{{ x }}` could not even be run,
- * because `missing_params` applies no defaults and the backend refuses a run
- * with a value missing.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -22,8 +12,6 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
-// The Ace-based editor does not run under jsdom; the buffer is what matters
-// here, so it is replaced with a plain textarea that writes to the same place.
 vi.mock('./query-editor', () => ({
   QueryEditor: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <textarea aria-label="SQL" value={value} onChange={(e) => onChange(e.target.value)} />
@@ -48,7 +36,6 @@ function seedQuery(overrides: Partial<MockQuery> = {}) {
   useMockDataStore.setState({ queries: [query] })
 }
 
-/** What the save actually left behind, rather than what the page claims. */
 function storedParameters() {
   return useMockDataStore.getState().queries.find((q) => q.id === QUERY_ID)?.options.parameters
 }
@@ -122,7 +109,6 @@ describe('authoring a parameter in the editor', () => {
     })
     await renderEditor()
 
-    // The control is the configured one, not a text box rebuilt from the name.
     expect(await screen.findByLabelText('Route')).toBeInTheDocument()
   })
 
@@ -131,7 +117,6 @@ describe('authoring a parameter in the editor', () => {
     seedQuery({ query: 'SELECT {{ route_id }}', options: { parameters: [] } })
     await renderEditor()
 
-    // Save starts disabled: nothing has been edited yet.
     expect(screen.getByRole('button', { name: /^Save/ })).toBeDisabled()
 
     await user.click(await screen.findByRole('button', { name: 'Settings for route_id' }))
@@ -142,8 +127,6 @@ describe('authoring a parameter in the editor', () => {
       await user.click(screen.getByRole('button', { name: 'Save' }))
     })
 
-    // Configuring a parameter changes what a save would write, so it has to
-    // leave the buffer saveable even though the SQL was never touched.
     expect(screen.getByRole('button', { name: /^Save/ })).toBeEnabled()
 
     await act(async () => {

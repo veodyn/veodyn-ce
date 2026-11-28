@@ -58,16 +58,12 @@ describe('Redash proxy route', () => {
     if (!calledOpts) throw new Error('Expected backend fetch options')
     expect(calledUrl).toBe('https://redash.example/api/queries')
     expect((calledOpts.headers as Record<string, string>)['Authorization']).toBe('Key k456')
-    // Own cookie must never leak to Redash.
     expect((calledOpts.headers as Record<string, string>)['Cookie'] ?? '').not.toContain(
       'redash_api_key'
     )
   })
 
   it('does not forward Set-Cookie when it authenticated with an API key', async () => {
-    // Redash answers an API-key request as an anonymous Flask-Login user and
-    // hands back a fresh empty session. Forwarding that overwrites the
-    // browser's real login cookie and signs the user out on the next request.
     const fetchMock = vi.fn<typeof fetch>()
     const backend = new Response(JSON.stringify({ ok: true }), {
       status: 200,
@@ -99,7 +95,6 @@ describe('Redash proxy route', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { GET } = await loadRoute('https://redash.example')
-    // No redash_api_key cookie, so the proxy falls back to cookie-session auth.
     const req = new NextRequest('http://localhost/api/node/queries', {
       headers: { cookie: 'session=real-session' },
     })
@@ -143,8 +138,6 @@ describe('Redash proxy route', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`https://redash.example/api/${path.join('/')}`)
   })
 
-  // The public prefix is the whole token path, not the collection. A bare
-  // visualization read is still a private path and still needs credentials.
   it.each([
     ['visualizations', '9'],
     ['visualizations', 'public'],

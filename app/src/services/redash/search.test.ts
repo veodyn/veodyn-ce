@@ -32,7 +32,6 @@ describe('redash entity search()', () => {
     const page = await queriesService.search('bus')
     expect(seenQ).toBe('bus')
     expect(page.results[0].name).toBe('Bus ridership')
-    // normalizeQuery fills the omitted list fields with defaults
     expect(page.results[0].description).toBe('')
   })
 
@@ -74,7 +73,6 @@ describe('redash entity search()', () => {
     const page = await dashboardsService.search('bus')
     expect(seenQ).toBe('bus')
     expect(page.results[0].slug).toBe('bus-dashboard')
-    // normalizeDashboard fills the omitted tags field with a default
     expect(page.results[0].tags).toEqual([])
   })
 })

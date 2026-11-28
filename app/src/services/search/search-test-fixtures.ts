@@ -1,13 +1,3 @@
-// The community objects the search-source suites federate over, in one place
-// so the mock-mode suite and the tag-facet suite build the same shapes. Not a
-// test file itself (the name avoids the `.test.` pattern vitest collects).
-//
-// makeKpi is deliberately not here: it moved to services/kpi/search-fixtures.ts
-// with the KPI source, so this module (which a community build keeps) has no
-// import of an enterprise type.
-//
-// Every factory takes its tags as an argument rather than hard-coding an empty
-// array: the tag facet is the one dimension these suites vary per case.
 import type { MockQuery, MockDashboard } from '@/lib/mock-data'
 import type { Dataset } from '@/types/catalog'
 

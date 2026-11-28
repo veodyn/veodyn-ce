@@ -19,9 +19,6 @@ export default function EmbedVisualizationPage({
 
   const viz = query?.visualizations.find((v) => v.id === vId)
 
-  // An embed is dropped into someone else's page at whatever size they gave it,
-  // so this fills the frame rather than putting a line of grey text in the
-  // top-left corner of an iframe the host sized for a chart.
   if (!query || !viz) {
     return (
       <div
@@ -32,9 +29,6 @@ export default function EmbedVisualizationPage({
     )
   }
 
-  // A type that draws from something other than this query's rows is handed an
-  // empty result rather than this branch, so an embed of one is not a page that
-  // says "No data available" forever.
   const data = visualizationData(viz.type, queryResult?.data)
   if (!data) {
     return <div className="p-4 text-muted-foreground">No data available</div>

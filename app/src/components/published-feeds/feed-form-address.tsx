@@ -10,15 +10,12 @@ import type { PublishedFeedInput } from '@/types/published-feed'
 interface AddressSectionProps {
   slug: string
   onSlugChange: (slug: string) => void
-  /** Locked on edit: the slug is half the primary key and cannot be renamed. */
   slugLocked?: boolean
   slugError?: string
   visibility: PublishedFeedInput['visibility']
   onVisibilityChange: (visibility: PublishedFeedInput['visibility']) => void
 }
 
-// The feed's address and who may read it. Split from feed-form.tsx at the
-// file-size limit; it is the section with no cross-field rules in it.
 export function AddressSection({
   slug,
   onSlugChange,

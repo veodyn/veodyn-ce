@@ -8,8 +8,6 @@ import * as dataSourcesService from '@/services/redash/data-sources'
 import type { MockDataSource, MockDataSourceType } from '@/lib/mock-data'
 import { required } from '@/lib/required'
 
-// The Redash list serializer omits options/groups; default them so the UI
-// types (MockDataSource) stay intact. The detail endpoint fills them in.
 function normalizeDataSource(raw: dataSourcesService.RedashDataSource): MockDataSource {
   return {
     id: raw.id,
@@ -59,8 +57,6 @@ export function useDataSourceTypes() {
     queryKey: ['data-source-types'],
     queryFn: () => {
       if (USE_REAL_API) {
-        // Redash's configuration_schema is the same JSON-Schema structure the
-        // mock types declare (properties/order/required/secret)
         return dataSourcesService.listTypes() as Promise<MockDataSourceType[]>
       }
       return mockDataSourceTypes
@@ -71,9 +67,6 @@ export function useDataSourceTypes() {
 export function useDataSourceSchema(id: number | undefined, refresh = false) {
   return useQuery({
     queryKey: ['data-source-schema', id, refresh],
-    // A schema refresh can poll for up to 30s. Hand it the query's own signal so
-    // leaving the page or switching data source stops the poll instead of
-    // letting it run out.
     queryFn: ({ signal }) => {
       if (USE_REAL_API) {
         return dataSourcesService.getSchema(required(id, 'the data source id'), refresh, signal)
@@ -150,11 +143,6 @@ export function useDeleteDataSource() {
   })
 }
 
-/**
- * Pause and resume. Both invalidate the list as well as the detail entry,
- * because a paused source has to read as paused wherever it is listed, not only
- * on the page the switch was thrown from.
- */
 export function usePauseDataSource() {
   const qc = useQueryClient()
   const store = useMockDataStore()
@@ -193,7 +181,6 @@ export function useResumeDataSource() {
 
 export function useTestConnection() {
   return useMutation({
-    // Real mode needs the data source id; mock ignores it.
     mutationFn: async (id?: number) => {
       if (USE_REAL_API) {
         if (id === undefined) {

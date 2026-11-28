@@ -103,4 +103,3 @@ export async function resolve(args: Omit<Args, 'dashboardId'>, transport = trans
 export function overlaps(a: Record<string, number>, b: Record<string, number>): boolean {
   return a.col < b.col + b.sizeX && b.col < a.col + a.sizeX && a.row < b.row + b.sizeY && b.row < a.row + a.sizeY
 }
-

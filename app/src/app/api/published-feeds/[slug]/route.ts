@@ -1,5 +1,3 @@
-/** One binding: read, replace, retire. See ../forward.ts for the forwarding rules. */
-
 import { forward } from '../forward'
 
 export const dynamic = 'force-dynamic'

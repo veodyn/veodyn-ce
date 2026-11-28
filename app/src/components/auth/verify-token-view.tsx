@@ -14,11 +14,6 @@ interface VerifyTokenViewProps {
 
 type VerifyState = { type: 'loading' } | { type: 'verified' } | { type: 'invalid' } | { type: 'error' }
 
-/**
- * The token comes from a URL the user clicked (an email link), so it is
- * untrusted: it is percent-encoded before it reaches the fetch URL and it is
- * never logged.
- */
 export function VerifyTokenView({ token }: VerifyTokenViewProps) {
   const router = useRouter()
   const { brand } = useConfig()

@@ -13,14 +13,7 @@ export default function DestinationEditPage({ params }: { params: Promise<{ dest
   const parsed = Number.parseInt(destinationId, 10)
   const id = Number.isNaN(parsed) ? undefined : parsed
 
-  // Read the one destination, not the list. Redash serialises `options` only
-  // for this endpoint, so a form seeded from the list showed every config
-  // field blank and a save wrote those blanks over the stored configuration.
   const { data: dest, isLoading, isError } = useDestination(id)
-  // The schema is what turns stored options into labelled, required-marked
-  // fields. Without it the form renders no config inputs at all and its
-  // required-field check passes vacuously, so it is part of loading, not an
-  // extra that can arrive late.
   const { data: types, isLoading: typesLoading, isError: typesError } = useDestinationTypes()
 
   if (isLoading || typesLoading) {
@@ -31,9 +24,6 @@ export default function DestinationEditPage({ params }: { params: Promise<{ dest
     )
   }
 
-  // A failed read is not a missing destination: saying "not found" for a
-  // backend that refused the request sends the reader looking for a deletion
-  // that never happened.
   if (isError || typesError) {
     return (
       <PageContainer width="narrow">
@@ -52,8 +42,5 @@ export default function DestinationEditPage({ params }: { params: Promise<{ dest
 
   const typeSchema = types?.find((t) => t.type === dest.type)
 
-  // Keyed by id: the form seeds its own state from this destination, so it has
-  // to mount once the real one is here rather than reuse state seeded from the
-  // placeholder that was on screen while the read was in flight.
   return <DestinationEditForm key={dest.id} destination={dest} typeSchema={typeSchema} />
 }

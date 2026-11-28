@@ -6,9 +6,6 @@ import { VizError, VIZ_ERROR_IDS } from '../lib/visualizations/viz-error'
 import { geoJsonUrl, useVizEnvironment } from '../lib/viz-environment'
 
 async function fetchGeoJson(assetsUrl: string, mapType: string, signal?: AbortSignal): Promise<FeatureCollection> {
-  // mapType is interpolated straight into the URL. Constrain it to a bare
-  // static-asset name so a value like '../api/export' cannot normalize its
-  // way out of /geo/ and hit an unintended same-origin route.
   if (!/^[a-z0-9_-]+$/i.test(mapType)) {
     throw new VizError(VIZ_ERROR_IDS.GEOJSON_FAILED, 'Invalid map type', { mapType })
   }
@@ -20,21 +17,12 @@ async function fetchGeoJson(assetsUrl: string, mapType: string, signal?: AbortSi
     })
   }
   const json = await res.json()
-  // A 200 response is not guaranteed to be a real FeatureCollection; validate
-  // the shape before trusting the cast so a malformed body surfaces through
-  // isError instead of crashing the renderer downstream.
   if (!json || typeof json !== 'object' || !Array.isArray((json as { features?: unknown }).features)) {
     throw new VizError(VIZ_ERROR_IDS.GEOJSON_FAILED, 'Malformed map geometry', { mapType })
   }
   return json as FeatureCollection
 }
 
-/**
- * Loads the GeoJSON geometry for a choropleth `mapType` from the same-origin
- * `/geo/<mapType>.geojson` static asset. The `enabled` gate lets a caller skip
- * the fetch until it has enough config to render (e.g. key/value columns
- * mapped), so a renderer that degrades early never fires a request.
- */
 const RETRYABLE_CLIENT_STATUSES = new Set([408, 429])
 
 function retryGeoJson(failureCount: number, error: Error): boolean {

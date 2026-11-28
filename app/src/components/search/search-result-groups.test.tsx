@@ -8,12 +8,6 @@ function item(type: SearchSourceType, n: number): SearchResultItem {
 }
 
 describe('SearchResultGroups on the All tab', () => {
-  // The results arrive in the reverse of the canonical order, so this is about
-  // the ordering rule and not about which types exist: the group headings come
-  // out in canonical order whatever order the sources answered in. Core types
-  // drive it, which makes the case true of any build. Where a
-  // registry-contributed type sorts relative to them is asserted by the suite
-  // of a build that installs one.
   it('renders a heading per present type in canonical order', () => {
     render(
       <SearchResultGroups

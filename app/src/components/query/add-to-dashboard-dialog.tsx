@@ -21,9 +21,6 @@ interface AddToDashboardDialogProps {
   visualizations: MockVisualization[]
 }
 
-// The dashboard a widget is being placed on, as little of it as the placement
-// needs. `widgets` is optional on purpose: the list payload omits the array and
-// a freshly created dashboard has nothing in it, and neither case should throw.
 type PlacementTarget = { id: number; widgets?: MockDashboardWidget[] }
 
 function failureText(err: unknown): string {
@@ -33,8 +30,6 @@ function failureText(err: unknown): string {
 export function AddToDashboardDialog({ open, onClose, queryId, visualizations }: AddToDashboardDialogProps) {
   const [search, setSearch] = useState('')
   const [selectedVizId, setSelectedVizId] = useState(visualizations[0]?.id)
-  // null means "not creating". A string, empty included, means the inline form
-  // is open, so an emptied name does not silently drop back to the list.
   const [newName, setNewName] = useState<string | null>(null)
   const { data: dashboardsData } = useDashboards()
   const createDashboard = useCreateDashboard()
@@ -49,12 +44,6 @@ export function AddToDashboardDialog({ open, onClose, queryId, visualizations }:
   const viz = visualizations.find((v) => v.id === selectedVizId) ?? visualizations[0]
   const busy = createDashboard.isPending || createWidget.isPending
 
-  // Every way out of the dialog goes through here, because this component stays
-  // mounted once it closes: the dialog primitive unmounts its content, but the
-  // state above survives on this component instance. Without the reset,
-  // creating "Q3 metrics" and reopening the dialog on the next query lands back
-  // on the create form with that name still in it, one click away from a second
-  // dashboard of the same name.
   const close = () => {
     setNewName(null)
     onClose()
@@ -95,21 +84,13 @@ export function AddToDashboardDialog({ open, onClose, queryId, visualizations }:
     try {
       dashboard = await createDashboard.mutateAsync({ name })
     } catch (err) {
-      // Still on the form, with the name the user typed: the dashboard does not
-      // exist, so the only way forward is to try the same create again.
       toast.error(`Could not create "${name}". ${failureText(err)}`)
       return
     }
 
     try {
-      // Placement comes off the dashboard that was just created, not off any
-      // row in the list: the list is a page of summaries that does not contain
-      // it yet.
       await createWidget.mutateAsync(widgetFor(dashboard, viz))
     } catch (err) {
-      // Half-done, and closing here would look like it worked. Back to the
-      // list rather than the form, because the dashboard now exists and
-      // confirming the form again would create a second one with the same name.
       toast.error(`Created "${name}", but ${viz.name} was not added to it. ${failureText(err)}`)
       setNewName(null)
       return
@@ -157,9 +138,6 @@ export function AddToDashboardDialog({ open, onClose, queryId, visualizations }:
                 />
               </InputGroup>
               <div className="max-h-[300px] overflow-y-auto divide-y border rounded-md">
-                {/* Above the results, not only in the empty state: the dashboard
-                    someone wants to make can perfectly well share a word with
-                    three that already exist. */}
                 <Button
                   variant="ghost"
                   onClick={() => setNewName(search.trim())}
@@ -177,15 +155,6 @@ export function AddToDashboardDialog({ open, onClose, queryId, visualizations }:
                   >
                     <div>
                       <div className="text-sm font-medium">{d.name}</div>
-                      {/* Not a widget count. The dashboards list endpoint returns
-                          summaries with no widgets array, and normalizeDashboard
-                          turns that absence into [], so every row here read
-                          "0 widgets" against a real backend whether or not the
-                          dashboard had any. It only looked right in mock mode,
-                          where the fixtures carry widgets inline. The payload has
-                          no count field to use instead, and fetching every
-                          dashboard's detail to label a picker is not worth it, so
-                          this shows something the list does carry. */}
                       <div className="text-xs text-muted-foreground">
                         Updated <TimeAgo date={d.updated_at} />
                       </div>

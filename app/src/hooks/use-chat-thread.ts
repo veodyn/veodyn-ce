@@ -99,14 +99,6 @@ export function useChatThread(threadId: string): ChatThreadController {
     setState((current) => failTurn(current, turnId, LOST_TURN_MESSAGE))
   }, [])
 
-  // A dropped EventSource is not proof the turn is dead: the server may still
-  // be thinking (or waiting on a browser-run query) minutes after the stream
-  // itself goes idle and closes. `getThread` is the one call that knows the
-  // truth, via the same lease-liveness check the initial mount already relies
-  // on, so a disconnect reconciles through it rather than declaring the turn
-  // lost on the client's own say-so. The indirection through a ref breaks the
-  // cycle: useTurnStream needs a stable onDisconnected before resync/reconnect
-  // (which need attach, returned by useTurnStream) exist.
   const onDisconnectedRef = useRef<(turnId: string) => void>(() => undefined)
   const onDisconnected = useCallback((turnId: string) => onDisconnectedRef.current(turnId), [])
 
@@ -124,13 +116,6 @@ export function useChatThread(threadId: string): ChatThreadController {
     [threadId, attach]
   )
 
-  // Deliberately narrower than resync(): a turn's `blocks` are only written
-  // once it finishes (services/chat/store.py's finish_turn), so a still-running
-  // turn's detail always reconstructs empty items. Replacing state with that
-  // via resync() would erase every card the live stream already rendered for
-  // it. Reattaching without touching state is correct whenever the server
-  // still calls the turn running; a full resync only happens once it has
-  // genuinely settled, when blocks, and the real outcome, are in hand.
   const reconnect = useCallback(
     (turnId: string) =>
       getThread(threadId).then((detail) => {

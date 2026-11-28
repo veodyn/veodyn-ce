@@ -1,14 +1,3 @@
-/**
- * A widget whose query takes parameters has to send them, and the cheap tiers
- * have to get out of the way when it does.
- *
- * The hook's default strategy is inline result, then stored result by id, then
- * execute. Both cheap tiers return whatever was last computed, which is the
- * result for some *other* set of parameter values: reusing it means changing a
- * dashboard filter and getting the previous filter's rows back. Executing with
- * max_age omitted is not wasteful either way, because Redash caches on the
- * rendered query text, so identical values still hit its cache.
- */
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -40,7 +29,6 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 }
 
-/** A widget carrying a stored result AND an inline one, so both cheap tiers are available. */
 function parameterisedWidget(): MockDashboardWidget {
   return {
     id: 3,
@@ -95,8 +83,6 @@ describe('a widget whose query takes parameters', () => {
     expect(posts[0].parameters).toEqual({ city: 'B' })
   })
 
-  // Two widgets on one dashboard differ only by their values, so a key that
-  // ignored them would serve one widget's rows to the other.
   it('caches per set of values, not per widget', async () => {
     const posts = serveExecution()
     const queryClient = new QueryClient({
@@ -119,7 +105,6 @@ describe('a widget whose query takes parameters', () => {
     expect(posts.map((p) => p.parameters)).toEqual([{ city: 'A' }, { city: 'B' }])
   })
 
-  // The tiered strategy is still right for a query with nothing to vary.
   it('still takes the inline result when the query has no parameters', async () => {
     const posts = serveExecution()
     const base = parameterisedWidget()

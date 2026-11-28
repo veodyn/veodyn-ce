@@ -7,7 +7,6 @@ import { Popover, PopoverContent } from '@/components/ui/popover'
 
 export interface Suggestion {
   value: string
-  /** Shown beside the value, for a vocabulary whose codes are not readable. */
   label?: string
 }
 
@@ -51,14 +50,6 @@ function ranked(suggestions: Suggestion[], needle: string): Suggestion[] {
     .map((entry) => entry.suggestion)
 }
 
-// The input and the list sit under one Command root: cmdk drives arrow keys and
-// Enter from the root's keydown, so a focused plain input inside it navigates
-// the list, and the input is the popover's ANCHOR rather than its trigger, for
-// the reason group-members.tsx gives (a trigger claims Enter).
-//
-// A text field that suggests, not a picker that constrains: the typed value is
-// the value, so a vocabulary this list does not carry can still be entered.
-// Whoever needs a closed set checks membership themselves.
 export function SuggestInput({
   id,
   value,
@@ -69,8 +60,6 @@ export function SuggestInput({
   required,
 }: SuggestInputProps) {
   const [open, setOpen] = useState(false)
-  // State-backed, not a ref: the positioner reads the anchor during its own
-  // render, where a child-assigned ref would still be null on the opening pass.
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
 
   const needle = value.trim().toLowerCase()
@@ -125,8 +114,6 @@ export function SuggestInput({
           sideOffset={4}
           className="w-(--anchor-width) p-1"
           initialFocus={false}
-          // Keeps focus in the input, so onBlur does not close the popup out
-          // from under the click that is selecting an item.
           onMouseDown={(event) => event.preventDefault()}
         >
           <CommandList>

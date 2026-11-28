@@ -1,11 +1,5 @@
 'use client'
 
-// Every dialog the query editor's source menu opens. Extracted from
-// query-editor-page.tsx so the page stays a layout: at most one of these is
-// open at a time, so the page tracks a single open-dialog name.
-//
-// Publishing (the embed dialog) is not here: it is scoped to a visualization,
-// not to the query, so VisualizationTabs owns it beside the tab it publishes.
 import { ScheduleDialog } from './schedule-dialog'
 import { ApiKeyDialog } from './api-key-dialog'
 import { AddToDashboardDialog } from './add-to-dashboard-dialog'

@@ -1,7 +1,3 @@
-// The states a field picker actually reaches: nothing picked, filters without a
-// select list, the last field removed, a dataset with no schema, and a spec the
-// compiler refuses. compileVisualQuery throws on a refused identifier or a
-// cross-dataset spec, so every one of those has to land as a readable message.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -54,9 +50,6 @@ describe('VisualBuilder edge cases', () => {
     expect(await composedSql(user, onCompile)).toBe('SELECT *\nFROM trips_daily\nWHERE trips > 10\nLIMIT 100')
   })
 
-  // Only reachable because the builder hands the dataset schema to the compiler
-  // as its allowlist: without the column types a payload on a numeric column
-  // would be quoted into the SQL instead of refused.
   it('refuses a non-numeric value on a numeric column', async () => {
     const user = userEvent.setup()
     const { onCompile } = renderBuilder()
@@ -131,7 +124,6 @@ describe('VisualBuilder edge cases', () => {
     await chooseOption(user, 'Sort 1 column', 'sum_trips')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    // The alias the sort points at leaves the SELECT list with its measure row.
     await user.click(screen.getByRole('button', { name: 'Remove measure 1' }))
 
     const alert = screen.getByRole('alert')

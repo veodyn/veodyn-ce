@@ -68,9 +68,6 @@ export function AuthSettings() {
           </Label>
         </div>
 
-        {/* LDAP, Google OAuth and JWT are server-side configuration (env vars on
-            the Redash instance), not organization settings, so there is nothing
-            here that could write them. Say so rather than offer a dead control. */}
         <p className="text-xs text-muted-foreground">
           LDAP, Google OAuth and JWT are configured on the server, not from this page.
         </p>

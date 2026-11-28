@@ -1,6 +1,3 @@
-// Split out of add-to-dashboard-dialog.test.tsx (file-size threshold): the
-// half of this component's contract that is a refusal rather than a create,
-// so a create-flow test change does not also have to think about toasts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -52,13 +49,9 @@ describe('AddToDashboardDialog failure reporting', () => {
     await user.type(screen.getByLabelText(/new dashboard name/i), 'Q3 metrics')
     await user.click(screen.getByRole('button', { name: /create and add/i }))
 
-    // Scoped to role="alert" (a refusal is assertive) rather than a bare text
-    // query: the same message is also painted by the visible toast, so an
-    // unscoped query matches twice.
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Q3 metrics'))
     expect(screen.getByRole('alert')).toHaveTextContent('Name already taken')
     expect(onClose).not.toHaveBeenCalled()
-    // Still on the form with the typed name, so the same create can be retried.
     expect(screen.getByLabelText(/new dashboard name/i)).toHaveValue('Q3 metrics')
     expect(widgetCalls).toBe(0)
   })
@@ -75,9 +68,6 @@ describe('AddToDashboardDialog failure reporting', () => {
           updated_at: '2026-01-01T00:00:00Z',
         })
       ),
-      // create() follows the create with an un-draft update; serve it so the
-      // widget attempt carries the real dashboard id rather than the
-      // catch-all's {}.
       http.post(`/api/node/dashboards/${NEW_DASHBOARD_ID}`, async ({ request }) =>
         HttpResponse.json({
           id: NEW_DASHBOARD_ID,
@@ -103,9 +93,6 @@ describe('AddToDashboardDialog failure reporting', () => {
     await user.type(screen.getByLabelText(/new dashboard name/i), 'Q3 metrics')
     await user.click(screen.getByRole('button', { name: /create and add/i }))
 
-    // Scoped to role="alert" (a refusal is assertive) rather than a bare text
-    // query: the same message is also painted by the visible toast, so an
-    // unscoped query matches twice.
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Rows by day'))
     expect(onClose).not.toHaveBeenCalled()
   })

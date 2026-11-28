@@ -26,12 +26,6 @@ export default function DataCatalogPage() {
         (!needle ||
           d.name.toLowerCase().includes(needle) ||
           d.description.toLowerCase().includes(needle) ||
-          // Tags too. Typing a tag here used to return "0 datasets" even for
-          // one saved on a dataset a moment earlier, and even for the
-          // established tags the picker reports as being on sixteen objects.
-          // Case-insensitive on purpose, unlike the exact `?tag=` facet: that
-          // one is an identifier Redash matches case-sensitively, this is a
-          // search box.
           d.tags.some((tag) => tag.toLowerCase().includes(needle)))
     )
   }, [datasets, q, domain])
@@ -39,10 +33,6 @@ export default function DataCatalogPage() {
   return (
     <PageContainer>
       <PageHeader title="Data Catalog" description="Browse the datasets powering this instance." />
-      {/* The shared toolbar, not a local one: this page's search was max-w-sm
-          (384px) against the shared w-64, and it was the only list with no
-          result count at all. The domain Select goes in the filters slot, where
-          the scope tabs sit on /queries and /dashboards. */}
       <ListToolbar
         search={q}
         onSearchChange={setQ}

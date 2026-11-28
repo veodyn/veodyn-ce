@@ -8,21 +8,6 @@ import { datasetForQueryId, resolveDatasetStatus } from '@/lib/dataset-freshness
 import { CAPTURE_STATUS_META } from '@/lib/capture-status'
 import { formatRelativeTime } from '@veodyn/viz/lib/chart-format'
 
-/**
- * A widget's data age, with a status icon that means something.
- *
- * TWO DIFFERENT AGES. The text is when this widget's query last RAN, which is
- * what the Refresh control beside it changes; the icon is how old the DATA
- * underneath is, because a query against a dead capture reruns happily and
- * returns a frozen answer. The tooltip names which is which.
- *
- * The verdict comes from `resolveDatasetStatus`, the same path the catalog, Feed
- * Health and the KPI badges use, so this cannot become a second definition of
- * stale that disagrees with them.
- *
- * Fails closed: a widget whose query resolves to no catalog dataset gets a bare
- * timestamp and NO icon.
- */
 export function WidgetRunAge({ retrievedAt, now }: { retrievedAt: string | undefined; now: number | null }) {
   if (now == null) return null
   return (
@@ -39,14 +24,10 @@ export function WidgetFreshness({
 }: {
   queryId: number
   retrievedAt: string | undefined
-  /** Milliseconds since epoch, ticked by the parent; null before mount. */
   now: number | null
 }) {
-  // All three are shared react-query caches, so the widgets on a dashboard cost
-  // one request between them rather than one each.
   const { data: datasets } = useCatalog()
   const { data: captures } = useCaptures()
-  // The edge is the table this widget's query reads, so resolving it needs SQL.
   const sqlByQueryId = useQuerySqlById()
 
   if (now == null) return null

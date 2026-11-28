@@ -1,10 +1,3 @@
-// What the alert writes put on the wire.
-//
-// Two contracts here are not guessable from the UI. Mute is POST/DELETE on
-// /alerts/:id/mute, not an options flag, so setting `options.muted` saves a
-// value nothing acts on. And destinations are a separate subscriptions
-// sub-resource, so attaching one is a POST of a subscription rather than a
-// field on the alert.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { create, listSubscriptions, mute, remove, subscribe, unsubscribe, update } from './alerts'
 
@@ -59,8 +52,6 @@ describe('alerts.create', () => {
     })
   })
 
-  // The name is required server-side, so an untitled draft has to arrive with
-  // something rather than an empty string.
   it('names an untitled alert rather than sending a blank name', async () => {
     await create({ query_id: 12 })
 
@@ -103,8 +94,6 @@ describe('alerts.update', () => {
     expect(post).toHaveBeenCalledWith('alerts/2', { options: RAW.options })
   })
 
-  // Clearing the re-arm interval is a real edit and null is a meaningful value,
-  // so it must not be treated as "unchanged".
   it('sends an explicit null rearm', async () => {
     await update(2, { rearm: null })
 
@@ -117,8 +106,6 @@ describe('alerts.update', () => {
     expect(post).toHaveBeenCalledWith('alerts/2', { query_id: 99 })
   })
 
-  // The whitelist is what keeps a whole normalized alert (state,
-  // last_triggered_at, destinations, user) from being posted back.
   it('drops the read-only fields of a round-tripped alert', async () => {
     await update(2, {
       name: 'Renamed',
@@ -169,9 +156,6 @@ describe('alert subscriptions', () => {
     expect(post).toHaveBeenCalledWith('alerts/2/subscriptions', { destination_id: 7 })
   })
 
-  // No destination id means "email me", which Redash expresses as a
-  // subscription with no destination. Sending `destination_id: null` is a
-  // different request, so the key has to be absent.
   it('subscribes the caller by email when no destination is given', async () => {
     await subscribe(2)
 
@@ -184,8 +168,6 @@ describe('alert subscriptions', () => {
     expect(post).toHaveBeenCalledWith('alerts/2/subscriptions', {})
   })
 
-  // Destination id 0 is a real id, and `destinationId != null` is what keeps it
-  // from falling into the email branch.
   it('keeps a destination id of zero', async () => {
     await subscribe(2, 0)
 

@@ -4,12 +4,10 @@ import { EVENTS } from './events'
 const DEDUPE_CAP = 500
 const MESSAGE_CAP = 500
 
-/** Opt-in per deploy. Returns an uninstall that restores the real console. */
 export function installConsoleForwarding(): () => void {
   const originalWarn = console.warn
   const originalError = console.error
   const seen = new Set<string>()
-  // Guards against recursion: capture's fail-open path calls console.warn.
   let inForward = false
 
   function forward(level: 'warn' | 'error', args: unknown[]): void {

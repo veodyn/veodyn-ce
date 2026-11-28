@@ -6,19 +6,6 @@ import { TimeAgo } from '@/components/shared/time-ago'
 import { UserAvatar } from '@/components/shared/user-avatar'
 import type { RedashUserDetail } from './admin-user-detail'
 
-// ---------------------------------------------------------------------------
-// Profile card: avatar, name, status badge, and the joined/active timestamps.
-// Extracted from admin-user-detail.tsx to keep that file under the file-size
-// seam. Purely presentational: it derives everything from the user record and
-// owns no state.
-//
-// The name is NOT here: it is the page title, rendered by the PageHeader in
-// admin-user-detail.tsx, the way every other detail route titles itself with
-// the name of the thing it is about. It used to be an h1 inside this card,
-// which put the page's first heading 100px right of and 20px below where the
-// rest of the app puts one, and left the route with no page title at all.
-// ---------------------------------------------------------------------------
-
 export function AdminUserDetailProfile({ user }: { user: RedashUserDetail }) {
   const isDisabled = user.is_disabled
 

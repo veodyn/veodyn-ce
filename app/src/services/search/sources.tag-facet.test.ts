@@ -1,12 +1,3 @@
-// Mock-mode coverage for the tag facet across the community sources, plus
-// hasTag itself, which every source shares. The feature sources answer the same
-// facet with the same helper and are covered beside their own clients, in
-// services/kpi/search-source.test.ts and services/report/search-source.test.ts.
-//
-// A tag chip navigates to /search?tag=, so the facet has to mean "carries this
-// tag" and not "mentions this word": as a search term it would both over-match
-// (any query merely describing "rail") and under-match (a query tagged rail
-// whose name says nothing about it).
 import { afterEach, describe, expect, it } from 'vitest'
 import { SEARCH_SOURCES, hasTag } from '@/services/search/sources'
 import { useMockDataStore } from '@/stores/mock-data-store'
@@ -28,14 +19,9 @@ afterEach(() => {
 })
 
 describe('tag facet', () => {
-  // Exact including case, matching Redash's own filter_by_tags, which is
-  // case-sensitive array containment. A case-insensitive match here would find
-  // a query tagged "Rail" in mock mode and in the catalog but not in the
-  // queries a real Redash answers for.
   it('matches a tag exactly, including case', () => {
     expect(hasTag(['rail'], 'rail')).toBe(true)
     expect(hasTag(['Rail'], 'rail')).toBe(false)
-    // An identifier, so no substring matching: these are different tags.
     expect(hasTag(['rail-history'], 'rail')).toBe(false)
     expect(hasTag([], 'rail')).toBe(false)
     expect(hasTag(undefined, 'rail')).toBe(false)

@@ -20,9 +20,6 @@ afterEach(() => {
 
 const params = Promise.resolve({ slug: 'vehicles-live' })
 
-// The route reads `params` via use(), which suspends on mount even for an
-// already-resolved promise, so the render is wrapped in an awaited act() to
-// flush that microtask (same idiom as the detail page test).
 async function renderPage({ asAdmin = true } = {}) {
   if (asAdmin) signInAsAdmin()
   await act(async () => {
@@ -30,8 +27,6 @@ async function renderPage({ asAdmin = true } = {}) {
   })
 }
 
-// The fixture's newest attempt for vehicles-live is isCurrent; clearing that
-// puts the feed in the already-dark state the second test needs.
 function goDark() {
   const attempts = useMockDataStore.getState().publishAttempts['vehicles-live']
   useMockDataStore.setState({
@@ -51,19 +46,13 @@ describe('the published feed edit page', () => {
     expect(await screen.findByText('Take this feed off the air?')).toBeInTheDocument()
     expect(screen.getByText(/off the air until/i)).toBeInTheDocument()
     expect(screen.getByText(/consumers.*nothing/i)).toBeInTheDocument()
-    // Nothing has been sent yet: the reader has only been asked.
     expect(push).not.toHaveBeenCalled()
   })
 
   it('says the save republishes only when there is something to republish', async () => {
-    // The label is the one place an admin learns the save also fires an
-    // attempt, and it must not promise one on a feed that is already dark.
     await renderPage()
     expect(await screen.findByRole('button', { name: 'Save and republish' })).toBeInTheDocument()
 
-    // Two separate screens, not one tree re-rendering: both are subscribed to
-    // the same Zustand store, so the first would follow the second into the
-    // dark state and the assertion below would be made against two buttons.
     cleanup()
     resetStores()
     goDark()
@@ -99,9 +88,6 @@ describe('the published feed edit page', () => {
   })
 
   it('keeps the binding source column an edit does not offer to change', async () => {
-    // Bindings created by calling the sidecar directly are the premise of this
-    // surface, and the endpoint is a whole-binding PUT: a form that re-sent
-    // null here would erase the field on the first edit.
     const feeds = useMockDataStore.getState().publishedFeeds
     useMockDataStore.setState({
       publishedFeeds: feeds.map((f) =>

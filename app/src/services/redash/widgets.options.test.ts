@@ -1,10 +1,3 @@
-// The widget `options` blob, which the backend REPLACES rather than merges.
-//
-// That makes every write here a whole-object write: any key the caller leaves
-// out of `options` is deleted server-side. The visible failure is a widget that
-// jumps back to the top-left of the grid, or a parameter mapping that resets to
-// the dashboard-level default, after an edit that only meant to change the
-// title.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { createWidget, deleteWidget, updateWidget } from './widgets'
 
@@ -61,9 +54,6 @@ describe('createWidget', () => {
     expect(bodyOfLastPost()).toMatchObject({ dashboard_id: 7, visualization_id: 90 })
   })
 
-  // visualization_id must be present even for a text widget: Redash rejects the
-  // create when the key is missing, and null is how a text box says it has no
-  // visualization.
   it('sends an explicit null visualization_id for a text widget', async () => {
     await createWidget({
       dashboard_id: 7,
@@ -93,8 +83,6 @@ describe('createWidget', () => {
     expect(bodyOfLastPost().width).toBe(2)
   })
 
-  // A new widget is visible. Leaving isHidden out entirely reads as undefined
-  // on some code paths, which is not the same as false.
   it('defaults a new widget to visible', async () => {
     await createWidget({ dashboard_id: 7, visualization_id: 90, options: { position: POSITION } })
 
@@ -111,9 +99,6 @@ describe('createWidget', () => {
     expect(bodyOfLastPost().options).toMatchObject({ isHidden: true })
   })
 
-  // autoHeight lives INSIDE position, so the default has to be spread into the
-  // caller's position rather than set beside it. Set it at the top level and
-  // the grid reads no autoHeight at all and sizes the widget by hand.
   it('defaults autoHeight inside the position, not next to it', async () => {
     await createWidget({ dashboard_id: 7, visualization_id: 90, options: { position: POSITION } })
 
@@ -159,8 +144,6 @@ describe('createWidget', () => {
     expect(widget.visualization?.query).toMatchObject({ id: 11, name: 'Weather' })
   })
 
-  // The create response omits dashboard_id on some Redash versions, and a
-  // widget that does not know its dashboard cannot be re-saved or moved.
   it('falls back to the dashboard the caller named when the response omits it', async () => {
     post.mockResolvedValue({ ...CREATED, dashboard_id: undefined })
 
@@ -181,9 +164,6 @@ describe('updateWidget', () => {
     expect(post.mock.calls[0][0]).toBe('widgets/55')
   })
 
-  // Sent verbatim, because the backend replaces the blob. The caller is the one
-  // that has to have merged position + parameterMappings + isHidden first, and
-  // this service must not quietly re-add defaults that would clobber them.
   it('sends the options object exactly as given', async () => {
     const options = {
       position: { ...POSITION, autoHeight: true },

@@ -20,7 +20,6 @@ interface SystemRow {
   detail: string
 }
 
-/** Redash reports epoch seconds as a string ("1784853987.30"). */
 function formatEpochSeconds(value: string | undefined, formats: Formats): string {
   if (!value) return 'unknown'
   const seconds = Number(value)
@@ -87,8 +86,6 @@ export default function AdminStatusPage() {
         />
 
         {!USE_REAL_API ? (
-          // Never invent health. With no backend configured there is nothing to
-          // report, and a page that can only say OK is worse than no page.
           <Card>
             <CardContent className="flex items-start gap-4">
               {healthIcon.UNKNOWN}
@@ -108,9 +105,7 @@ export default function AdminStatusPage() {
                 {isFetching
                   ? 'Checking…'
                   : dataUpdatedAt
-                    ? // formats.dateTime, not toLocaleTimeString: the latter ignores
-                      // Settings > Formats, so an org on 24h saw "6:08:17 PM" here
-                      // beside a "Last run 29/07/26 18:07" that did honour it.
+                    ?
                       `Last checked ${formats.dateTime(dataUpdatedAt)}`
                     : 'Not checked yet'}
               </p>

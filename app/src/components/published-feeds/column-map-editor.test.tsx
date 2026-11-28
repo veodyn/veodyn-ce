@@ -47,8 +47,6 @@ describe('the column map editor', () => {
   })
 
   it('offers the standard own vocabulary, not always the gtfs-rt one', () => {
-    // The editor used to read GTFS_FIELDS directly, so a gbfs binding would
-    // have been mapped against fields its serializer never writes.
     render(
       <ColumnMapEditor
         columns={['station_id', 'lat']}

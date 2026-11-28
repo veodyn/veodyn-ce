@@ -1,7 +1,3 @@
-// The shapes Redash actually sends back, as far as these tools read them.
-// Deliberately partial: a field this app does not use is a field it cannot be
-// broken by.
-
 export interface Paginated<T> {
   count?: number
   results?: T[]
@@ -44,7 +40,6 @@ export interface RedashJob {
   query_result_id?: number | null
 }
 
-/** POST /results answers with a finished result, or a job to poll. */
 export interface RedashExecution {
   query_result?: RedashResultBody
   job?: RedashJob

@@ -47,8 +47,6 @@ describe('useCreateFromProposal', () => {
     act(() => result.current.start(commit))
     act(() => result.current.start(commit))
 
-    // The object would already have been written by the time the second press
-    // landed, so a second run would create it twice.
     expect(commit).toHaveBeenCalledTimes(1)
 
     await act(async () => {

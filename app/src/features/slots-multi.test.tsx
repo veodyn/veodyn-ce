@@ -1,15 +1,3 @@
-// `<SlotList>`, the multi-contributor half of the slot seam.
-//
-// The property under test is the one `<Slot>` deliberately does NOT have.
-// Favorites and the profile page list one section per object kind, and the
-// community surface cannot enumerate the kinds this build has, so every
-// contributor renders rather than the first. Everything else (the registry-keyed
-// lazy cache, the rejection-to-nothing behaviour, the E_SLOT_001 log line) is
-// shared with `<Slot>` and is asserted here on the list path, because sharing
-// the code is not the same as sharing the behaviour.
-//
-// Fixtures are in slots.test-helpers.ts; the single-contributor cases are in
-// slots.test.tsx.
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { SlotList, hasSlotContributor } from './slots'
@@ -33,8 +21,6 @@ describe('SlotList', () => {
 
     expect(await screen.findByText('starred KPIs')).toBeInTheDocument()
     expect(screen.getByText('starred reports')).toBeInTheDocument()
-    // Sorted by registry key, so kpis precedes reports whatever order the
-    // object literal was typed in.
     expect([...container.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
       'starred KPIs',
       'starred reports',
@@ -55,11 +41,6 @@ describe('SlotList', () => {
     expect(await screen.findByText('KPIs owned by 7')).toBeInTheDocument()
   })
 
-  // One missing chunk costs one section. The same degradation
-  // assembleSearchSources gives a search source that will not load, and the
-  // reason a shared fallback would have been wrong here: there is no community
-  // stand-in for "the KPI section", so its absence IS the community view, and
-  // the report section beside it still has to render.
   it('drops only the contributor whose loader rejects, and logs it', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const registry = {
@@ -101,9 +82,6 @@ describe('SlotList', () => {
   })
 })
 
-// Mapped over MultiSlotId for the reason SINGLE_EMPTY is mapped over
-// SingleSlotId in slots.test.tsx: a slot added to the union without an entry
-// here fails to compile.
 const MULTI_EMPTY: { [Id in MultiSlotId]: SlotProps[Id] } = {
   'favorites.section': {},
   'profile.section': { userId: 2 },

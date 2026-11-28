@@ -108,17 +108,11 @@ async function mapField(user: ReturnType<typeof userEvent.setup>, fieldName: str
   await user.click(await screen.findByRole('option', { name: columnName }))
 }
 
-// Query 3 (Bike Share Station Availability) points at result 103, whose
-// columns include station_name/lat/lon: enough to map every required field.
 async function fillValidForm(user: ReturnType<typeof userEvent.setup>, opts: { skipLatitude?: boolean } = {}) {
-  // The form is admin-only now, so every test that means to fill it in has to
-  // be signed in as one first.
   signInAsAdmin()
   renderWithProviders(<NewFeedPage />)
   await user.type(screen.getByPlaceholderText(/search queries/i), 'Bike Share')
   await user.click(await screen.findByRole('button', { name: /Bike Share Station Availability/i }))
-  // Flush the picked-query state (and the useQueryById/useQueryResultColumns
-  // reads it triggers) before interacting with the mapping table it renders.
   await screen.findByRole('button', { name: 'Change' })
 
   await mapField(user, 'vehicle_id', 'station_name')
@@ -131,8 +125,6 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>, opts: { s
 
 describe('publishing a new feed', () => {
   it('shows a non-admin the arrangement instead of a form that can only fail', async () => {
-    // The server refuses the create with a 403 either way, so this is about the
-    // reader filling in a whole binding before finding that out.
     renderWithProviders(<NewFeedPage />)
 
     expect(await screen.findByText(/publishing is administered/i)).toBeInTheDocument()

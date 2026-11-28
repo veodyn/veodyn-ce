@@ -39,8 +39,6 @@ describe('redash-era-chrome helper', () => {
     expect(findRedashEraChrome('<Legend />')).toContain('bare legend')
   })
   it('flags a Legend that carries an attribute but no content prop', () => {
-    // recharts still renders its own default content for this: the guard was
-    // anchored to the exact empty-attribute shape and missed it.
     expect(findRedashEraChrome('<Legend verticalAlign="top" />')).toContain('bare legend')
   })
   it('does not flag a Legend with our own content', () => {
@@ -113,11 +111,6 @@ const sharedFurniture = [
   'components/shared/offline-banner.tsx',
 ]
 
-// Every renderer and editor under visualizations, found rather than listed: a
-// list is a thing somebody forgets to extend when they add a renderer. This
-// walks .tsx only, which is also why chart/axis-config.ts (a .ts file) and its
-// sanctioned fontSize: 12 never reach this guard: do not "fix" the walk to
-// include .ts, that would break the one legitimate raw font size in the tree.
 function vizSources(): string[] {
   const found: string[] = []
   const walk = (dir: string, rel: string) => {
@@ -134,13 +127,6 @@ function vizSources(): string[] {
   return [...new Set(found)].sort().map((p) => `components/visualizations/${p}`)
 }
 
-// Drawings, not chrome. These are SVG miniatures on a fixed 48x32 viewBox, so
-// a `fontSize={15}` in them is drawing geometry on the same coordinate grid as
-// `x={24}` and `width={40}`, not a type size in CSS pixels that could sensibly
-// take a token: substituting the 12 of AXIS_TICK would resize the drawing and
-// mean nothing. Colour is `currentColor` throughout, so they theme correctly by
-// inheritance. Kept as an explicit list, not a path pattern, so adding one is a
-// deliberate act.
 const DECORATIVE = ['components/visualizations/viz-thumbnails.tsx']
 
 describe('shared furniture carries no Redash-era chrome', () => {

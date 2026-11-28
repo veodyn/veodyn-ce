@@ -40,8 +40,6 @@ describe('ExpandedWidgetDialog', () => {
     )
 
     expect(screen.getByText(/ridership details/i)).toBeInTheDocument()
-    // findBy for the table's own output: registered renderers are loaded on
-    // demand, so the dialog's title is on screen before the table inside it is.
     expect(await screen.findByText(/boardings/i)).toBeInTheDocument()
     expect(screen.getByText('42')).toBeInTheDocument()
     await user.keyboard('{Escape}')
@@ -49,10 +47,6 @@ describe('ExpandedWidgetDialog', () => {
   })
 
   it('keeps annotations visible when a chart widget is expanded', async () => {
-    // ResponsiveContainer measures its host via getBoundingClientRect in a
-    // useEffect and won't render its children (or the ReferenceLine under
-    // test) until it sees a positive size; jsdom always reports an
-    // all-zero rect.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 800,
       height: 400,
@@ -99,8 +93,6 @@ describe('ExpandedWidgetDialog', () => {
       />
     )
 
-    // The chart renderer is loaded on demand, so its annotation label arrives
-    // a microtask after the dialog does.
     expect(await screen.findByText('Launch day')).toBeInTheDocument()
   })
 })

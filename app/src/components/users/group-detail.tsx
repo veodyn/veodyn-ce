@@ -34,13 +34,10 @@ export function GroupDetail({ groupId, onBack }: GroupDetailProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
-  // Add data source
   const [allDataSources, setAllDataSources] = useState<Array<{ id: number; name: string }>>([])
 
   const isAdmin = currentUser?.isAdmin ?? false
   const isBuiltin = group?.type === 'builtin'
-  // What a rename would actually send. The Save control keys off the same
-  // value, so it is never offered for a name the save would refuse.
   const trimmedName = name.trim()
 
   const load = useCallback(async () => {
@@ -57,8 +54,6 @@ export function GroupDetail({ groupId, onBack }: GroupDetailProps) {
       setMembers(membersData)
       setDataSources(dsData)
     } catch (err) {
-      // Only a 404 means the group is not there. A network error, a 403 or a
-      // 500 is a load that failed, and must not be shown as an empty page.
       const missing = err instanceof ApiError && err.status === 404
       setLoadError(missing ? 'not_found' : 'failed')
       if (!missing) toast.error('Failed to load group')
@@ -72,7 +67,6 @@ export function GroupDetail({ groupId, onBack }: GroupDetailProps) {
     load()
   }, [load])
 
-  // Load all data sources for adding
   useEffect(() => {
     if (tab === 'data_sources' && isAdmin) {
       redashApi
@@ -192,7 +186,6 @@ export function GroupDetail({ groupId, onBack }: GroupDetailProps) {
         Back to Groups
       </Button>
 
-      {/* Group Header Card */}
       <div className="bg-card rounded-lg border p-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
@@ -237,7 +230,6 @@ export function GroupDetail({ groupId, onBack }: GroupDetailProps) {
         </div>
       </div>
 
-      {/* Tabs */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'members' | 'data_sources')}>
         <TabsList variant="line">
           <TabsTrigger value="members">Members ({members.length})</TabsTrigger>
@@ -265,7 +257,6 @@ export function GroupDetail({ groupId, onBack }: GroupDetailProps) {
         </TabsContent>
       </Tabs>
 
-      {/* Delete group */}
       {isAdmin && !isBuiltin && (
         <div className="pt-4 border-t">
           <Button variant="destructive" onClick={() => setConfirmingDelete(true)}>

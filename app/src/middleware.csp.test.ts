@@ -1,11 +1,3 @@
-// The Content-Security-Policy the middleware attaches, and who is allowed to
-// frame what. Before this the app sent no CSP, no HSTS and no framing control
-// at all, and neither the charts nor the ingress supplied one.
-//
-// The nonce half is verified in a browser rather than here: a unit test can see
-// that the header carries a nonce, but only a real page load shows whether Next
-// stamped that nonce onto its own scripts and hydrated. It does; see the plan
-// notes.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -13,7 +5,6 @@ const ORIGIN = 'https://veodyn.example'
 
 async function loadMiddleware(nodeEnv: string, redashUrl = 'https://redash.example') {
   vi.resetModules()
-  // Both are read once at module load, so each combination needs its own import.
   vi.stubEnv('NEXT_PUBLIC_REDASH_URL', redashUrl)
   vi.stubEnv('NODE_ENV', nodeEnv)
   return (await import('@/middleware')).middleware
@@ -67,8 +58,6 @@ describe('content security policy', () => {
   })
 
   it('refuses framing on the sign-in page, which is reachable without a session', async () => {
-    // Public is not the same as embeddable. A framed sign-in form is the
-    // clickjacking case, so /login must not inherit the embed exemption.
     const middleware = await loadMiddleware('production')
 
     expect(directive(middleware(request('/login', '')), 'frame-ancestors')).toBe("frame-ancestors 'none'")
@@ -89,16 +78,12 @@ describe('content security policy', () => {
   )
 
   it('allows any https image, because two features take an author-supplied URL', async () => {
-    // A result cell renders a URL the query author wrote and an avatar renders
-    // one a user set. Neither host is knowable here, and restricting this to
-    // self blanked both silently.
     const middleware = await loadMiddleware('production')
 
     const img = directive(middleware(request('/queries/1')), 'img-src')
 
     expect(img).toContain('https:')
     expect(img).toContain('data:')
-    // Plain http stays refused; that is the half worth keeping.
     expect(img).not.toContain(' http:')
   })
 
@@ -111,8 +96,6 @@ describe('content security policy', () => {
   })
 
   it('attaches the policy to the sign-in redirect too', async () => {
-    // The redirect is a response like any other. One that skipped this would be
-    // a response with no CSP, on the path an unauthenticated visitor takes.
     const middleware = await loadMiddleware('production')
 
     const response = middleware(request('/queries', ''))
@@ -134,10 +117,6 @@ describe('content security policy', () => {
     expect(directive(middleware(request('/queries')), 'connect-src')).toContain('https://telemetry.example')
   })
 
-  // Carto serves the style JSON the map renderers hardcode from
-  // basemaps.cartocdn.com and the TileJSON, tiles, sprite and glyphs it points
-  // at from tiles.basemaps.cartocdn.com. Allowing only the first rendered every
-  // map on stage as bare geometry over white.
   it('names the origin the basemap subresources come from, not just the style', async () => {
     const middleware = await loadMiddleware('production')
 

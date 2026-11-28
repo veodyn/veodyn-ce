@@ -19,20 +19,8 @@ export function normalizeWidget(
           query: {
             id: viz.query?.id ?? 0,
             name: viz.query?.name,
-            // Carried through, not dropped: this normalizer rebuilds the query
-            // ref field by field, so anything it does not name is gone by the
-            // time a widget sees it. The owner is what gates the widget's own
-            // edit control, and without this line that control was invisible in
-            // real mode for everyone except an admin, including the person who
-            // owns the query.
             user: viz.query?.user,
             data_source_id: viz.query?.data_source_id,
-            // Same failure mode as the owner above. serialize_query sends
-            // `options`, which is where the parameter definitions live, and
-            // without them the dashboard can neither draw a control for its own
-            // parameters nor tell a widget what its query requires. The backend
-            // refuses a parameterised query run with nothing supplied rather
-            // than falling back to the saved defaults.
             options: viz.query?.options as NonNullable<
               MockDashboardWidget['visualization']
             >['query']['options'],

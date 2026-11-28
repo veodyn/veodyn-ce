@@ -10,9 +10,6 @@ import {
   toDateFnsPattern,
 } from './format-datetime'
 
-// Built in local time on purpose. A UTC instant renders on a different calendar
-// day depending on where the test runs, and the machine's timezone is not what
-// these assertions are about.
 const AFTERNOON = new Date(2026, 1, 18, 14, 5, 9)
 
 describe('toDateFnsPattern', () => {
@@ -45,13 +42,10 @@ describe('formatDate', () => {
   })
 
   it('reads a date-only column without shifting it a day', () => {
-    // "2026-02-18" is what a SQL date column hands back, and treating it as
-    // midnight UTC would render 17/02 for anyone west of Greenwich.
     expect(formatDate('2026-02-18', 'DD/MM/YY')).toBe('18/02/26')
   })
 
   it('hands back a value that is not a date, rather than "Invalid Date"', () => {
-    // A text column reaching this code should show what it holds.
     expect(formatDate('north gate', 'YYYY-MM-DD')).toBe('north gate')
     expect(formatDate('', 'YYYY-MM-DD')).toBe('')
     expect(formatDate(null)).toBe('')
@@ -59,7 +53,6 @@ describe('formatDate', () => {
   })
 
   it('falls back rather than throwing on a pattern an operator typed wrong', () => {
-    // Settings takes free text for these, so an invalid pattern is reachable.
     expect(formatDate(AFTERNOON, 'ZZZZZZ')).toBe(formatDate(AFTERNOON, DEFAULT_DATE_FORMAT))
   })
 })
@@ -77,26 +70,17 @@ describe('formatDateTime', () => {
 
 describe('formatCalendarDate', () => {
   it('prints the day that was stored, not the day it is locally', () => {
-    // A date-only value arrives as UTC midnight. Formatting it in local time
-    // west of UTC rolls it back a day, so a coverage range that starts on the
-    // 1st was rendered as the 31st of the month before.
     expect(formatCalendarDate('2020-06-01T00:00:00Z', 'MM/DD/YY')).toBe('06/01/20')
     expect(formatCalendarDate('2026-07-20T00:00:00Z', 'YYYY-MM-DD')).toBe('2026-07-20')
   })
 
   it('keeps a bare YYYY-MM-DD exactly as written, in any zone', () => {
-    // date-fns parses a date-only string as LOCAL midnight, so reading UTC parts
-    // off it would move it back a day west of UTC. There is no instant in this
-    // input, so no zone should touch it.
     expect(formatCalendarDate('2026-02-18', 'MM/DD/YY')).toBe('02/18/26')
     expect(formatCalendarDate('2026-01-01', 'YYYY-MM-DD')).toBe('2026-01-01')
     expect(formatCalendarDate('2026-12-31', 'DD/MM/YYYY')).toBe('31/12/2026')
   })
 
   it('survives an instant whose zone offset differs from the formatted day', () => {
-    // The old implementation added getTimezoneOffset() to the instant, which
-    // broke whenever the offset at the source and the result disagreed: a DST
-    // boundary, or Egypt reintroducing summer time in 2023.
     expect(formatCalendarDate('2023-04-28T00:00:00Z', 'YYYY-MM-DD')).toBe('2023-04-28')
     expect(formatCalendarDate('2026-03-08T00:30:00Z', 'YYYY-MM-DD')).toBe('2026-03-08')
     expect(formatCalendarDate('2026-11-01T00:30:00Z', 'YYYY-MM-DD')).toBe('2026-11-01')
@@ -118,15 +102,12 @@ describe('relativeAge', () => {
   })
 
   it('does not promote a unit half a step early', () => {
-    // The thresholds used to be compared against rounded values, so 29 days and
-    // 12 hours rounded up to 30 days and printed as "1 month".
     expect(relativeAge(ago(29.5 * DAY), NOW)).toEqual({ value: 29, unit: 'day' })
     expect(relativeAge(ago(23.6 * 3_600_000), NOW).unit).toBe('hour')
     expect(relativeAge(ago(59.6 * 60_000), NOW).unit).toBe('minute')
   })
 
   it('never prints a number that has reached the next unit boundary', () => {
-    // "30 days ago" contradicts a ladder where 30 days is a month.
     for (const days of [29, 29.2, 29.9]) {
       const age = relativeAge(ago(days * DAY), NOW)
       expect(age.unit).toBe('day')
@@ -135,8 +116,6 @@ describe('relativeAge', () => {
   })
 
   it('reads an unparseable timestamp as never, not as recent', () => {
-    // relativeAge folded invalid into the same state as "a moment ago", which
-    // turned <TimeAgo date="not a date" /> from Never into just now.
     expect(relativeAge('not a date', NOW).unit).toBe('never')
     expect(formatAgeProse('not a date', NOW)).toBe('Never')
     expect(formatAgeProse(null, NOW)).toBe('Never')
@@ -145,8 +124,6 @@ describe('relativeAge', () => {
 
   it('switches to months at 30 days and stays there below a year', () => {
     expect(relativeAge(ago(30 * DAY), NOW).unit).toBe('month')
-    // Floored, so this is 6 whole months elapsed rather than a round to the
-    // nearest. 200 days is 6.6 months; claiming 7 overstates it.
     expect(relativeAge(ago(200 * DAY), NOW)).toEqual({ value: 6, unit: 'month' })
   })
 
@@ -155,8 +132,6 @@ describe('relativeAge', () => {
   })
 
   it('renders the one ladder in both a dense and a prose voice', () => {
-    // The bug this replaced: widget chrome capped at days and said "129d ago"
-    // while the prose beside it said "4 months ago" for the same instant.
     expect(formatAgeCompact(ago(129 * DAY), NOW)).toBe('4mo ago')
     expect(formatAgeProse(ago(129 * DAY), NOW)).toBe('4 months ago')
     expect(formatAgeProse(ago(DAY), NOW)).toBe('1 day ago')

@@ -45,7 +45,6 @@ describe('ItemsTable', () => {
   })
 
   it('actually reorders the rows, both ways', async () => {
-    // Regression: the chevron moved while the rows stayed in caller order.
     const user = userEvent.setup()
     renderWithProviders(<ItemsTable columns={columns} items={items} rowKey={(i) => i.id} />)
 
@@ -62,7 +61,6 @@ describe('ItemsTable', () => {
 
     await user.click(screen.getByRole('button', { name: /runtime/i }))
 
-    // Lexically "10" sorts before "2"; numerically it does not.
     expect(rowNames()).toEqual(['Beta', 'Gamma', 'Alpha'])
   })
 
@@ -153,9 +151,9 @@ describe('ItemsTable', () => {
       <ItemsTable columns={columns} items={items} rowKey={(i) => i.id} onRowClick={onRowClick} />
     )
 
-    await user.tab() // name header
-    await user.tab() // runtime header
-    await user.tab() // first row
+    await user.tab()
+    await user.tab()
+    await user.tab()
     await user.keyboard('{Enter}')
 
     expect(onRowClick).toHaveBeenCalledWith(expect.objectContaining({ name: 'Beta' }))
@@ -184,9 +182,6 @@ describe('ItemsTable', () => {
   })
 
   it('does not swallow a row action button into the row itself when onRowClick is set', () => {
-    // Regression: a role="button" row takes its accessible name from descendant
-    // text, so a "Restore" button inside a clickable row produced two buttons
-    // named "Restore". The row must stay out of the "button" role.
     const columnsWithAction: Column<ItemFixture>[] = [
       ...columns,
       { key: 'action', title: '', render: () => <Button onClick={() => {}}>Restore</Button> },
@@ -215,14 +210,6 @@ describe('ItemsTable', () => {
   })
 
   it('sizes a sortable header label exactly like a non-sortable one', () => {
-    // Regression: Button's own `text-sm` beat the th's inherited `text-xs`, so
-    // sortable headers rendered at 14px beside 12px non-sortable ones. The
-    // assertion is the relationship, not a literal token, because a class the
-    // component renders can be overridden by one it renders later.
-    //
-    // Resolved from the class cascade, not getComputedStyle: jsdom loads no
-    // stylesheet, so fontSize reads 'medium' everywhere and cannot see this
-    // defect. e2e/items-table-header.spec.ts asserts the same in a browser.
     renderWithProviders(<ItemsTable columns={columns} items={items} rowKey={(i) => i.id} />)
 
     const sortable = screen.getByRole('button', { name: /name/i })
@@ -230,21 +217,18 @@ describe('ItemsTable', () => {
     expect(plain).not.toBeNull()
 
     expect(effectiveFontSize(sortable)).toBe(effectiveFontSize(plain as HTMLElement))
-    // ...and that shared size is the one the header cell itself declares.
     expect(effectiveFontSize(sortable)).toBe(
       declaredFontSize(screen.getByRole('columnheader', { name: /name/i }))
     )
   })
 })
 
-/** Tailwind font-size utilities only: `text-muted-foreground` is a colour. */
 const FONT_SIZE_UTILITY = /^text-(xs|sm|base|[2-9]?xl|\[[^\]]+\])$/
 
 function declaredFontSize(el: HTMLElement): string | undefined {
   return Array.from(el.classList).find((c) => FONT_SIZE_UTILITY.test(c))
 }
 
-/** Nearest font-size utility on self or an ancestor, the way the cascade resolves it. */
 function effectiveFontSize(el: HTMLElement): string {
   for (let node: HTMLElement | null = el; node; node = node.parentElement) {
     const declared = declaredFontSize(node)

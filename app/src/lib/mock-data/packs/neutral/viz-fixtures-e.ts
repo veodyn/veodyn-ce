@@ -1,18 +1,9 @@
-// Demo fixtures for the three visualization types that had no fixture at all:
-// HEATMAP, BOXPLOT and COHORT. Queries 18-20, visualizations 59-61, results
-// 118-120, gallery widgets 59-61 on dashboard 5. The de-branded mirror of
-// packs/la/viz-fixtures-e.ts: same ids, same query names, same columns and the
-// same row counts, with only the labels a reader sees changed.
 import type { MockQuery } from '../types/query-types'
 import type { MockQueryResult } from '../types/query-results'
 import type { MockDashboardWidget } from '../types/dashboard-types'
 
 const ANALYST = { id: 2, name: 'Jane Analyst', email: 'jane@example.com' }
 
-// Each type's options live once and are read by both the query's saved
-// visualization and its gallery widget: the two are the same picture, and a
-// widget drawn from different options than the query page uses is the drift
-// this pair of copies would otherwise invite.
 const HEATMAP_OPTIONS = {
   columnMapping: { hour: 'x', station: 'y', boardings: 'value' },
   aggregation: 'sum',
@@ -39,26 +30,15 @@ const HEATMAP_STATIONS = [
   'Station E',
   'Station F',
 ]
-// Two peaks (the 08:00 and 17:00 columns) rather than a flat wash, so the grid
-// reads as a commute and the colour ramp has something to say.
 const HEATMAP_PEAK = [0.55, 0.9, 1, 0.7, 0.75, 1, 0.95, 0.6]
-// Deliberately not in descending order: sortRows: 'total' then visibly reorders
-// the grid instead of reproducing the order the rows arrive in.
 const HEATMAP_BASE = [1400, 860, 1220, 500, 1040, 680]
 
-// Nine samples per corridor, the same spread shifted per corridor so every box
-// has a real distribution rather than a single value.
 const BOXPLOT_SPREAD = [-6, -4, -3, -1, 0, 1, 3, 4, 7]
 const BOXPLOT_CORRIDORS = ['Corridor A', 'Corridor B', 'Corridor C', 'Corridor D', 'Corridor E']
-// One corridor carries a single incident-day sample far outside its own IQR,
-// so the renderer's outlier dot has something to draw.
 const BOXPLOT_INCIDENT = [0, 0, 0, 0, 34]
 
 const COHORT_WEEKS = ['2026-01-05', '2026-01-12', '2026-01-19', '2026-01-26', '2026-02-02']
 const COHORT_SIZES = [1840, 1620, 1975, 1510, 1730]
-// Week 0 is the cohort itself, so it is always 100%. Each later week keeps a
-// fixed share, and each cohort reports one fewer week than the one before it,
-// which is what gives the grid its triangle.
 const COHORT_RETENTION = [1, 0.62, 0.48, 0.4, 0.35]
 
 export const vizQueriesE: MockQuery[] = [

@@ -1,9 +1,4 @@
 // @vitest-environment node
-//
-// `Secure` on the three credential cookies login mints. Both directions are
-// asserted on purpose: the production case is the protection, and the
-// non-production case is what keeps local development and the e2e suite (both
-// plain HTTP, where a browser silently drops a Secure cookie) working.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -13,8 +8,6 @@ afterEach(() => {
   vi.resetModules()
 })
 
-// COOKIE_SECURE is evaluated at module load, so NODE_ENV has to be in place
-// before the route (and the helper it imports) is first imported.
 async function loadRoute(nodeEnv: string) {
   vi.stubEnv('REDASH_URL', 'https://redash.example')
   vi.stubEnv('NODE_ENV', nodeEnv)
@@ -30,9 +23,6 @@ function loginRequest() {
   })
 }
 
-// The four upstream calls a successful login makes: the login page, the form
-// POST, /api/session, then /api/users/:id for the personal API key. The user id
-// matters — without it the route never reaches the redash_api_key branch.
 function upstreamSuccess() {
   return vi
     .fn()

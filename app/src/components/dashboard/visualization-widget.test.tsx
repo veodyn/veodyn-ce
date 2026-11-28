@@ -9,13 +9,8 @@ import type { MockDashboardWidget, MockQuery, MockQueryResult } from '@/lib/mock
 import type { Annotation } from '@veodyn/viz/types/annotation'
 import { VisualizationWidget } from './visualization-widget'
 
-// The widget mounts the annotation dialog, which reads config to gate its AI
-// "Suggest" affordance, so the tree needs a ConfigProvider. AI stays off.
 const CONFIG = toClientConfig(NEUTRAL_CONFIG)
 
-// ResponsiveContainer measures its host via getBoundingClientRect in a
-// useEffect and won't render its children (or a ReferenceLine placed under
-// it) until it sees a positive size; jsdom always reports an all-zero rect.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 800,
@@ -86,9 +81,6 @@ function seedQuery(data: MockQueryResult['data']) {
 
 function seedStringCategoryChartQuery() {
   seedQuery({
-    // A plain string category axis (year labels), not a date/datetime
-    // column: date-parseable ("2025", "2026" both parse as valid dates via
-    // Date.parse) but not actually a time series.
     columns: [
       { name: 'year', friendly_name: 'Year', type: 'string' },
       { name: 'boardings', friendly_name: 'Boardings', type: 'integer' },
@@ -155,22 +147,8 @@ describe('VisualizationWidget annotation gating', () => {
       </ConfigProvider>
     )
 
-    // A plain `svg` selector is vacuous here: the widget's header renders
-    // lucide icon buttons (refresh, expand, annotate, open) synchronously on
-    // first render, each its own <svg>, well before the query resolves. Scope
-    // to recharts' own surface element instead, which only exists once the
-    // chart itself has mounted. Assert it is absent synchronously, right
-    // after render and before the query settles, so a future regression back
-    // to a chrome-satisfied selector shows up here rather than silently
-    // passing for the wrong reason.
     expect(container.querySelector('.recharts-surface')).not.toBeInTheDocument()
 
-    // Wait for the chart itself to mount (the query result loads async
-    // through TanStack Query even in mock mode) before asserting the
-    // annotation's absence, so this fails for the right reason: the gating,
-    // not an unloaded chart. recharts' x-axis ticks are unreliable under
-    // jsdom (it culls ticks it thinks would overlap, since jsdom always
-    // reports zero text width), so the surface element is the signal instead.
     await waitFor(() => expect(container.querySelector('.recharts-surface')).toBeInTheDocument())
     expect(screen.queryByText('Should not appear')).not.toBeInTheDocument()
   })

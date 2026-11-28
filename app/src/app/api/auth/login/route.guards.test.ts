@@ -1,8 +1,4 @@
 // @vitest-environment node
-//
-// Every way the login dance can refuse. Each step of the flow has its own
-// failure mode and its own status, and getting one wrong sends the client to
-// the wrong screen (a setup wizard instead of a password retry, or vice versa).
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -106,7 +102,6 @@ describe('login route refusals', () => {
       message: 'The query service is not ready. Organization may need setup.',
       needsSetup: true,
     })
-    // It must stop after the GET rather than post credentials with no token.
     expect(fetchMock).toHaveBeenCalledOnce()
   })
 
@@ -127,7 +122,6 @@ describe('login route refusals', () => {
   })
 
   it('answers 401 when Redash re-renders the form (200, not 302)', async () => {
-    // The subtle one: bad credentials come back as a 200 HTML page, not a 4xx.
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(loginPage())
@@ -159,7 +153,6 @@ describe('login route refusals', () => {
       message: 'Organization setup required.',
       needsSetup: true,
     })
-    // No session is minted for a half-configured org.
     expect(res.headers.getSetCookie()).toEqual([])
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })

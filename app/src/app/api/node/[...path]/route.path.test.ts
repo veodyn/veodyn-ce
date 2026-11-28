@@ -1,14 +1,4 @@
 // @vitest-environment node
-//
-// Where a proxied request actually lands. The catch-all interpolated its path
-// segments raw, and `new URL()` resolves dot segments, so a `..` walked out of
-// the backend's /api/ namespace. Next's router normalises a literal `../` away
-// before a handler sees it, which is what made this look unreachable, but it
-// does not normalise one hidden inside a single segment: `/api/node/..%2flogin`
-// arrives here as the one segment `../login`.
-//
-// These assert on the URL the proxy dials, which is the only place the answer
-// is visible: the request never has to leave the machine to be wrong.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -39,8 +29,6 @@ function stubFetch() {
   return fetchMock
 }
 
-// A session cookie, so the proxy's own unauthenticated gate does not answer
-// first and hide what the path handling would have done.
 function request(path: string) {
   return new NextRequest(`http://localhost/api/node/${path}`, {
     headers: { cookie: 'session=abc' },
@@ -76,8 +64,6 @@ describe('proxy target path', () => {
     const fetchMock = stubFetch()
     const { GET } = await loadRoute()
 
-    // The reachable case: this is what Next hands the handler for a request to
-    // /api/node/..%2flogin. Unencoded it resolved to `${BACKEND}/login`.
     await GET(request('..%2flogin'), ctx(['../login']))
 
     const url = dialled(fetchMock)

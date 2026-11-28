@@ -36,9 +36,6 @@ describe('GroupMembers', () => {
 
     await user.type(screen.getByRole('combobox'), 'ann')
 
-    // base-ui mounts the popover's content into a portal one render after
-    // open flips, so query for options only after the interaction settles
-    // rather than synchronously on the same line.
     const options = await screen.findAllByRole('option')
     expect(options.length).toBeGreaterThan(0)
   })
@@ -107,18 +104,11 @@ describe('GroupMembers', () => {
     const input = screen.getByPlaceholderText('Search users to add...')
     await user.type(input, 'Ada')
 
-    // Awaiting the option is deliberately blind to the bug: the row renders
-    // either way. Only the Enter below tells a working keyboard path apart
-    // from one where the popover trigger swallows the key.
     await screen.findByRole('option', { name: /ada lovelace/i })
     expect(input).toHaveFocus()
 
     await user.keyboard('{Enter}')
 
-    // Asserted synchronously rather than through waitFor: cmdk calls onSelect
-    // inside the keydown handler, so a working implementation has already
-    // called this, and a broken one fails here in milliseconds instead of
-    // waiting out the 10s global asyncUtilTimeout to reach the same answer.
     expect(onAddMember).toHaveBeenCalledWith(42)
   })
 
@@ -154,9 +144,6 @@ describe('GroupMembers', () => {
 
     await waitFor(() => expect(onAddMember).toHaveBeenCalledWith(42))
 
-    // The add failed (the parent already surfaced a toast): the search text
-    // and result row must stay in place so the admin can retry without
-    // re-typing, instead of being wiped out from under them.
     expect(input).toHaveValue('Ada')
     expect(screen.getByRole('option', { name: /ada lovelace/i })).toBeInTheDocument()
   })

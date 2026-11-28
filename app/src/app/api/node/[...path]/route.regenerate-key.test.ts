@@ -1,10 +1,4 @@
 // @vitest-environment node
-//
-// Regenerating an API key invalidates the `redash_api_key` cookie set at login,
-// so the proxy refreshes it from the response. The dangerous half is the
-// ownership check: an admin may regenerate ANOTHER user's key through the same
-// endpoint, and adopting that key into this browser's cookie would silently
-// swap the admin's identity for the target user's on every later request.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -56,9 +50,6 @@ describe('regenerate_api_key cookie refresh', () => {
 
     expect(res.status).toBe(200)
 
-    // The ownership check is a fresh round-trip carrying ONLY the session
-    // cookie: the stale key cookie would resolve to the pre-regeneration
-    // identity, and the caller's other cookies have no business here.
     const verify = fetchMock.mock.calls[1]
     if (!verify) throw new Error('Expected the session verification fetch')
     expect(String(verify[0])).toBe('https://redash.example/api/session')
@@ -77,12 +68,10 @@ describe('regenerate_api_key cookie refresh', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { POST } = await loadRoute()
-    // Session user 7 regenerating user 9's key.
     const res = await POST(regenerateRequest('9'), ctxFor('9'))
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ api_key: 'victim-key' })
-    // Adopting it here would make this browser act as user 9.
     expect(keyCookie(res)).toBeUndefined()
   })
 
@@ -96,7 +85,6 @@ describe('regenerate_api_key cookie refresh', () => {
     const res = await POST(regenerateRequest('7', 'redash_api_key=old-key'), ctxFor('7'))
 
     expect(res.status).toBe(200)
-    // One call only: no session to verify ownership against.
     expect(fetchMock).toHaveBeenCalledOnce()
     expect(keyCookie(res)).toBeUndefined()
   })
@@ -142,7 +130,6 @@ describe('regenerate_api_key cookie refresh', () => {
     const { POST } = await loadRoute()
     const res = await POST(regenerateRequest('7'), ctxFor('7'))
 
-    // Non-fatal: the user can re-login to refresh the cookie.
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ api_key: 'brand-new-key' })
     expect(keyCookie(res)).toBeUndefined()
@@ -181,13 +168,6 @@ describe('regenerate_api_key cookie refresh', () => {
     expect(keyCookie(res)).toBeUndefined()
   })
 
-  // Was a DEFECT. On the cookie-session path (a user with no `redash_api_key`
-  // cookie yet) the proxy appends Redash's Set-Cookie refresh with
-  // headers.append, then wrote the new key with res.cookies.set. NextResponse
-  // builds its ResponseCookies map in the constructor, before those appends,
-  // and every .set() rewrites the whole header from that stale map, so the
-  // forwarded `session` / `csrf_token` refresh was DELETED. Same root cause as
-  // the session route's self-heal. Fixed by appending the key raw instead.
   it('keeps the forwarded session refresh alongside the new key', async () => {
     const regenerated = jsonResponse({ api_key: 'brand-new-key' })
     regenerated.headers.append('set-cookie', 'session=rotated; Path=/; HttpOnly')
@@ -198,8 +178,6 @@ describe('regenerate_api_key cookie refresh', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { POST } = await loadRoute()
-    // No stored key, so the proxy uses cookie-session auth and forwards
-    // Redash's Set-Cookie headers.
     const res = await POST(regenerateRequest('7', 'session=s1'), ctxFor('7'))
 
     expect(keyCookie(res)).toContain('redash_api_key=brand-new-key')

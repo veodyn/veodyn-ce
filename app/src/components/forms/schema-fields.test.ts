@@ -1,7 +1,3 @@
-// The mapping every data source and destination form runs on. It used to live
-// inline in four pages, and none of the four mapped `boolean`: the regional
-// runners' "Historical capture" toggle rendered as a text box you had to type
-// into, and the string it saved was truthy on the server whatever you typed.
 import { describe, expect, it } from 'vitest'
 import { schemaFields } from './schema-fields'
 
@@ -67,9 +63,6 @@ describe('schemaFields', () => {
     ])
   })
 
-  // Task 2's ntcip_dms schema puts a cleartext-community-string warning in a
-  // field's description. Before this, schemaFields dropped description
-  // entirely, so DynamicForm had nothing to render even after it learned how.
   it("carries a field's description straight through from the schema", () => {
     const [field] = schemaFields({
       properties: {
@@ -86,12 +79,6 @@ describe('schemaFields', () => {
     expect(field.description).toBeUndefined()
   })
 
-  // default_devices is a JSON document held in a schema string field (JSON
-  // Schema has no tighter type for "this string is JSON"), and the schema
-  // names that in its title the same way gtfs_realtime's route_labels field
-  // already does. Reading that convention is what lets a JSON-shaped field
-  // render as a validating textarea instead of a single-line input a real
-  // device list could never fit in.
   it('detects a JSON-shaped string field from its title and types it json, not string', () => {
     const [field] = schemaFields({
       properties: { default_devices: { type: 'string', title: 'Devices (JSON)' } },

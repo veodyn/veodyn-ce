@@ -3,17 +3,6 @@ import type { QueryResultData } from '../../types/viz-data'
 import type { RedashHeatmapOptions } from '../../services/redash/visualization-options'
 import { buildHeatmapModel } from './heatmap-model'
 
-// Which observations count. The model used to read every value as
-// `Number(row[valueCol]) || 0`, so a null, an undefined, an empty string and a
-// non-numeric string all became a real 0 observation: a cell holding 10 and a
-// null averaged to 5, its min was 0, and those invented zeros moved the colour
-// domain and the percentile clip points. Split into its own file rather than
-// added to heatmap-model.test.ts, which is already near the project's
-// file-size threshold.
-//
-// Nothing in here asserts a cell KEY, so the file says nothing about how a
-// cell is identified; that is heatmap-model.test.ts's concern.
-
 const columns: QueryResultData['columns'] = [
   { name: 'weekday', friendly_name: 'weekday', type: 'string' },
   { name: 'period', friendly_name: 'period', type: 'string' },
@@ -26,9 +15,6 @@ const mapping: RedashHeatmapOptions['columnMapping'] = {
   count: 'value',
 }
 
-// One cell carrying a real 10 alongside a null. Every aggregation reads it
-// differently, which is what makes it able to tell "skipped" from "counted as
-// zero": as a zero the avg is 5 and the min is 0, skipped they are both 10.
 const oneValidOneNull: QueryResultData = {
   columns,
   rows: [
@@ -37,8 +23,6 @@ const oneValidOneNull: QueryResultData = {
   ],
 }
 
-// A grid with one fully valid cell and one cell whose only observation is
-// unusable. The second cell has nothing to say, so it must not appear at all.
 const oneValidCellOneEmptyCell: QueryResultData = {
   columns,
   rows: [
@@ -62,10 +46,6 @@ describe('buildHeatmapModel value validity', () => {
     })
 
     it('skips undefined, an empty string, a blank string and a non-numeric string alike', () => {
-      // Four separate shapes because they fail four different ways:
-      // Number(undefined) is NaN, but Number(null), Number('') and Number(' ')
-      // are all a finite 0, so a Number.isFinite check placed after the
-      // coercion still lets three of the five through.
       const assorted: QueryResultData = {
         columns,
         rows: [
@@ -81,9 +61,6 @@ describe('buildHeatmapModel value validity', () => {
     })
 
     it('still reads a numeric string as the number it spells', () => {
-      // The other half of the rule: a result set that hands numbers back as
-      // strings is ordinary, and rejecting those would be a new bug of the
-      // same family (data present, model says otherwise).
       const numericStrings: QueryResultData = {
         columns,
         rows: [
@@ -104,9 +81,6 @@ describe('buildHeatmapModel value validity', () => {
     })
 
     it('leaves the colour domain to the cells that do have data', () => {
-      // The invented zero was not only a wrong cell: it dragged rawMin (and
-      // with it the whole colour ramp, and the percentile clip points) down to
-      // 0, recolouring every other cell in the grid.
       const model = buildHeatmapModel({ columnMapping: mapping }, oneValidCellOneEmptyCell)
       expect(model?.rawMin).toBe(10)
       expect(model?.rawMax).toBe(10)
@@ -115,9 +89,6 @@ describe('buildHeatmapModel value validity', () => {
     })
 
     it('keeps its categories on the axes, so the row and column still exist and read as blank', () => {
-      // The categories are real: the query returned those rows. What it did
-      // not return is a usable value, and the renderer already draws an absent
-      // cell blank rather than as a 0, which is the honest rendering.
       const model = buildHeatmapModel({ columnMapping: mapping }, oneValidCellOneEmptyCell)
       expect(model?.xCategories).toEqual(['Monday', 'Tuesday'])
       expect(model?.yCategories).toEqual(['Morning', 'Evening'])
@@ -125,10 +96,6 @@ describe('buildHeatmapModel value validity', () => {
   })
 
   describe('a genuine zero is a real observation', () => {
-    // These two pass against the old `|| 0` code as well, and are kept
-    // deliberately: they are what stops the fix from being written as a
-    // truthiness test (`if (!value)`), which would drop real zeros and trade
-    // one silent lie for another.
     it('counts a zero in the average rather than discarding it', () => {
       const withZero: QueryResultData = {
         columns,
@@ -154,9 +121,6 @@ describe('buildHeatmapModel value validity', () => {
   })
 
   describe('count aggregation ignores the value column entirely', () => {
-    // count answers "how many rows landed here", which does not consult the
-    // value column at all, so an unusable value must not remove a row from the
-    // tally or the cell from the map.
     it('counts every row in the cell, including the ones with no usable value', () => {
       const someInvalid: QueryResultData = {
         columns,

@@ -11,19 +11,6 @@ import { useMyDashboards } from '@/hooks/use-dashboards'
 import type { MockQuery, MockDashboard } from '@/lib/mock-data'
 import { ENTITY_NAME_CLASS } from '@/lib/entity-name'
 
-// ---------------------------------------------------------------------------
-// Owned-content sections for the profile page: the queries and dashboards this
-// person created, plus one section per object kind the installed features add.
-// Modelled on src/app/favorites/page.tsx, and split the same way: the page owns
-// the stack and the two Redash halves, and everything whose kind leaves with a
-// feature arrives through the profile.section slot.
-//
-// A MULTI slot, with one contributor today. KPIs is the only enterprise kind
-// with an owner on the profile page right now, but a reports section is the
-// obvious next one, and registering this as single-contributor would make that
-// addition silently drop one of the two.
-// ---------------------------------------------------------------------------
-
 const queryColumns: Column<MockQuery>[] = [
   {
     key: 'name',
@@ -88,8 +75,6 @@ export function ProfileContent({ userId }: { userId: number }) {
         emptyMessage="No dashboards yet"
         errorMessage="Unable to load your dashboards."
       />
-      {/* The id, not the object and not a display name: ownership is compared
-          on ownerId, and a contributed section resolves the rest for itself. */}
       <SlotList id="profile.section" props={{ userId }} />
     </div>
   )

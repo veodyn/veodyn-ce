@@ -1,15 +1,3 @@
-/**
- * Which endpoint a run goes to, which is not cosmetic for parameters.
- *
- * The ad hoc endpoint builds `ParameterizedQuery` with no schema
- * (redash/handlers/query_results.py:169), so a multi-value list joins to a bare
- * `Open,Closed`. The saved-query endpoint carries the schema and applies the
- * query's multiValuesOptions server-side, and it validates enums with
- * `_is_value_within_options`, so a client-joined string is rejected outright.
- *
- * The editor stays on the ad hoc path: the buffer it runs may differ from what
- * is saved.
- */
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -40,7 +28,6 @@ function wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
 }
 
-/** Records whichever execution endpoint gets hit, and the body it received. */
 function serveBothEndpoints() {
   const calls: Array<{ path: 'saved' | 'adhoc'; body: Record<string, unknown> }> = []
   server.use(
@@ -73,12 +60,9 @@ describe('executing a saved query', () => {
     await waitFor(() => expect(calls).toHaveLength(1))
 
     expect(calls[0].path).toBe('saved')
-    // Still a list. Joined here it would be rejected by _is_value_within_options.
     expect(calls[0].body.parameters).toEqual({ status: ['Open', 'Closed'] })
   })
 
-  // Refresh is an explicit re-run. Omitting max_age means "any cached result is
-  // fine", which would make the button return stale rows and look broken.
   it('forces a fresh run rather than accepting a cached result', async () => {
     const calls = serveBothEndpoints()
     const { result } = renderHook(() => useExecuteQuery(), { wrapper })

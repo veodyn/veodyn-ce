@@ -8,19 +8,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import QueriesPage from '@/app/queries/page'
 
-// The search box used to work on the All tab alone.
-//
-// Only `useAllQueries` accepted a term. `useMyQueries`, `useFavoriteQueries` and
-// `useArchivedQueries` took no arguments, so on three of four tabs the field
-// accepted input, showed a clear button and changed nothing, while the count
-// beside it kept reporting the unfiltered total. It looked like a dead input
-// rather than a missing argument, which is why the All tab passing was enough to
-// hide it.
-//
-// Driven through the Archive tab because it is the tab whose contents are
-// reachable from nowhere else, so a search that silently ignores you there is
-// the most expensive instance of the bug.
-
 let tab = 'archive'
 
 vi.mock('next/navigation', () => ({
@@ -57,8 +44,6 @@ describe('the library search box on every tab', () => {
     const user = userEvent.setup()
     renderQueriesPage()
 
-    // Positive control: all three are listed before anything is typed, so a
-    // later assertion of "one row" cannot pass because the list never rendered.
     expect(await screen.findByText('Rail punctuality')).toBeInTheDocument()
     expect(screen.getByText('Rail crowding')).toBeInTheDocument()
     expect(screen.getByText('Bikeshare docks')).toBeInTheDocument()
@@ -79,8 +64,6 @@ describe('the library search box on every tab', () => {
     await screen.findByText('Rail punctuality')
     await user.type(screen.getByLabelText('Search queries'), 'rail')
 
-    // The count beside the box was the specific tell that the term was being
-    // dropped: three rows filtered to two while it still read three.
     await waitFor(() => {
       expect(screen.getByText(/2 queries/i)).toBeInTheDocument()
     })
@@ -108,8 +91,6 @@ describe('the library search box on every tab', () => {
   it('still narrows the My tab', async () => {
     tab = 'my'
     const user = userEvent.setup()
-    // useMyQueries filters on the signed-in id, and resetStores leaves nobody
-    // signed in, so the rows have to belong to whoever that is: undefined.
     useMockDataStore.setState({
       queries: archived.map((q) => ({
         ...q,

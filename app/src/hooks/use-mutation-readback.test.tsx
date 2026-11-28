@@ -1,9 +1,3 @@
-// A mock-mode update mutation resolves with the object it just wrote.
-//
-// `useMockDataStore()` hands a component the state as of its last render, and
-// the store's write replaces the array, so a mutation reading the result back
-// off that snapshot finds the pre-write row. The same case for the enterprise
-// mutations is in use-alerts.readback.test.tsx.
 import { describe, expect, it, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

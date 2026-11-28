@@ -21,19 +21,6 @@ export function extractRefTokens(src: string): string[] {
   return Array.from(src.matchAll(REF_CANDIDATE), (match) => match[0]).filter(isValidRefToken)
 }
 
-/**
- * What an unresolved reference reads as in the rendered document.
- *
- * A bare "-" was rejected first, because "closed the week at -" looks like a
- * finished sentence with a broken number rather than a metric awaiting its
- * snapshot. `[not computed]` fixed that and introduced a worse problem: it is a
- * bracketed code token sitting in the prose of a board-facing document, and it
- * reads as a template that failed to render.
- *
- * A quiet word does both jobs. The document still reads as unfinished, which it
- * is, without looking broken. The renderer styles it and hangs the reference off
- * a tooltip, so the token itself stays out of the sentence.
- */
 export const UNRESOLVED_REF_PLACEHOLDER = 'pending'
 
 export interface ResolvedRef {
@@ -41,7 +28,6 @@ export interface ResolvedRef {
   resolved: boolean
 }
 
-/** The value with whether it is real, for renderers that style the two apart. */
 export function resolveRef(token: string, refs: Record<string, string>): ResolvedRef {
   const value = refs[token]
   return value == null || value === ''
@@ -80,13 +66,6 @@ function isSafeLink(href: string): boolean {
   }
 }
 
-// A forward-only marker search that remembers where it last found each needle.
-// The naive version rescanned the whole remaining paragraph for every character
-// it stepped over, so a narrative of unmatched brackets was quadratic and could
-// stall both the SSR pass and the client view on author input alone. The cursor
-// only ever moves forward, so a hit at or after the requested position is still
-// the first hit, and a miss stays a miss: each needle therefore scans every
-// character at most once across the whole parse.
 function markerScanner(segment: string): (needle: string, from: number) => number {
   const found = new Map<string, number>()
   return (needle, from) => {
@@ -98,15 +77,6 @@ function markerScanner(segment: string): (needle: string, from: number) => numbe
   }
 }
 
-/**
- * One line's inline marks, with no block-level reading of it at all.
- *
- * Exported for callers that already know their string is a single line of
- * prose (a heading, for instance). Going through parseRichText instead makes
- * the block rules apply: a heading reading "- secret" comes back as a LIST,
- * and a caller that only accepts a paragraph then renders an empty heading
- * and loses the author's text.
- */
 export function parseInlineText(segment: string): RichInline[] {
   return parseInline(segment)
 }

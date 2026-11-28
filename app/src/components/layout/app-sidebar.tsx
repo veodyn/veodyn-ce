@@ -35,9 +35,6 @@ export function AppSidebar() {
   const edition = instanceEdition(deployment.scale)
   const aiChat = useAiChatEnabled()
 
-  // Only the server can clear the httpOnly session cookie. If that request
-  // fails the session is still live, so saying nothing and showing a sign-in
-  // screen would be the same lie this control used to tell.
   const handleLogout = async () => {
     if (!(await logout())) {
       toast.error('Could not sign out. You are still signed in: check your connection and retry.')
@@ -57,18 +54,11 @@ export function AppSidebar() {
     (section) => featureNavRows(section, enabledFeatures(config))
   )
 
-  // `rail` is true only for the desktop shell. The drawer takes the same body
-  // and never collapses it, and it never offers the toggle: a drawer you opened
-  // on purpose has no reason to become a 56px rail, and it closes on navigation
-  // anyway.
   function renderBody({ rail = false, onNavigate }: { rail?: boolean; onNavigate?: () => void } = {}) {
     const isCollapsed = rail && collapsed
     return (
       <>
         <BrandMark name={brand.name} logo={brand.logo} edition={edition} collapsed={isCollapsed} />
-        {/* min-h-0 is load-bearing: a flex item defaults to min-height:auto, so
-            without it flex-1 resolves to the nav's content height and the
-            scroller never scrolls. */}
         <ScrollArea className="min-h-0 flex-1">
           <SidebarNav
             sections={sections}
@@ -91,12 +81,6 @@ export function AppSidebar() {
 
   return (
     <>
-      {/* Desktop rail, in flow so the main region needs no offset. h-screen +
-          sticky rather than plain flex stretch: the parent is min-h-screen, so
-          a tall page would otherwise stretch this to the full document height,
-          push the footer below the fold, and leave the nav unable to scroll.
-          Width is the only thing collapsing changes out here; everything inside
-          reads `collapsed` for itself. */}
       <aside
         className={cn(
           'hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-border md:bg-sidebar md:transition-[width]',
@@ -106,13 +90,9 @@ export function AppSidebar() {
         {renderBody({ rail: true })}
       </aside>
 
-      {/* Mobile top bar + Sheet drawer. */}
       <div className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between border-b border-border bg-sidebar px-3 md:hidden">
         <BrandMark name={brand.name} logo={brand.logo} edition={edition} />
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          {/* This bar is not only phones: a narrow desktop window gets it too,
-              and there the hamburger has a pointer and a keyboard to explain
-              itself to. */}
           <Tooltip>
             <TooltipTrigger
               render={

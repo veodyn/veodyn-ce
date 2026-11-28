@@ -42,11 +42,6 @@ describe('the published feeds list', () => {
     expect(screen.queryByRole('link', { name: /publish a feed/i })).not.toBeInTheDocument()
     expect(screen.getByText(/publishing is administered/i)).toBeInTheDocument()
 
-    // Without this, the first render stays mounted (RTL only auto-cleans
-    // between `it`s, not within one) and, being subscribed to the same
-    // Zustand store, re-renders as admin too the moment signInAsAdmin runs.
-    // Two mounted trees both showing the link is not what this test means to
-    // exercise: it wants two separate screens, signed out then signed in.
     cleanup()
     resetStores()
     signInAsAdmin()

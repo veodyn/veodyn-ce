@@ -37,8 +37,6 @@ describe('the feed address', () => {
   })
 
   it('gives a private feed no address at all', () => {
-    // Not a URL that would refuse: a private feed is reached with an issued
-    // token, so printing an address would send someone looking for one.
     render(<FeedAddress feed={{ ...FEED, visibility: 'private' }} />)
 
     expect(screen.queryByLabelText('Feed address')).not.toBeInTheDocument()
@@ -47,10 +45,6 @@ describe('the feed address', () => {
   })
 
   it('says where a private feed gets its token rather than that none exists', () => {
-    // The community build serves no private feed to anybody, and the reason is
-    // that nothing here issues a token. That is an edition fact, not a gap, and
-    // "not built yet" sends an operator looking for a release that will not
-    // change it.
     render(<FeedAddress feed={{ ...FEED, visibility: 'private' }} />)
 
     expect(screen.getByText(/issued token/i)).toBeInTheDocument()

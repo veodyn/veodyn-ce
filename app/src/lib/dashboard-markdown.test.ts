@@ -9,9 +9,6 @@ describe('parseTextbox', () => {
   })
 
   it('leaves a hash with no space after it as prose', () => {
-    // CommonMark: "##Text" is not a heading. This is the case the report came
-    // from, and reading it as a heading would make this renderer disagree with
-    // every other markdown tool the author has ever used.
     const nodes = parseTextbox('##Text box header')
 
     expect(nodes).toHaveLength(1)
@@ -46,9 +43,6 @@ describe('parseTextbox', () => {
   })
 
   it('keeps a dangerous link as text rather than a link', () => {
-    // Inherited from richtext's isSafeLink, and asserted here too: this
-    // module is a second entry point into that parser, and a regression there
-    // would land on a dashboard everyone in the org can open.
     const nodes = parseTextbox('[click](javascript:alert(1))')
     const paragraph = nodes[0]
 
@@ -58,10 +52,6 @@ describe('parseTextbox', () => {
   })
 
   it('carries raw HTML through as text, never as markup', () => {
-    // The whole reason this module exists. The previous renderer pushed the
-    // source into dangerouslySetInnerHTML, so this string executed for every
-    // viewer of the dashboard. Parsed to nodes, there is nothing to execute:
-    // the text is text.
     const nodes = parseTextbox('<img src=x onerror=alert(1)>')
     const paragraph = nodes[0]
 
@@ -77,10 +67,6 @@ describe('parseTextbox', () => {
 })
 
 describe('a heading whose text looks like a block', () => {
-  // Found in review. A heading is one line, but its text can still read as a
-  // block to a block parser: "- secret" is a LIST to parseRichText, and the
-  // heading then rendered with no children at all. The author saw their words
-  // in the editor and no reader ever got them.
   it('keeps text that starts with a list marker', () => {
     const nodes = parseTextbox('# - secret')
     const heading = nodes[0]
@@ -106,8 +92,6 @@ describe('a heading whose text looks like a block', () => {
 })
 
 describe('nothing the author wrote disappears', () => {
-  // The silent failure mode: a block parser that loses a line saves text the
-  // author can see in the editor and no reader ever gets.
   it.each([
     ['a heading between list items', '- one\n## Middle\n- two'],
     ['a heading with no blank line around it', 'before\n# Title\nafter'],
@@ -133,10 +117,6 @@ describe('nothing the author wrote disappears', () => {
 })
 
 describe('what a text box refuses to turn into a link', () => {
-  // A text box is authored by one person and rendered for everyone with access
-  // to the dashboard, so the href gate is the security boundary. It lives in
-  // richtext's isSafeLink; these run real attack strings through THIS
-  // entry point, because a regression there would land here.
   it.each([
     ['javascript:alert(1)', 'the plain scheme'],
     ['JAVASCRIPT:alert(1)', 'an uppercased scheme'],
@@ -183,9 +163,6 @@ describe('what a text box refuses to turn into a link', () => {
 
 describe('line endings', () => {
   it('reads a heading written with CRLF', () => {
-    // A paste from Windows, or from a file with CRLF endings. Splitting on
-    // '\n' alone leaves a '\r' on every line, and `.` matches it, so the
-    // carriage return rode along inside the heading text.
     const nodes = parseTextbox('## Title\r\n\r\nBody text.')
     const heading = nodes[0]
 

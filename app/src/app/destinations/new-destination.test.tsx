@@ -22,11 +22,8 @@ vi.mock('@/components/shared/toast-provider', async () => {
   return { ...actual, useToast: () => ({ error: toastError, success: toastSuccess }) }
 })
 
-// The Email default, straight off REDASH_ALERTS_DEFAULT_MAIL_SUBJECT_TEMPLATE.
 const SUBJECT_DEFAULT = 'Alert: {alert_name} changed status to {state}'
 
-// Shaped like what /api/destinations/types answers with: `required` and
-// `secret` come straight off each backend plugin's configuration_schema.
 const types = [
   {
     type: 'email',
@@ -95,8 +92,6 @@ describe('creating an alert destination', () => {
     await user.type(inputs[1], 'ops@example.com')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
-    // The Subject Template default was visible in the field but never left the
-    // browser, so the stored destination disagreed with the form that created it.
     await waitFor(() =>
       expect(posted).toEqual({
         name: 'Ops mail',
@@ -123,7 +118,6 @@ describe('creating an alert destination', () => {
 
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('Name is already taken'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Name is already taken')
-    // Still on the form, still filled in.
     expect(push).not.toHaveBeenCalled()
     expect(screen.getAllByRole('textbox')[0]).toHaveValue('Ops mail')
     expect(screen.getAllByRole('textbox')[1]).toHaveValue('ops@example.com')
@@ -142,7 +136,6 @@ describe('creating an alert destination', () => {
     expect(toastError).toHaveBeenCalledWith(
       expect.stringContaining('Email Addresses (comma-separated)')
     )
-    // Nothing was sent: the backend would have refused it anyway, invisibly.
     expect(postCount).toBe(0)
     expect(push).not.toHaveBeenCalled()
   })
@@ -174,17 +167,12 @@ describe('creating an alert destination', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }))
     await user.click(screen.getByRole('button', { name: 'Webhook' }))
 
-    // Username, the one Webhook field that is not a secret, starts empty.
     expect(screen.getByLabelText('Username')).toHaveValue('')
 
-    // URL is declared secret, so it renders as a password input rather than a
-    // textbox; the label is what identifies it either way.
     await user.type(screen.getByLabelText('URL*'), 'https://hooks.example/abc')
     await user.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(() => expect(posted).toBeDefined())
-    // An `addresses` key here is an email-address-into-a-webhook-body bug in
-    // miniature: the option belongs to a schema this destination does not have.
     expect((posted as { options: Record<string, unknown> }).options).toEqual({
       url: 'https://hooks.example/abc',
     })

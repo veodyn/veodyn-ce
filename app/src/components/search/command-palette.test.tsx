@@ -17,9 +17,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/',
 }))
 
-// Partial mock: wrap the real hook in a vi.fn so this file can assert what
-// query it was called with (the open/closed gate below), while the
-// federation test further down still exercises the real TanStack Query path.
 vi.mock('@/hooks/use-federated-search', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/use-federated-search')>()
   return { ...actual, useFederatedSearch: vi.fn(actual.useFederatedSearch) }
@@ -71,9 +68,6 @@ function tree(
 }
 
 beforeEach(() => {
-  // The mock store seeds catalog datasets by default (e.g. the "Bus
-  // Ridership (Daily)" fixture), which would otherwise leak into the "bus"
-  // queries below since this file exercises the real federation search.
   useMockDataStore.setState({ queries: [], dashboards: [], datasets: [] })
 })
 
@@ -106,8 +100,6 @@ describe('CommandPalette', () => {
 
     rerender(tree(false, client))
 
-    // CommandPalette keeps rendering (and its hooks keep firing) while closed,
-    // so the query itself, not just the dialog's DOM output, must go idle.
     expect(useFederatedSearchSpy).toHaveBeenLastCalledWith('')
   })
 

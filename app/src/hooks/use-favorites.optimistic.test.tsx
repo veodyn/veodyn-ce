@@ -1,15 +1,3 @@
-// The star has to move on the click, not on the response.
-//
-// Every assertion here is made while the write is still in flight, because
-// that is the whole defect: invalidating on success alone left the control
-// unchanged for the length of the round trip and the refetch behind it, and a
-// control that does not move reads as a dead one. What is pinned is what the
-// CACHE holds at that moment, not which TanStack call was made, so an
-// implementation that patches the wrong key fails rather than passes.
-//
-// USE_REAL_API is forced true: in mock mode the store answers synchronously,
-// so there is no window in which an optimistic update is distinguishable from
-// no update at all.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -35,7 +23,6 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-/** A write that never settles on its own, so "in flight" is a state we hold. */
 function deferred<T>() {
   let resolve!: (value: T) => void
   let reject!: (reason: unknown) => void
@@ -43,8 +30,6 @@ function deferred<T>() {
     resolve = res
     reject = rej
   })
-  // The rejection is attached in the test, not here; an unhandled one would
-  // fail the run for the right reason at the wrong time.
   promise.catch(() => {})
   return { promise, resolve, reject }
 }
@@ -76,8 +61,6 @@ describe('useToggleFavorite, before the server answers', () => {
     vi.mocked(redashFavorites.setFavorite).mockReturnValue(pending.promise)
     const { qc, result } = harness()
 
-    // The same query, cached under three of the keys the library uses: the
-    // paged list, the whole-library read, and its own detail entry.
     qc.setQueryData(['queries', undefined, 1], listOf({ id: 7, name: 'Ridership', is_favorite: false }))
     qc.setQueryData(['queries', 'all', undefined, undefined, 1], listOf({ id: 7, name: 'Ridership', is_favorite: false }))
     qc.setQueryData(['query', 7], { id: 7, name: 'Ridership', is_favorite: false })
@@ -93,7 +76,6 @@ describe('useToggleFavorite, before the server answers', () => {
       qc.getQueryData<ReturnType<typeof listOf>>(['queries', 'all', undefined, undefined, 1])?.results[0].is_favorite
     ).toBe(true)
     expect(qc.getQueryData<Row>(['query', 7])?.is_favorite).toBe(true)
-    // Still in flight: the star moved without the server having agreed.
     expect(vi.mocked(redashFavorites.setFavorite)).toHaveBeenCalledWith('queries', 7, true)
 
     pending.resolve()
@@ -136,7 +118,6 @@ describe('useToggleFavorite, before the server answers', () => {
     await waitFor(() => {
       expect(qc.getQueryData<{ kpi: string[] }>(FAVORITES_KEY)?.kpi).toEqual(['k-1'])
     })
-    // The other kind shares the key and must survive the patch.
     expect(qc.getQueryData<{ report: string[] }>(FAVORITES_KEY)?.report).toEqual(['r-2'])
     pending.resolve()
   })

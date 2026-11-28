@@ -1,10 +1,5 @@
 'use client'
 
-// Everything that WRITES a query, split out of use-queries.ts when the read and
-// write halves together outgrew the file size limit. Re-exported from
-// use-queries.ts, which stays the single import path every call site already
-// uses, so this seam is invisible to callers.
-
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMockDataStore } from '@/stores/mock-data-store'
 import { useAuthStore } from '@/stores/auth-store'
@@ -35,9 +30,6 @@ export function useCreateQuery() {
         schedule: null,
         tags: data.tags || [],
         is_archived: false,
-        // Honours what the caller asked for, defaulting to a draft the way
-        // Redash does. Hardcoding true here made mock mode disagree with the
-        // service layer, which does get a listed query out of a create.
         is_draft: data.is_draft ?? true,
         is_favorite: false,
         is_safe: true,
@@ -48,9 +40,6 @@ export function useCreateQuery() {
           { id: id * 100, type: 'TABLE', name: 'Table', description: '', options: {}, created_at: now, updated_at: now },
         ],
         latest_query_data_id: null,
-        // Honours what the caller sent, so a query saved straight out of the
-        // editor keeps the parameters its SQL declares instead of losing them
-        // until the next save.
         options: data.options ?? { parameters: [] },
         created_at: now,
         updated_at: now,
@@ -99,14 +88,6 @@ export function useArchiveQuery() {
   })
 }
 
-/**
- * Restore an archived query.
- *
- * There is no matching "delete permanently": Redash's DELETE on a query
- * archives it (QueryResource.delete calls query.archive), and it exposes no
- * hard-delete endpoint at all. Offering one here would mean a button that
- * cannot do what it says.
- */
 export function useUnarchiveQuery() {
   const qc = useQueryClient()
   const store = useMockDataStore()
@@ -121,13 +102,6 @@ export function useUnarchiveQuery() {
   })
 }
 
-/**
- * Rotate this query's API key, invalidating any URL built from the old one.
- *
- * The dialog's Regenerate button used to be wired to `() => {}` at both call
- * sites, so it rotated nothing. Redash does expose the endpoint
- * (QueryRegenerateApiKeyResource), so it is wired rather than removed.
- */
 export function useRegenerateQueryApiKey() {
   const qc = useQueryClient()
   return useMutation({
@@ -135,8 +109,6 @@ export function useRegenerateQueryApiKey() {
       if (USE_REAL_API) {
         return queriesService.regenerateApiKey(id)
       }
-      // The fixtures mint no query keys, so there is nothing to rotate. Failing
-      // loudly beats reporting a rotation that did not happen.
       throw new AppError(ErrorIds.QUERY_NOT_IN_MOCK, 'Query API keys are not issued in mock mode')
     },
     onSuccess: (query) => {

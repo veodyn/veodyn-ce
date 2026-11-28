@@ -1,11 +1,3 @@
-// What normalizeAlert does with the shape Redash actually sends, reached
-// through list() and get() because the normalizer itself is private.
-//
-// The wire shape and the shape this app renders differ in three places: a real
-// alert carries its query inline and has no flat `query_id`, it has no
-// `destinations` field at all (those live in the subscriptions sub-resource),
-// and `muted` may be missing from options. Each of those is a field the alerts
-// table reads directly, so a gap shows up as a blank cell rather than an error.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { get as getAlert, list } from './alerts'
 import { ApiError } from '@/services/api-client'
@@ -60,8 +52,6 @@ describe('alerts.list', () => {
 })
 
 describe('normalizeAlert flattens the inline query', () => {
-  // The list column, the row link and the "run query" action all read
-  // `query_id`, and the wire shape has no such field.
   it('lifts the query id out of the nested query', async () => {
     get.mockResolvedValue(RAW)
 
@@ -78,8 +68,6 @@ describe('normalizeAlert flattens the inline query', () => {
     expect(alert?.query).toEqual({ id: 12, name: 'Fleet battery', data_source_id: 1 })
   })
 
-  // An alert whose query was deleted still comes back. Rendering it must not
-  // crash on `query.name`, so the placeholder is an object, not undefined.
   it('stands in an empty query when the payload has none', async () => {
     get.mockResolvedValue({ ...RAW, query: undefined })
 
@@ -91,9 +79,6 @@ describe('normalizeAlert flattens the inline query', () => {
 })
 
 describe('normalizeAlert fills in the option and state defaults', () => {
-  // Mute is a sub-resource, not an options flag, so `muted` can be absent on
-  // the wire. The mute toggle is a checkbox and undefined renders it
-  // indeterminate.
   it('defaults muted to false when options do not carry it', async () => {
     get.mockResolvedValue({ ...RAW, options: { column: 'soc', op: '<', value: 20 } })
 
@@ -110,8 +95,6 @@ describe('normalizeAlert fills in the option and state defaults', () => {
     expect(alert?.options.muted).toBe(true)
   })
 
-  // The rest of the options blob is spread through, which is what carries the
-  // KPI label and the custom subject a managed alert depends on.
   it('keeps the other option keys alongside the muted default', async () => {
     get.mockResolvedValue({
       ...RAW,
@@ -163,11 +146,6 @@ describe('normalizeAlert fills in the option and state defaults', () => {
     expect(alert?.rearm).toBe(0)
   })
 
-  // Deliberately empty: there is no destinations field on the wire and filling
-  // it would cost one subscriptions request per alert in list(). Every real
-  // consumer reads the attached set from useAlertSubscriptions instead. Pinned
-  // so that "the destinations column is blank" is a known answer rather than a
-  // bug hunt.
   it('leaves destinations empty even when the payload smuggles some in', async () => {
     get.mockResolvedValue({ ...RAW, destinations: [{ id: 1, name: 'ops', type: 'slack' }] })
 

@@ -4,8 +4,6 @@ import { buildCohortModel } from './cohort-model'
 
 const options = { dateColumn: 'date', stageColumn: 'stage', totalColumn: 'total', valueColumn: 'value' }
 
-// Stages start at 1, not 0, so this fixture also exercises the observed
-// (not zero-based) stage axis: the model must not invent a phantom stage 0.
 const data: QueryResultData = {
   columns: [
     { name: 'date', friendly_name: 'date', type: 'string' },
@@ -29,8 +27,6 @@ describe('buildCohortModel', () => {
   it('groups rows into cohort x stage cells aligned to the observed axis', () => {
     const model = buildCohortModel(options, data)
     expect(model.rows).toHaveLength(2)
-    // Rows sort by cohort key ascending, so index 0 is 2026-01-01 and index 1
-    // is 2026-01-08.
     expect(model.rows[0]).toEqual({ key: '2026-01-01', total: 100, values: [100, 40] })
     expect(model.rows[1]).toEqual({ key: '2026-01-08', total: 80, values: [80, null] })
   })

@@ -1,14 +1,5 @@
 'use client'
 
-// What this image actually installed, read from the registry rather than from
-// a manifest.
-//
-// The failure this page exists to make visible is a plugin that ships in the
-// image but was never registered: the code is present, nothing imports it, and
-// every visualization of its type renders "Unsupported visualization type" with
-// no clue as to why. A build manifest would report that plugin as installed. A
-// registry read cannot, because the registry is the same thing the renderer
-// dispatches through.
 import { Plug } from 'lucide-react'
 import { RequireAdmin } from '@/components/auth/require-permission'
 import { useConfig } from '@/components/config/config-provider'
@@ -30,13 +21,6 @@ import { PLUGIN_PACKAGES, installedPluginNames } from '@/plugins'
 const HEAD =
   'text-xs font-mono font-medium text-muted-foreground uppercase tracking-wider px-4 py-3'
 
-/**
- * The package names this build was asked to install.
- *
- * Read at module scope because NEXT_PUBLIC_* is inlined at build time and
- * cannot change while the app runs, so re-reading it per render would only
- * suggest it could.
- */
 const INSTALLED = installedPluginNames(process.env.NEXT_PUBLIC_VEODYN_PLUGINS)
 
 export default function AdminPluginsPage() {
@@ -44,8 +28,6 @@ export default function AdminPluginsPage() {
   const registered = registeredVisualizations()
   const plugins = registered.filter((entry) => entry.origin === 'plugin')
   const coreCount = registered.length - plugins.length
-  // The same call the type selector makes, so this column cannot drift from
-  // what an analyst is actually offered.
   const offered = new Set(visibleVisualizations(visualizations).map((plugin) => plugin.type))
 
   return (
@@ -118,9 +100,6 @@ export default function AdminPluginsPage() {
                         {audience === 'internal' ? 'Internal' : 'Analysts'}
                         {overridden && ' (set by config)'}
                       </TableCell>
-                      {/* Two different reasons a type can be missing from the
-                          picker, and an operator chasing "where did it go"
-                          needs to know which one applies. */}
                       <TableCell className="px-4 py-3 text-muted-foreground">
                         {offered.has(plugin.type)
                           ? 'Offered'

@@ -1,16 +1,3 @@
-// What a slot owes the community edition. Three properties, and the third is
-// the one this seam exists for.
-//
-// This file covers `<Slot>`, the single-contributor mechanism. Its sibling
-// `<SlotList>` is covered in slots-multi.test.tsx, and the fixtures both use
-// are in slots.test-helpers.ts.
-//
-// Every case builds its own registry object rather than mocking the module.
-// That is the pattern the rest of src/features uses (featureList, featureNavRows
-// and assembleSearchSources all take the registry as an optional final
-// parameter), and here it is also what keeps the lazy-component cache honest:
-// the cache is keyed on registry identity, so one case cannot answer for the
-// next.
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { Slot, hasSlotContributor } from './slots'
@@ -20,10 +7,6 @@ import type { HubCounter } from '@/types/catalog'
 
 describe('Slot', () => {
   it('renders the fallback, and enters no loader at all, when nothing contributes', () => {
-    // The loader belongs to a DIFFERENT slot in the same registry. Asserting it
-    // was never called is what pins "issues no request": a resolver that walked
-    // every descriptor's loaders looking for a match would trip this even
-    // though the rendered output was right.
     const otherSlot = vi.fn(async () => ({ default: () => <span>other slot</span> }))
     const registry = { alerts: featureWith('alerts', { 'catalog.hubCounters': otherSlot }) }
 
@@ -68,13 +51,6 @@ describe('Slot', () => {
     expect(hasSlotContributor('catalog.hubCounters', registry)).toBe(true)
   })
 
-  // The state a community build is in when it is pointed at an enterprise API,
-  // or when an overlay is half applied: the registry names a component whose
-  // chunk is not there. React.lazy rethrows a rejected loader during render, so
-  // without the catch in slots.tsx this is a blank surface or somebody's error
-  // boundary, and Home goes down over a feature the build was never supposed to
-  // have. The fallback is asserted AFTER the failure is logged, not before,
-  // because before the rejection settles the fallback is on screen either way.
   it('renders the fallback, and does not throw, when the contributed loader rejects', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const registry = {
@@ -102,9 +78,6 @@ describe('Slot', () => {
   })
 
   it('takes the first contributor in registry order when two features fill one slot', async () => {
-    // A packaging mistake, not a reason to refuse to render Home. Sorted by
-    // registry key, so which one wins is a property of the build and not of
-    // however the object literal happened to be typed.
     const registry = {
       zebra: featureWith('zebra', {
         'home.notableChanges': async () => ({ default: () => <span>from zebra</span> }),
@@ -140,11 +113,6 @@ describe('Slot', () => {
   })
 })
 
-// Mock mode and pnpm test:e2e both run with the registry populated, so the
-// community shape of a slot is a state no other suite reaches. This table is
-// mapped over SingleSlotId, so a slot added to that union without an entry here
-// fails to compile: the empty case cannot be forgotten for a new slot, only
-// written down. slots-multi.test.tsx does the same for MultiSlotId.
 const SINGLE_EMPTY: { [Id in SingleSlotId]: SlotProps[Id] } = {
   'home.notableChanges': {},
   'home.aiDigest': {},
@@ -166,9 +134,6 @@ describe('a single slot with no contributor', () => {
   it.each(Object.keys(SINGLE_EMPTY) as SingleSlotId[])(
     '%s renders its fallback and nothing else, and throws nothing',
     (id) => {
-      // The cast is the same seam shellFor has: `id` is the union here, so the
-      // compiler cannot pair it back up with its own props entry. The mapped
-      // type above is what guarantees the pairing.
       const props = SINGLE_EMPTY[id] as SlotProps[SingleSlotId]
 
       const { container } = render(<Slot id={id} props={props} fallback={null} registry={{}} />)

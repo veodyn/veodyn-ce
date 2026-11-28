@@ -8,7 +8,6 @@ afterEach(() => {
   vi.resetModules()
 })
 
-// ── Finding 2: send only the server key to the provider ──────────────────────
 describe('POST /api/ai/generate-sql: provider credentials', () => {
   it('sends only the server key, never the caller cookie or authorization', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -41,7 +40,6 @@ describe('POST /api/ai/generate-sql: provider credentials', () => {
       'content-type': 'application/json',
       authorization: 'Bearer server-secret-key',
     })
-    // Nothing from the browser's credential set reaches the AI endpoint.
     expect(headers).not.toHaveProperty('cookie')
     expect(JSON.stringify(headers)).not.toContain('caller-token')
     expect(JSON.stringify(headers)).not.toContain('redash_api_key')
@@ -71,7 +69,6 @@ describe('POST /api/ai/generate-sql: provider credentials', () => {
   })
 })
 
-// ── Finding 3: validate the provider response, never echo it verbatim ────────
 describe('POST /api/ai/generate-sql: provider response handling', () => {
   it('discards a provider error body and returns a generic classified failure', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -93,7 +90,6 @@ describe('POST /api/ai/generate-sql: provider response handling', () => {
     const response = await POST(authedRequest())
     const text = await response.text()
 
-    // The provider status and body are NOT passed through.
     expect(response.status).toBe(502)
     expect(response.headers.get('content-type')).toContain('application/json')
     expect(text).not.toContain('provider-secret')
@@ -117,7 +113,6 @@ describe('POST /api/ai/generate-sql: provider response handling', () => {
     const response = await POST(authedRequest())
     const body = await response.json()
 
-    // A 200 {} must never reach the browser as an undefined SQL draft.
     expect(response.status).toBe(502)
     expect(body).toMatchObject({ id: 'E_AI_001' })
     expect(body).not.toHaveProperty('sql')

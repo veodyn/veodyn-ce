@@ -1,7 +1,3 @@
-// The dataset.records seam on the dataset detail page. A separate file from
-// page.test.tsx, the same reasoning as feed-address.slot.test.tsx: this mocks
-// the registry at module scope, so it needs its own file rather than changing
-// what every other case in page.test.tsx renders against.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import { renderWithProviders, resetStores } from '@/test/utils'
@@ -28,7 +24,6 @@ const DATASET: Dataset = {
   writable: true,
 }
 
-/** Whatever a feature puts in the dataset.records slot, standing in for it. */
 function RecordEditorStub({ dataset }: { dataset: Dataset }) {
   return <p>Type a record for {dataset.id}</p>
 }

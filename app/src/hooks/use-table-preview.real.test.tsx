@@ -1,7 +1,3 @@
-// Real-API coverage for the schema browser's table preview. USE_REAL_API is a
-// module-level constant, so it is forced true for the whole file via vi.mock,
-// the pattern the other real-mode suites here use. What matters is the SQL that
-// reaches the warehouse: a bounded read of the table that was clicked.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -61,10 +57,6 @@ describe('useTablePreview (real API)', () => {
   })
 
   it('aborts the signal of a read still in flight when the dialog goes away', async () => {
-    // Never resolves: the point is what happens to a peek that outlives the
-    // dialog that asked for it. What the abort then reaches is the execution
-    // layer's business, covered in services/redash/execution.signal.test.ts;
-    // here it is that the signal is passed down at all and that it fires.
     executeAdhoc.mockReturnValue(new Promise(() => {}))
     const { unmount } = preview()
     await waitFor(() => expect(executeAdhoc).toHaveBeenCalled())
@@ -94,8 +86,6 @@ describe('useTablePreview (real API)', () => {
 
     await waitFor(() => expect(result.current.error).toBeTruthy())
     expect(String(result.current.error)).toContain('Unknown table')
-    // One failed peek, one execution: a preview must not queue retries on a
-    // warehouse.
     expect(executeAdhoc).toHaveBeenCalledTimes(1)
   })
 })

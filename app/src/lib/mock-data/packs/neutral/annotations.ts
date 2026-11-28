@@ -1,10 +1,6 @@
 import type { Annotation } from '@veodyn/viz/types/annotation'
 import { mockDashboards } from './dashboards'
 
-// Timestamps mirror the LA pack: chosen to fall inside the data range of the
-// dashboard's time-series widgets where possible (Ridership Trend on
-// dashboard 1 covers roughly Feb 18 - Mar 19 2026; Temperature Chart on
-// dashboard 3 covers Mar 17-18 2026).
 export const mockAnnotations: Annotation[] = [
   {
     id: 1,

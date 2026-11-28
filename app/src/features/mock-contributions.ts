@@ -1,17 +1,3 @@
-// The registry seam for mock-mode fixtures.
-//
-// Mock mode is what `pnpm test:e2e` runs against and what the docs screenshots
-// are produced from, so what the mock store holds is load-bearing for two gates
-// outside the unit suite.
-//
-// The rule this module exists to hold: a collection nobody contributes is `[]`.
-// Not missing, not null, not a thrown error, and not a store that refuses to
-// construct. An `undefined` collection reads as "this build has no KPIs" on one
-// screen and throws `Cannot read properties of undefined` on the next.
-//
-// Like features/search-sources.ts, and features/slots.tsx,
-// this module is NOT re-exported from features/index.ts: that entry point is
-// reached from the server root layout through src/lib/theme-preference.ts.
 import { AppError, ErrorIds } from '@/lib/errorIds'
 import { FEATURES } from './generated-registry'
 import { featureList } from './index'
@@ -25,20 +11,6 @@ function contributorsIn(registry: Record<string, FeatureDescriptor>): MockContri
   )
 }
 
-/**
- * Every collection the installed features seed, merged, in featureList order.
- *
- * Two features naming one collection CONCATENATE rather than one winning, the
- * opposite of the rule for slots and proposal kinds: a collection is a list, and
- * two features both having rows for it is ordinary rather than a packaging
- * mistake. Order follows featureList so fixtures do not reshuffle between runs,
- * which matters because the screenshots are diffed.
- *
- * A contributor whose loader rejects costs that feature's fixtures and nothing
- * else. It does not reject this promise: a half-applied overlay has to leave
- * mock mode running with an empty KPI list, not with a store that never
- * resolved.
- */
 export async function assembleMockData(
   registry: Record<string, FeatureDescriptor> = FEATURES
 ): Promise<Record<string, unknown[]>> {

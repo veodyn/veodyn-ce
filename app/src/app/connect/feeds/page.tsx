@@ -29,10 +29,6 @@ function sourceLabel(feed: PublishedFeed, queryNameById: Map<number, string>): s
   return queryNameById.get(feed.queryId) ?? `query ${feed.queryId}`
 }
 
-// The address column is the slug plus what it is bound to, matching Feed
-// Health's Feed column (name over source). A slug on its own answers "what is
-// this called", not "where does its data come from"; the query name answers
-// the second question without a click.
 function buildColumns(queryNameById: Map<number, string>): Column<PublishedFeed>[] {
   return [
     {
@@ -76,13 +72,8 @@ function buildColumns(queryNameById: Map<number, string>): Column<PublishedFeed>
 export default function PublishedFeedsPage() {
   const router = useRouter()
   const { data: feeds, isLoading, isError, refetch } = usePublishedFeeds()
-  // Every page, not just the first 25: this is a small lookup, not a list of
-  // its own, so it reads the same way /schedules already does.
   const { data: queries } = useAllQueries()
   const [search, setSearch] = useState('')
-  // Not admin-gated: the API serves this list to any org member. Only the
-  // create action below is gated, because that is the only part of the page
-  // that actually needs admin.
   const isAdmin = useAuthStore((s) => s.currentUser)?.isAdmin
 
   const queryNameById = useMemo(() => {
@@ -106,11 +97,6 @@ export default function PublishedFeedsPage() {
         title="Published Feeds"
         description="Feeds this instance serves to riders and downstream consumers."
         action={
-          // A plain Link styled with buttonVariants, not `Button
-          // render={<Link/>}`: Base UI's Button primitive stamps
-          // role="button" onto whatever it renders, which would turn this
-          // navigation control into something a screen reader announces as a
-          // button rather than the link it actually is.
           isAdmin ? (
             <Link href="/connect/feeds/new" className={buttonVariants()}>
               <Plus className="h-4 w-4" />
@@ -143,11 +129,6 @@ export default function PublishedFeedsPage() {
               columns={buildColumns(queryNameById)}
               items={visible}
               rowKey={(f) => f.slug}
-              // The detail page carries the whole attempt history and is
-              // otherwise reachable only by typing its URL: no column here
-              // renders a link. Row navigation is how every sibling list in
-              // this app opens a record (queries, dashboards), so it is how
-              // this one does too.
               onRowClick={(f) => router.push(`/connect/feeds/${f.slug}`)}
               emptyMessage={
                 allFeeds.length === 0

@@ -1,7 +1,5 @@
 'use client'
 
-// Route invariant: no domain key may be "dataset" - /data/dataset/* is the dataset detail route and its static segment wins over this dynamic one.
-
 import { use } from 'react'
 import Link from 'next/link'
 import { PageHeader } from '@/components/layout/page-header'
@@ -24,20 +22,6 @@ export default function DomainHubPage({ params }: { params: Promise<{ domain: st
   const { data: datasets, isLoading: datasetsLoading } = useCatalog()
   const { data: dashboardsPage, isLoading: dashboardsLoading } = useDashboards()
 
-  // The instance config is the registry: a domain exists here if and only if it
-  // is configured. Checked before anything is fetched, because the catalog
-  // service deliberately does not 404 an unknown key. It has no registry of its
-  // own (see veodyn_api/routers/domains.py), so it cannot tell "not a domain"
-  // from "a domain nothing is filed under yet" and answers with an empty hub
-  // built from the slug. That made every string under /data/ render as a real
-  // hub, title-cased so the fabricated page looked deliberate, and it made the
-  // honest empty state unreadable: "No datasets in this domain" meant both
-  // "this domain has none" and "there is no such domain".
-  //
-  // The check belongs here rather than in the backend because this is the side
-  // that holds the list. It also matches what the reader already sees: the
-  // sidebar builds its domain rows from this same config, so a key that is not
-  // in it has no nav row either.
   const isConfiguredDomain = domains.some((d) => d.key === domain)
   if (!isConfiguredDomain) {
     return (
@@ -71,9 +55,6 @@ export default function DomainHubPage({ params }: { params: Promise<{ domain: st
     )
   }
 
-  // Gate the datasets and dashboards sections on their own loading so real-API
-  // mode does not flash an empty section before those queries resolve. The hub
-  // itself is already resolved above, so a missing hub still shows NoData first.
   if (datasetsLoading || dashboardsLoading) {
     return (
       <PageContainer>
@@ -82,22 +63,12 @@ export default function DomainHubPage({ params }: { params: Promise<{ domain: st
     )
   }
 
-  // Wrapped in an object (rather than a bare `const Icon = ...`) so the JSX
-  // below reads it via member access. `resolveDomainIcon` returns a stable,
-  // already-defined icon component (never one created fresh per render), but
-  // the lint rule guarding against defining components during render cannot
-  // tell the difference from the bare-identifier form (see app-sidebar.tsx's
-  // `item.icon` for the same pattern).
   const domainIcon = { Component: resolveDomainIcon(hub.icon) }
 
   const resolvedDatasets = hub.datasetIds
     .map((id) => datasets?.find((d) => d.id === id))
     .filter((d): d is NonNullable<typeof d> => d != null)
 
-  // Render a link for every hub.dashboardId, even one whose name has not
-  // loaded yet: dashboardsPage is only the first page of results, so in real
-  // mode a linked dashboard beyond page 1 must not silently disappear from
-  // the hub. Fall back to a stable label when the name is not available.
   const resolvedDashboards = hub.dashboardIds.map((id) => ({
     id,
     name: dashboardsPage?.results.find((d) => d.id === id)?.name ?? `Dashboard ${id}`,

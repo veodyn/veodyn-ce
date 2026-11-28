@@ -1,9 +1,5 @@
 'use client'
 
-// The WHERE and ORDER BY halves of the field picker. Same row shape as the
-// SELECT-list sections, but they draw from different option sets: a filter can
-// name any schema column, while a sort may also name a selected dimension or an
-// aggregate alias, which is exactly what compileVisualQuery accepts there.
 import { useId } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -33,7 +29,6 @@ export function FilterRows({
 }: {
   filters: VisualFilter[]
   columnOptions: Option[]
-  /** The control a value on this column deserves; see filterInputType. */
   inputTypeFor: (column: string) => 'text' | 'date' | 'datetime-local'
   disabled: boolean
   onChange: (next: VisualFilter[]) => void
@@ -44,10 +39,6 @@ export function FilterRows({
   return (
     <FieldSection id="visual-filters" title="Filters">
       {filters.map((filter, index) => {
-        // A row without a value is unfinished, not wrong. It is left out of the
-        // query and says so here, next to the box that needs filling in, rather
-        // than raising the card-level alert that used to switch Run off the
-        // moment a row was added.
         const incomplete = isIncompleteFilter(filter)
         const rowHintId = `${hintId}-${index}`
 

@@ -22,8 +22,6 @@ describe('choroplethTooltipText', () => {
     expect(choroplethTooltipText(undefined)).toBe('')
   })
 
-  // MapLibre round-trips feature properties through its own serialization, so
-  // a number can arrive back as a string.
   it('accepts a value that came back as a string', () => {
     expect(choroplethTooltipText({ __key: 'North', __value: '42' })).toBe('North: 42')
   })
@@ -32,10 +30,6 @@ describe('choroplethTooltipText', () => {
     expect(choroplethTooltipText({ __key: 7, __value: 1 })).toBe('7: 1')
   })
 
-  // The text is rendered as a React text child, so markup in a region name is
-  // shown, not interpreted. Asserting the string is carried through verbatim is
-  // what pins that: any escaping or stripping here would mean somebody had
-  // started treating it as markup.
   it('carries markup in a region name through as plain text', () => {
     expect(choroplethTooltipText({ __key: '<img src=x onerror=alert(1)>', __value: 1 })).toBe(
       '<img src=x onerror=alert(1)>: 1'

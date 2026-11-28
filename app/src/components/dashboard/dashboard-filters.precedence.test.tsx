@@ -1,12 +1,3 @@
-/**
- * Which columns become dashboard filters.
- *
- * This bar was auto-deriving filters from any string column with a handful of
- * distinct values, which is a guess. Redash instead lets the query author say
- * so, by naming a column `route_id::filter`. When an author has said so, that
- * is the answer; the guess stays as the fallback for the dashboards that
- * already depend on it.
- */
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import type { QueryResultData } from '@/lib/mock-data'
@@ -38,8 +29,6 @@ describe('when the query author declared a filter', () => {
     expect(screen.queryByLabelText('depot')).not.toBeInTheDocument()
   })
 
-  // The label comes off the name; printing the raw column would show the
-  // instruction to the reader.
   it('labels it without the suffix', () => {
     renderWithProviders(
       <DashboardFilters allResults={[result(['route_id::filter'], ROWS)]} onFilterChange={vi.fn()} />

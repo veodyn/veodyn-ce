@@ -1,14 +1,3 @@
-// Shared body for the /api/admin/* route suites.
-//
-// These routes reach Redash with the internal API key, which acts as its
-// OWNING user (a super admin), never as the caller. The gate in front of it is
-// the only thing standing between an org admin and an instance-wide endpoint,
-// so these suites stub `fetch` and nothing else: the real gate runs, hits a
-// stubbed /api/session, and decides. Mocking `requireAdmin`/`requirePermission`
-// away is what let the confused-deputy bug live here for as long as it did.
-// A suite that mocks the gate can only assert the route calls it, which was
-// true of the vulnerable code too.
-
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { NextRequest } from 'next/server'
 import type { InternalKeyPath } from '@/lib/redash-server'
@@ -16,9 +5,7 @@ import type { InternalKeyPath } from '@/lib/redash-server'
 export const REDASH = 'https://redash.example'
 export const INTERNAL_KEY = 'internal-key-abc'
 
-/** A Redash session with `admin` and nothing stronger: the escalation case. */
 export const PLAIN_ADMIN = ['admin', 'create_query', 'list_users']
-/** What Redash's builtin admin group actually carries (Group.ADMIN_PERMISSIONS). */
 export const SUPER_ADMIN = ['admin', 'super_admin']
 
 interface FetchCall {
@@ -33,10 +20,6 @@ function callsOf(spy: MockInstance<typeof fetch>): FetchCall[] {
   }))
 }
 
-/**
- * Stub the Redash backend: `/api/session` answers with `permissions` (or 401
- * when null), and anything else answers `upstream`.
- */
 function stubRedash(permissions: string[] | null, upstream: unknown): MockInstance<typeof fetch> {
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     if (String(input).endsWith('/api/session')) {
@@ -52,13 +35,9 @@ function stubRedash(permissions: string[] | null, upstream: unknown): MockInstan
 
 export interface InternalKeyRouteSuite {
   label: string
-  /** The Redash path the route proxies, as registered in INTERNAL_KEY_ENDPOINTS. */
   redashPath: InternalKeyPath
-  /** The app-side URL the browser calls. */
   routeUrl: string
-  /** A plausible body for the Redash endpoint. */
   upstreamBody: unknown
-  /** Re-import the route module against the env set up here. */
   loadRoute: () => Promise<{ GET: (request: NextRequest) => Promise<Response> | Response }>
 }
 
@@ -71,8 +50,6 @@ export function testsForInternalKeyRoute(suite: InternalKeyRouteSuite): void {
     beforeEach(() => {
       process.env.REDASH_URL = REDASH
       process.env.REDASH_INTERNAL_API_KEY = INTERNAL_KEY
-      // The legacy fallback getInternalApiKey still honours. Cleared so a
-      // developer's own shell cannot decide whether the no-key case holds.
       delete process.env.REDASH_API_KEY
     })
 
@@ -82,9 +59,6 @@ export function testsForInternalKeyRoute(suite: InternalKeyRouteSuite): void {
       delete process.env.REDASH_INTERNAL_API_KEY
     })
 
-    // The defect this suite exists for. Redash gates this endpoint with
-    // @require_super_admin, so an org admin asking Redash directly is refused;
-    // asking us must not be the way around that.
     it('refuses a plain org admin and never presents the internal key', async () => {
       const spy = stubRedash(PLAIN_ADMIN, suite.upstreamBody)
       const { GET } = await suite.loadRoute()

@@ -1,11 +1,3 @@
-// What survives normalizeSnippet, and what each snippet call sends.
-//
-// The normalizer rebuilds the row field by field, so anything it does not name
-// is gone before the snippets screen sees it. The two fields that carry a
-// default are the ones worth pinning: `description` and `user`. A snippet
-// created through Redash's own UI can come back with a null description, and
-// the author is what the list column shows, so a dropped `user` renders every
-// row as belonging to nobody.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { create, list, remove, update } from './snippets'
 
@@ -61,8 +53,6 @@ describe('snippets.list', () => {
     expect(snippet.user).toEqual({ id: 2, name: 'Author' })
   })
 
-  // A null description is what Redash stores for a snippet saved with the box
-  // empty. Passing it through would put the string "null" in a table cell.
   it('turns a missing description into an empty string, not null', async () => {
     get.mockResolvedValue([{ ...RAW, description: null }])
 
@@ -76,8 +66,6 @@ describe('snippets.list', () => {
 
     const [snippet] = await list()
 
-    // The type promises a user, so every consumer reads `user.name` without a
-    // guard; undefined here is a crash in the list, not a blank cell.
     expect(snippet.user).toEqual({ id: 0, name: '' })
   })
 
@@ -117,7 +105,6 @@ describe('snippets.create', () => {
 })
 
 describe('snippets.update', () => {
-  // Redash updates a snippet with POST to the member path, not PUT.
   it('posts the changes to the member path', async () => {
     post.mockResolvedValue(RAW)
 

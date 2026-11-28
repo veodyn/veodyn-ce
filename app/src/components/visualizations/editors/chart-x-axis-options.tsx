@@ -21,17 +21,6 @@ interface ChartXAxisOptionsProps {
   onReverseXChange: (checked: boolean) => void
 }
 
-// The x-axis half of what the renderer honors, mirroring ChartYAxisOptions'
-// seam. Two controls, each offered only where it takes effect:
-//
-// The type select forces datetime handling past detection, which is the ONLY
-// override resolveChartConfig reads ('category', 'linear' and the rest of
-// Redash's list do not defeat detection there, so offering them would be
-// controls that change nothing). Auto writes '-', Redash's own spelling, so a
-// document round-trips into its editor as "Auto Detect".
-//
-// Reverse is applied by buildChartData, whose rows only line, bar and area
-// plot; scatter and pie draw data.rows directly and never see it.
 export function ChartXAxisOptions({
   chartType,
   xAxis,

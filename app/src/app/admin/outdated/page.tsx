@@ -20,8 +20,6 @@ export default function AdminOutdatedPage() {
     <RequireAdmin>
     <PageContainer>
       <PageHeader title="Outdated Queries" description="Scheduled queries whose results are past their refresh interval." />
-      {/* Table-shaped, because a table is what arrives. The line of grey text
-          this replaces sat where nothing would end up. */}
       {USE_REAL_API && isLoading && (
         <div role="status" aria-label="Loading outdated queries">
           <SkeletonCard lines={5} />

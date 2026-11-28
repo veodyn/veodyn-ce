@@ -1,13 +1,3 @@
-/**
- * Data sources against the real Redash backend.
- *
- * The list endpoint omits `options`, the detail view needs GET /:id.
- * GET /:id/schema may return {schema} directly or {job} to poll (refresh, or
- * a refresh already in progress); the finished job carries the schema in its
- * `result` field. Column shape varies by query runner: string[] or
- * {name, type}[], normalize to the typed shape the schema browser expects.
- */
-
 import { isSchemaNotSupported, schemaJobMessage, type SchemaJobError } from './schema-job'
 import { redashApi, ApiError } from '@/services/api-client'
 import type { SchemaTable } from '@/lib/mock-data'
@@ -72,19 +62,11 @@ export async function deleteDataSource(id: number): Promise<void> {
   await redashApi.delete(`data_sources/${id}`)
 }
 
-/**
- * Stops every query and alert behind this source at once, with a reason Redash
- * shows wherever the source appears. Admin only, like the rest of this file's
- * writes.
- */
 export function pauseDataSource(id: number, reason?: string): Promise<RedashDataSource> {
-  // An empty box is no reason at all, not an empty-string one, which would
-  // render as a blank explanation next to the paused source.
   const body = reason?.trim() ? { reason: reason.trim() } : {}
   return redashApi.post<RedashDataSource>(`data_sources/${id}/pause`, body)
 }
 
-/** Resuming is a DELETE of the pause, not a flag on the source. */
 export function resumeDataSource(id: number): Promise<RedashDataSource> {
   return redashApi.delete<RedashDataSource>(`data_sources/${id}/pause`)
 }
@@ -108,11 +90,6 @@ export async function testConnection(
 const SCHEMA_POLL_INTERVAL = 1000
 const SCHEMA_MAX_POLL_TIME = 30_000
 
-/**
- * Rejects rather than resolving when the caller aborts mid-wait, so a cancelled
- * poll does not sit out the rest of the interval before noticing. Mirrors the
- * helper of the same name in jobs.ts, which is private to that module.
- */
 function abortableDelay(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -169,8 +146,5 @@ async function pollSchemaJob(jobId: string, signal?: AbortSignal): Promise<Schem
     }
     await abortableDelay(SCHEMA_POLL_INTERVAL, signal)
   }
-  // Running past the ceiling is a refresh that is still working, not a source
-  // with no tables. Resolving empty here made the two indistinguishable, and
-  // the schema browser rendered "no tables" for a backend that was merely slow.
   throw new Error('Schema refresh timed out')
 }

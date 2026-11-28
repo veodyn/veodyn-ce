@@ -14,18 +14,6 @@ import {
   type FeatureDescriptor,
 } from './index'
 
-// Two synthetic descriptors rather than the real ones this repository used to
-// hold. Every helper below is a function OVER a registry, and what it has to get
-// right is the traversal: sorted by key, one row per matching section, a
-// searchType only where a descriptor declares one, the first route pattern that
-// matches. None of that is a property of which features an edition ships, so
-// asserting it through whatever `FEATURES` happens to hold made the suite depend
-// on the build it ran in.
-//
-// The mechanism is pinned here against a fixture; the CONTENT (which rows a
-// shipped feature contributes, which routes it claims) is asserted by the build
-// that installs it. `beta` sorts after `alpha` and is declared FIRST, so
-// featureList's sort is doing work rather than agreeing with the literal order.
 const STUB: Record<string, FeatureDescriptor> = {
   beta: {
     id: 'beta',
@@ -109,10 +97,6 @@ describe('featureNavRows', () => {
     expect(everySection).toHaveLength(3)
   })
 
-  // A row carries no admin flag of its own: section: 'admin' is the only gating
-  // signal, because the 'admin' sidebar section itself renders only for admins.
-  // Driven through buildSidebarSections's own featureNav parameter so the
-  // splicing logic is under test and not the installed registry.
   it('gates an admin row behind canAccessAdmin, via the admin section it lives in', () => {
     const base: SidebarModelInput = {
       domains: [],
@@ -144,8 +128,6 @@ describe('featureRouteFor', () => {
     expect(route?.bareChrome).toBe(true)
   })
 
-  // The patterns are exact RegExps rather than prefixes precisely so a parent
-  // path does not inherit a child's chrome.
   it('does not match a path the pattern excludes', () => {
     expect(featureRouteFor('/beta/7', STUB)).toBeUndefined()
   })
@@ -169,20 +151,10 @@ describe('the registry itself', () => {
   it('answers hasFeature for a package it holds and for one it does not', () => {
     expect(hasFeature('alpha', STUB)).toBe(true)
     expect(hasFeature('forecast', STUB)).toBe(false)
-    // Not an own property, so a registry that answered by prototype lookup
-    // would call every build's toString a feature.
     expect(hasFeature('toString', STUB)).toBe(false)
   })
 })
 
-// The empty case, passed EXPLICITLY rather than relied on as the default. The
-// stock build installs no package, so the bare call and `{}` agree here, but an
-// overlay build assembles feature packages into this tree and runs this same
-// file, where every bare call would answer with installed features and every
-// assertion below would be false.
-//
-// So nothing in this file reads the default registry. What each build's own
-// registry holds is asserted where the packages are.
 describe('the registry helpers against an empty registry', () => {
   it('featureList returns nothing', () => {
     expect(featureList({})).toEqual([])
@@ -208,13 +180,9 @@ describe('the registry helpers against an empty registry', () => {
     expect(hasFeature('beta', {})).toBe(false)
   })
 
-  // The predicate the community-repository invariants guard themselves with.
-  // Pinned against fixtures, because what the DEFAULT registry holds is a fact
-  // about the build and this suite runs in two of them.
   it('installsNoFeaturePackages answers for the registry it is given', () => {
     expect(installsNoFeaturePackages({})).toBe(true)
     expect(installsNoFeaturePackages(STUB)).toBe(false)
-    // One package is enough: the question is whether ANY feature is installed.
     expect(installsNoFeaturePackages({ alpha: STUB.alpha })).toBe(false)
   })
 })

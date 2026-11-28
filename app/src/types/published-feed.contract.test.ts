@@ -1,6 +1,3 @@
-// Checked by `pnpm exec tsc --noEmit`, NOT by `vitest run`: expectTypeOf
-// compiles to nothing and this file is .test.ts, not .test-d.ts. The same
-// caveat is written out in generated/veodyn-api.contract.test.ts.
 import { describe, expectTypeOf, it } from 'vitest'
 import type { components } from './generated/veodyn-api'
 import type {
@@ -13,9 +10,6 @@ import type {
 } from './published-feed'
 
 describe('published-feed contract', () => {
-  // Asserted in this direction because the wire widens every enum to `string`,
-  // so the wire type does not extend ours. Ours extending the wire's is what
-  // catches the drift that matters: a renamed or removed field.
   it('the app feed is a valid PublishedFeedOut', () => {
     expectTypeOf<PublishedFeed>().toExtend<components['schemas']['PublishedFeedOut']>()
   })
@@ -28,7 +22,6 @@ describe('published-feed contract', () => {
     expectTypeOf<PublishAttempt>().toExtend<components['schemas']['PublishAttemptOut']>()
   })
 
-  // Keys both ways, so a field ADDED to the wire fails here too.
   it('the feed carries exactly the keys the wire does', () => {
     expectTypeOf<keyof PublishedFeed>().toEqualTypeOf<
       keyof components['schemas']['PublishedFeedOut']

@@ -1,4 +1,3 @@
-// app/src/lib/config.test.ts
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -62,12 +61,6 @@ describe('applyEnvOverrides', () => {
     expect(out).toEqual({})
   })
 
-  // Kubernetes injects a set of link variables for every service in the
-  // namespace, so deploying a service named `veodyn-api-dev-api` beside the app
-  // put eight VEODYN_-prefixed names into its environment. They became
-  // top-level config keys, the strict schema rejected them, and every route
-  // answered 500. An override always names a key inside a section, so it always
-  // has __; these never do.
   it.each([
     'VEODYN_API_DEV_API_SERVICE_HOST',
     'VEODYN_API_DEV_API_SERVICE_PORT',

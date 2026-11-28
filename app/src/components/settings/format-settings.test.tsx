@@ -31,18 +31,12 @@ describe('FormatSettings', () => {
     renderWithProviders(<FormatSettings />)
 
     expect(screen.getByText('Display Formats')).toBeInTheDocument()
-    // Editorial Light renders the date/time format fields as base-ui Select
-    // comboboxes rather than native <select>s, so the loaded values are
-    // verified through each trigger's resolved label.
     const [dateTrigger, timeTrigger] = screen.getAllByRole('combobox')
     expect(await within(dateTrigger).findByText('YYYY-MM-DD')).toBeInTheDocument()
     expect(within(timeTrigger).getByText('24h (HH:mm:ss)')).toBeInTheDocument()
   })
 
   it('offers only the formats this app actually applies', async () => {
-    // Integer and Float were moment/numeral patterns that Redash applies inside
-    // its own result grid, which this app does not render through. Offering
-    // them was the same broken promise the finding was about.
     renderWithProviders(<FormatSettings />)
 
     await waitFor(() => expect(screen.getAllByRole('combobox')).toHaveLength(2))
@@ -54,11 +48,8 @@ describe('FormatSettings', () => {
   it('shows how a date currently reads, so the setting is not taken on faith', async () => {
     renderWithProviders(<FormatSettings />)
 
-    // Wait for the saved settings to land: before they do the preview honestly
-    // shows the defaults.
     await within(screen.getAllByRole('combobox')[0]).findByText('YYYY-MM-DD')
 
-    // The loaded settings are YYYY-MM-DD and HH:mm:ss.
     await waitFor(() =>
       expect(screen.getByTestId('format-preview')).toHaveTextContent(
         /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}/
@@ -108,9 +99,6 @@ describe('FormatSettings', () => {
     await within(screen.getAllByRole('combobox')[0]).findByText('YYYY-MM-DD')
     await user.click(screen.getByRole('button', { name: 'Save' }))
 
-    // Scoped to sonner's own data-type="success" attribute rather than a bare
-    // text query: the text reaching the DOM proves the message was shown, not
-    // that it arrived as a confirmation rather than a refusal.
     await waitFor(() =>
       expect(document.querySelector('[data-sonner-toast][data-type="success"]')).toHaveTextContent(
         'Settings saved'

@@ -6,10 +6,6 @@ import { withFixtureFallback } from '@/lib/backend-fallback'
 import { useMockDataStore } from '@/stores/mock-data-store'
 import * as catalogService from '@/services/catalog/client'
 
-// CATALOG_API_URL is configured separately from Redash. When it is unset the
-// contract answers 503 and these surfaces fall back to fixtures rather than
-// rendering empty against a backend that does not exist.
-
 export function useCatalog() {
   const datasets = useMockDataStore((s) => s.datasets)
   return useQuery({

@@ -1,12 +1,3 @@
-// Which cached reads each data source write repairs.
-//
-// There are two entries per data source: the list (['data-sources']) and the
-// source's own detail entry (['data-source', id]). Every write here happens on
-// a page that is showing the detail entry, so a write that heals only the list
-// leaves the page it was made from displaying the state from before it.
-//
-// Refetches are counted through the app's own hooks rather than through a spy
-// on invalidateQueries, so invalidating a key nothing reads fails here.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -138,7 +129,6 @@ describe('writes that repair the list', () => {
 
     await waitFor(() => expect(counts().detail).toBe(before.detail + 1))
     expect(counts().list).toBe(before.list + 1)
-    // A sibling source that was not edited must not be refetched.
     expect(counts().other).toBe(before.other)
   })
 
@@ -158,12 +148,6 @@ describe('writes that repair the list', () => {
   })
 })
 
-/**
- * The pause control on /data-sources/[dataSourceId] is driven entirely by the
- * `paused` prop the page reads out of useDataSource(id). Healing only the list
- * left the card still offering to pause a source that was already paused, until
- * something unrelated refetched that entry.
- */
 describe('pause and resume repair the source they changed', () => {
   it('refreshes both the list and the paused source itself', async () => {
     const result = await settled()
@@ -175,7 +159,6 @@ describe('pause and resume repair the source they changed', () => {
 
     await waitFor(() => expect(counts().detail).toBe(before.detail + 1))
     expect(counts().list).toBe(before.list + 1)
-    // A sibling source that was not paused must not be refetched.
     expect(counts().other).toBe(before.other)
     expect(vi.mocked(service.pauseDataSource)).toHaveBeenCalledWith(SOURCE_ID, 'Vehicle feed stalled')
   })
@@ -194,7 +177,6 @@ describe('pause and resume repair the source they changed', () => {
     expect(vi.mocked(service.resumeDataSource)).toHaveBeenCalledWith(SOURCE_ID)
   })
 
-  // The three writes reachable from the detail page all heal the same entry.
   it('matches the update next door on the same page', async () => {
     const result = await settled()
     const before = counts()
@@ -213,9 +195,6 @@ describe('pause and resume repair the source they changed', () => {
     expect(counts().list).toBe(afterUpdate.list + 1)
   })
 
-  // Counting refetches proves the cache moved, but not which key was named. A
-  // pause that invalidated everything would pass the counts above and quietly
-  // refetch every unrelated list in the app, so the exact key is asserted too.
   it('names the detail key rather than invalidating the whole cache', async () => {
     const qc = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },

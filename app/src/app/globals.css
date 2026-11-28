@@ -72,8 +72,6 @@
   }
 }
 
-/* Scrollbar. Themed globally: the UA default paints a light track over the
-   dark theme wherever anything scrolls. */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -111,21 +109,16 @@
   height: 4px;
 }
 
-/* Tailwind ships no scrollbar utilities, and the shadcn message-scroller asks
-   for this one by name: without it a transcript shifts sideways by the
-   scrollbar's width the moment it becomes long enough to scroll. */
 .scrollbar-gutter-stable {
   scrollbar-gutter: stable;
 }
 
-/* Monaco editor container */
 .monaco-editor-container {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
 }
 
-/* React Grid Layout */
 .react-grid-layout {
   position: relative;
   transition: height 200ms ease;
@@ -149,8 +142,6 @@
   border-radius: var(--radius);
 }
 
-/* Motion primitives (consumed by StatNumber and freshness badges in later
-   plans). Both degrade to static under prefers-reduced-motion below. */
 @keyframes veodyn-count-up {
   from { opacity: 0; transform: translateY(0.15em); }
   to { opacity: 1; transform: translateY(0); }

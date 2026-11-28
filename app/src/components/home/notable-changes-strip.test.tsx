@@ -1,10 +1,3 @@
-// The community Notable changes strip: the section, and Freshness, which is
-// what this build can compute without a KPI or an alert.
-//
-// The full strip the KPI feature contributes through the home.notableChanges
-// slot (movers off live KPIs, plus breaches) is covered in
-// components/kpi/home-notable-changes.test.tsx, which also asserts the composed
-// path through the real registry.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders, resetStores } from '@/test/utils'
@@ -61,8 +54,6 @@ afterEach(() => {
 })
 
 describe('NotableChangesStrip', () => {
-  // Asserted synchronously, before the slot could have loaded, which is both
-  // the fallback path and what a community build renders forever.
   it('renders the heading and the freshest and stalest datasets, each with a FreshnessBadge', async () => {
     useMockDataStore.setState({ domainHubs: [], datasets: seededDatasets, alerts: [] })
 

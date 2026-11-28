@@ -146,9 +146,6 @@ describe('compileVisualQuery with a schema allowlist', () => {
     ).toContain("WHERE route_id = '250'")
   })
 
-  // A date column had no rule of its own, so anything was quoted as a plain
-  // string: `captured_at >= 2026` compiled, ran, and came back as
-  // CANNOT_PARSE_DATETIME from ClickHouse.
   it('rejects a value that is not a date for a date column', () => {
     const filters = (value: string) => ({
       ...spec,
@@ -167,8 +164,6 @@ describe('compileVisualQuery with a schema allowlist', () => {
       filters: [{ column: 'captured_at' as const, op: '>=' as const, value }],
     })
 
-    // What <input type="datetime-local"> produces, which ClickHouse's DateTime
-    // parser takes only on newer builds.
     expect(compileVisualQuery(at('2026-07-22T15:22'), { columns: withTime })).toContain(
       "WHERE captured_at >= '2026-07-22 15:22:00'"
     )
@@ -207,13 +202,9 @@ describe('needsJoin', () => {
   })
 
   it('flags a deeper-qualified field whose full prefix is not the dataset', () => {
-    // dataset `sales`, field `sales.archive.amount`: the leading part matches
-    // but the full qualifier (`sales.archive`) is another table, so a plain
-    // startsWith check wrongly cleared it. The prefix must equal the dataset.
     const sales = { dataset: 'sales' } as VisualQuerySpec
     expect(needsJoin({ ...sales, dimensions: ['sales.archive.amount'] })).toBe(true)
     expect(needsJoin({ ...sales, aggregates: [{ column: 'sales.archive.amount', fn: 'sum', alias: 'x' }] })).toBe(true)
-    // The one-level self-qualified form is still fine.
     expect(needsJoin({ ...sales, dimensions: ['sales.amount'] })).toBe(false)
   })
 

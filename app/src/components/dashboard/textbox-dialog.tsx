@@ -26,10 +26,6 @@ export function TextboxDialog({ open, onClose, initialText = '', onSave }: Textb
     onClose()
   }
 
-  // "##Title" is not a heading in any markdown, so leaving it as prose is
-  // correct. Correct and silent is still a dead end for the author, who typed
-  // a heading and got none and has nothing to go on, so name the one thing
-  // that is wrong instead of letting them conclude the preview is broken.
   const headingHint = missingHeadingSpace(text)
 
   return (
@@ -59,15 +55,9 @@ export function TextboxDialog({ open, onClose, initialText = '', onSave }: Textb
             )}
           </div>
           <div className="flex-1 flex flex-col">
-            {/* Section heading over a role="region", not a form control: a
-                htmlFor here would point at something that can never take
-                focus, so this names the region directly rather than wearing
-                <label> semantics it cannot back up. */}
             <div id={previewId} className="text-xs font-medium text-muted-foreground mb-1">
               Preview
             </div>
-            {/* The widget's own renderer, so this preview cannot promise
-                something the saved text box does not produce. */}
             <div
               role="region"
               aria-labelledby={previewId}

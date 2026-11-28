@@ -1,17 +1,3 @@
-/**
- * The Annotate control is only offered where an annotation can be stored.
- *
- * Upstream Redash has no annotations resource, so against a real backend every
- * write answered 405. The widget offered the control anyway, opening a full
- * dialog with a manual form and an AI suggester that returned real drafts with
- * an Accept on each, and none of it said the write could not land. Its own file
- * lives apart from visualization-widget.test.tsx because the capability is a
- * module constant, so switching it off is a hoisted per-file mock.
- *
- * The mock's shape mirrors services/redash/annotations: the constant is what
- * this file changes, and the three call sites stay present so nothing that
- * imports them breaks.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders, resetStores } from '@/test/utils'
@@ -80,8 +66,6 @@ describe('a widget on an instance with no annotations backend', () => {
     )
 
     expect(screen.queryByRole('button', { name: /annotate/i })).not.toBeInTheDocument()
-    // The rest of the header is untouched: this hides one write that cannot
-    // land, it does not strip the widget's controls.
     expect(screen.getByRole('button', { name: /expand/i })).toBeInTheDocument()
   })
 })

@@ -1,9 +1,3 @@
-// Argument checks for the MCP tools.
-//
-// A model composes these calls, so a wrong type is an ordinary event rather
-// than a bug. Each throws a TypeError naming the argument, which dispatch turns
-// into a tool error the model can read and correct.
-
 export function requireNumber(args: Record<string, unknown>, key: string): number {
   const value = args[key]
   if (typeof value !== 'number' || !Number.isInteger(value)) {

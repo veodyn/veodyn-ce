@@ -1,17 +1,3 @@
-// The mock-slice half of scripts/generate-feature-registry.mjs, pinned the way
-// src/features/generated-registry.test.ts pins the registry half: the emitted
-// file is checked in, so it can go stale, and this is what stops that.
-//
-// The generator reads a descriptor's SOURCE TEXT, so every way of writing
-// `mockSlices` that cannot be resolved by reading text has to fail loudly:
-// emitting nothing for a feature that declared a slice would ship a mock store
-// missing that feature's actions with nothing red.
-//
-// Every fixture tree below is built in os.tmpdir(), NOT under src/features, and
-// that is load-bearing: vitest runs test FILES in parallel, so a fixture package
-// directory in src/features is visible to any suite scanning the real tree at the
-// same moment, which made generated-registry.test.ts fail intermittently. The
-// generator's --dir containment check exempts --stdout-slices for exactly this.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -24,15 +10,10 @@ const GENERATOR = join(ROOT, 'scripts/generate-feature-registry.mjs')
 const GENERATED = join(ROOT, 'src/stores/generated-mock-slices.ts')
 const FEATURES_DIR = join(ROOT, 'src/features')
 
-/** What the generator's CLI produces right now, without writing anything. */
 function generate(featuresDir: string): string {
   return execFileSync('node', [GENERATOR, '--stdout-slices', '--dir', featuresDir], { encoding: 'utf8' })
 }
 
-/**
- * The package directories present under src/features, read off disk rather than
- * asked of the generator, which would compare it to itself.
- */
 function packageDirsOnDisk(): string[] {
   return readdirSync(FEATURES_DIR)
     .filter((name) => statSync(join(FEATURES_DIR, name)).isDirectory())
@@ -40,7 +21,6 @@ function packageDirsOnDisk(): string[] {
     .sort()
 }
 
-/** A throwaway features tree holding the given packages, outside src/features. */
 function withPackages(packages: Record<string, string>, run: (dir: string) => void): void {
   const dir = mkdtempSync(join(tmpdir(), 'veodyn-mock-slices-'))
   try {
@@ -54,28 +34,12 @@ function withPackages(packages: Record<string, string>, run: (dir: string) => vo
   }
 }
 
-/** A minimal descriptor source declaring exactly these mock slices. */
 function descriptorWith(specifiers: string[]): string {
   return `export const descriptor = { mockSlices: [${specifiers.map((s) => `'${s}'`).join(', ')}] }\n`
 }
 
-/**
- * A real module under src/stores, for fixtures that have to survive the
- * generator's existence check while running against the REAL app root.
- *
- * The CLI computes its own app root from the script's location and takes no
- * override, so a `--dir` fixture can point the features tree anywhere but the
- * slice specifier still has to resolve under `app/src/stores/`. A community
- * module standing in as a contributed slice: the generator only asks whether the
- * file is there, so nothing about capture-slice's own shape is asserted.
- */
 const RESOLVABLE_SLICE = '@/stores/capture-slice'
 
-/**
- * A throwaway APP root holding the given slice modules, so a case can name
- * several contributed slices without any of them existing in the real tree.
- * `sliceContributions` takes the app root explicitly; the CLI does not.
- */
 function withStores(modules: string[], run: (appRoot: string) => void): void {
   const root = mkdtempSync(join(tmpdir(), 'veodyn-mock-slices-root-'))
   try {
@@ -88,31 +52,17 @@ function withStores(modules: string[], run: (appRoot: string) => void): void {
 }
 
 describe('the generated mock-slice module', () => {
-  // Checked in rather than gitignored, so `tsc --noEmit` and a fresh clone both
-  // work with no build step. The cost is that it can go stale.
   it('matches what the generator produces from the descriptors on disk', () => {
     const expected = renderMockSlices(sliceContributions(ROOT, FEATURES_DIR, packageDirsOnDisk()))
     expect(readFileSync(GENERATED, 'utf8')).toBe(expected)
   })
 
-  // The case above compares the checked-in file to the two functions; this one
-  // compares those functions to the CLI that `pnpm gen:features` (and so
-  // `prebuild`) runs, so a generator that emitted the registry and quietly
-  // skipped this file could not pass both.
   it('emits through the CLI exactly what the renderer produces', () => {
     withPackages({ kpis: descriptorWith([RESOLVABLE_SLICE]) }, (dir) => {
       expect(generate(dir)).toBe(renderMockSlices([{ pkg: 'kpis', index: 0, specifier: RESOLVABLE_SLICE }]))
     })
   })
 
-  // The composition order IS behaviour: two slices declaring the same key resolve
-  // to whichever is spread last. Asserted against the emitted text rather than
-  // against the generator's own sort, so a reordering shows up as a diff.
-  //
-  // Against a FIXTURE, because the checked-in file is empty in a build that
-  // installs no feature package. The fixture declares the packages in reverse
-  // alphabetical order and gives the second-sorting one two slices, so both halves
-  // of the rule (sort by package, then keep the descriptor's order) do work.
   it('emits every declared slice once, sorted by package and then by declaration order', () => {
     withStores(['zebra-slice', 'alpha-slice', 'alpha-extra-slice'], (appRoot) => {
       withPackages(
@@ -133,17 +83,10 @@ describe('the generated mock-slice module', () => {
     })
   })
 
-  // The public product's own shape, and what the checked-in file holds here. A
-  // module that could not be emitted empty would make a community build
-  // impossible, so this goes through a fixture too: an overlay can replace the
-  // checked-in copy, and this case still catches a generator that stopped
-  // handling zero packages.
   it('emits a valid empty module when no feature is installed', () => {
     withPackages({}, (dir) => {
       const output = generate(dir)
       expect(output).toContain('export type ContributedSlices = Record<never, never>')
-      // Nothing is imported from a feature's slice: the type-only imports of
-      // StateCreator and MockDataState are erased and pull in no code.
       expect(output).not.toMatch(/^import createSlice_/m)
       expect(output).toContain(
         'createContributedSlices: StateCreator<MockDataState, [], [], ContributedSlices> = () => ({})'
@@ -197,17 +140,12 @@ describe('the generator refuses what would silently corrupt the mock store', () 
     })
   })
 
-  // A refusal the CLI has to carry out of the helper as a non-zero exit, not
-  // just one the helper knows how to throw.
   it('exits non-zero and names the package when a descriptor is refused', () => {
     withPackages({ kpis: descriptorWith(['@/stores/kpi-slize']) }, (dir) => {
       expect(() => generate(dir)).toThrow(/src\/features\/kpis\/index\.ts declares the mock slice/)
     })
   })
 
-  // A renderer that dropped a contribution, or spread one it never imported, would
-  // produce a file that compiled in the build that HAS the feature and failed only
-  // in the one that does not.
   it('imports exactly what it spreads', () => {
     const output = renderMockSlices([
       { pkg: 'my-feature', index: 0, specifier: '@/stores/a-slice' },

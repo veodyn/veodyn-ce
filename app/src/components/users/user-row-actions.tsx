@@ -11,8 +11,6 @@ interface UserRowActionsProps {
   onDelete: (user: RedashUser) => void
 }
 
-// Row-level action button for the admin user list: shows a different action
-// depending on the user's status (disabled, pending invitation, or active).
 export function UserRowActions({ user, onEnable, onDisable, onDelete }: UserRowActionsProps) {
   if (user.is_disabled) {
     return (

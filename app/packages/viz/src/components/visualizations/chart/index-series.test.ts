@@ -15,8 +15,6 @@ describe('indexSeries', () => {
   })
 
   it('puts two series of wildly different magnitude on one readable scale', () => {
-    // This is the whole point: 3 and 3_000_000 are incomparable raw, and
-    // identical once indexed.
     const out = indexSeries([{ x: 'a', p: 3, q: 3_000_000 }, { x: 'b', p: 6, q: 6_000_000 }], 'x', ['p', 'q'])
 
     expect(out[1].p).toBe(200)
@@ -32,8 +30,6 @@ describe('indexSeries', () => {
   })
 
   it('nulls a series that has no non-zero value, rather than leaving it unindexed', () => {
-    // Leaving it raw would put an unindexed series on an indexed axis, which
-    // is the lie this whole phase exists to remove.
     const out = indexSeries([{ x: 'a', p: 0 }, { x: 'b', p: 0 }], 'x', ['p'])
 
     expect(out[0].p).toBeNull()
@@ -61,9 +57,6 @@ describe('indexSeries', () => {
   })
 
   it('preserves direction for a negative-start series that rises, dividing by the base magnitude', () => {
-    // An ordinary profit-and-loss shape: rises monotonically from a deficit.
-    // Dividing by the signed base would invert this (see the module comment);
-    // dividing by its magnitude keeps the indexed sequence rising too.
     const out = indexSeries([{ x: 'a', p: -50 }, { x: 'b', p: -25 }, { x: 'c', p: 50 }], 'x', ['p'])
 
     expect(out[0].p).toBe(-100)

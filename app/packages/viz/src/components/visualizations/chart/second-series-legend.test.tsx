@@ -7,11 +7,6 @@ import { chartFrameHeight } from './chart-frame'
 import type { ResolvedChartConfig } from './resolve-config'
 import type { QueryResultData } from '../../../types/viz-data'
 
-// recharts' ResponsiveContainer measures its host div via
-// getBoundingClientRect in a useEffect and refuses to render children until it
-// sees a positive width and height. jsdom's layout engine always returns an
-// all-zero rect, so without this stub neither chart (nor its legend) mounts.
-// See line-area-chart.annotations.test.tsx for the same rationale.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 800,
@@ -32,9 +27,6 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// One ordinary column, one yRightCols column: seriesNamesFor only ever
-// returns the ordinary column, so a naive `seriesNames.length` reads 1 even
-// though the chart draws two coloured series, both on the single axis.
 const secondSeriesConfig: ResolvedChartConfig = {
   chartType: 'line',
   xCol: 'day',
@@ -89,10 +81,6 @@ describe('yRightCols series are counted for the legend and the frame', () => {
     expect(screen.getByRole('list', { name: 'Chart legend' })).toBeInTheDocument()
   })
 
-  // The line/area renderer has always passed `seriesOptions[name]?.name` for
-  // its right-axis marks; the bar renderer did not, so a rename written for a
-  // right-axis series by the editor's Series section was honored on one chart
-  // shape and silently dropped on the other.
   it('BarChart honors a rename for a yRightCols series in the legend', () => {
     const config = {
       ...secondSeriesConfig,

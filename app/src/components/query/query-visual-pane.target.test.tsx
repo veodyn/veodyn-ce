@@ -1,11 +1,3 @@
-// The builder composes SQL and only SQL, but the query is executed against
-// whichever data source the query is on, and plenty of them speak something
-// else: the regional runners take a JSON endpoint descriptor. Running Visual picks
-// against one of those used to reach the backend and come back as "Invalid
-// query JSON: Expecting value: line 1 column 1 (char 0)", which reads like a
-// bug in the query rather than a query aimed at the wrong kind of source.
-//
-// It is said in a hint under the picker and a title on Run, not a banner.
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
@@ -50,13 +42,10 @@ describe('QueryVisualPane data source targeting', () => {
 
     const run = await screen.findByRole('button', { name: 'Run' })
     expect(run).toBeDisabled()
-    // The reason rides on the dead control and under the picker that chose it.
-    // No banner: a disabled button does not need a paragraph over the top of it.
     expect(run).toHaveAttribute('title', 'Realtime API takes json, not SQL, so Run is off here.')
     expect(screen.getByText('Takes json, not SQL. Run is off.')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    // Not a dead end: PRO is where this source's own query language is written.
     expect(screen.getByRole('button', { name: 'Open in SQL Editor' })).toBeEnabled()
   })
 
@@ -65,15 +54,9 @@ describe('QueryVisualPane data source targeting', () => {
     renderWithProviders(<TargetHarness startOn={REALTIME.id} />)
 
     await user.click(await screen.findByRole('combobox', { name: 'Data source' }))
-    // Awaited, then read: the Select mounts its options into a portal, so a
-    // synchronous getAllByRole here races the open and finds an empty list
-    // under load. Once one option is up the rest are, so the list itself is
-    // still read in one go.
     await screen.findByRole('option', { name: WAREHOUSE.name })
     const offered = screen.getAllByRole('option').map((option) => option.textContent)
 
-    // The selected one stays listed or the trigger would have a value it cannot
-    // name. Nothing else that refuses SQL is offered at all.
     expect(offered).toEqual(['Warehouse', 'Operational', 'Realtime API'])
   })
 

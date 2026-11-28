@@ -1,12 +1,3 @@
-// Federation orchestrator: maps over the pluggable sources, threads the signal,
-// and flattens the results in source order. A failed source is logged and
-// dropped so one dead source cannot blank the set; an abort (superseded by a
-// newer keystroke) is neither logged nor counted. If nothing survives a real
-// failure the call throws, so useFederatedSearch surfaces isError and /search
-// renders its error branch instead of a misleading "No results".
-//
-// assembleSearchSources composes the community sources with whatever the
-// installed features contribute; a caller may pass its own list instead.
 import type { FeatureDescriptor } from '@/features'
 import { assembleSearchSources } from '@/features/search-sources'
 import { AppError, ErrorIds } from '@/lib/errorIds'

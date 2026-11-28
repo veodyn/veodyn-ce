@@ -1,14 +1,3 @@
-// What the mock contribution seam owes a build that is missing a feature.
-//
-// The property under test is one sentence and it is the whole task: a
-// collection nobody contributes reads as `[]`, never as `undefined`. Mock mode
-// is what `pnpm test:e2e` runs on and what the docs screenshots are produced
-// from, so the difference between those two is the difference between a screen
-// that says "no KPIs yet" and a screen that throws.
-//
-// Every case builds its own registry rather than mocking the module, the
-// pattern featureList, assembleSearchSources, Slot and the proposal seam all
-// follow.
 import { describe, expect, it, vi } from 'vitest'
 import { ErrorIds } from '@/lib/errorIds'
 import { hydrateMockData, reapplyMockData } from '@/stores/mock-data-hydration'
@@ -50,8 +39,6 @@ describe('assembleMockData', () => {
   })
 
   it('concatenates two features that seed the same collection, in featureList order', async () => {
-    // Unlike a slot or a proposal kind, a collection is a list, so two features
-    // both having rows for it is ordinary rather than a packaging mistake.
     const registry = {
       alerts: featureWith('alerts', async () => ({ feeds: ['from alerts'] })),
       kpis: featureWith('kpis', async () => ({ feeds: ['from kpis'] })),
@@ -63,8 +50,6 @@ describe('assembleMockData', () => {
   })
 
   it('drops one feature s fixtures when its loader rejects, and keeps the rest', async () => {
-    // A half-applied overlay. Mock mode has to keep running with that feature's
-    // collections empty, not fail to start.
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     const registry = {
       kpis: featureWith('kpis', async () => {
@@ -81,9 +66,6 @@ describe('assembleMockData', () => {
 
 describe('hydrateMockData', () => {
   it('leaves a collection nobody contributes as the empty array it already was', async () => {
-    // The bug class this seam can introduce, pinned. `kpis` must be [] and not
-    // undefined: `state.kpis.length` is on the community Home page and on
-    // /favorites, and one of those two values renders and the other throws.
     const store = storeStub()
 
     await hydrateMockData(store, {})
@@ -101,7 +83,6 @@ describe('hydrateMockData', () => {
     })
 
     expect(store.read().kpis).toEqual([{ id: 'otp' }])
-    // Untouched, and still an array rather than gone.
     expect(store.read().reports).toEqual([])
   })
 
@@ -146,9 +127,6 @@ describe('hydrateMockData', () => {
   })
 
   it('ignores a contribution naming a collection the store does not declare', async () => {
-    // Data with no reader. Letting it through would put a property on the state
-    // object that no type knows about, which is how a typo becomes a fixture
-    // nobody can find.
     const store = storeStub()
 
     await hydrateMockData(store, {

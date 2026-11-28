@@ -64,9 +64,6 @@ describe('redashApi error messages', () => {
 
 describe('redashApi null-body responses', () => {
   it('resolves a 204 instead of parsing the empty body as JSON', async () => {
-    // Redash answers DELETE /data_sources/:id with make_response("", 204).
-    // Parsing that threw SyntaxError, so deleteDataSource rejected and the
-    // deleted source stayed on screen even though the backend had removed it.
     server.use(
       http.delete('/api/node/data_sources/7', () => new HttpResponse(null, { status: 204 }))
     )

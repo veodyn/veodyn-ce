@@ -1,7 +1,3 @@
-// Sign Out used to be undone by the next navigation: loadSession() ran again,
-// saw mock mode, and handed the admin identity straight back. The control
-// looked like it worked, and a walkthrough found the authenticated shell
-// restored on the very next page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAuthStore } from '@/stores/auth-store'
 import { mockUsers } from '@/lib/mock-data'
@@ -26,8 +22,6 @@ describe('signing out of mock mode', () => {
     expect(await useAuthStore.getState().logout()).toBe(true)
     expect(useAuthStore.getState().isAuthenticated).toBe(false)
 
-    // A reload is a fresh store plus another loadSession, which is exactly the
-    // path that used to re-authenticate.
     resetStore()
     await useAuthStore.getState().loadSession()
 
@@ -43,7 +37,6 @@ describe('signing out of mock mode', () => {
     expect(await useAuthStore.getState().login('admin@example.com', 'mock')).toBe(true)
     expect(useAuthStore.getState().isAuthenticated).toBe(true)
 
-    // And the marker is gone, so the next reload does not sign them out again.
     resetStore()
     await useAuthStore.getState().loadSession()
     expect(useAuthStore.getState().isAuthenticated).toBe(true)
@@ -68,8 +61,6 @@ describe('switching mock identity', () => {
   })
 
   it('offers a second identity that can approve, so four-eyes is satisfiable', () => {
-    // Four-eyes needs two people who may publish. With only the admin, a report
-    // could be submitted for review and then approved by nobody.
     const publishers = mockUsers.filter(
       (user) => !user.is_disabled && !user.is_invitation_pending && user.groups.includes(1)
     )
@@ -84,10 +75,6 @@ describe('switching mock identity', () => {
 })
 
 
-// Only the server can clear the httpOnly `session` cookie. When that request
-// failed, logout dropped the client state anyway and reported nothing, so the
-// cookie survived, the middleware kept honouring it, and the next reload signed
-// the user straight back in.
 describe('signing out of a configured deployment', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -106,7 +93,6 @@ describe('signing out of a configured deployment', () => {
     store.setState({ currentUser: { id: 1 } as never, isAuthenticated: true, isLoading: false })
 
     expect(await store.getState().logout()).toBe(false)
-    // Still signed in, which is the truth: the session is still live.
     expect(store.getState().isAuthenticated).toBe(true)
   })
 

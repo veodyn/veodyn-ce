@@ -1,10 +1,3 @@
-/**
- * Edits to a parameter are pending until Apply commits them, so the bar has to
- * say so. Without it, a filled-in form and an applied form look identical, and
- * the run the viewer starts from anywhere else on the page silently uses the
- * old values. Redash solves it the same way: a count of pending changes on the
- * Apply control, and no way to execute past it.
- */
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -46,8 +39,6 @@ describe('ParametersBar pending changes', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 changes not applied')
   })
 
-  // Typing back to where you started is not a pending change. Counting it would
-  // leave the run blocked with nothing to apply.
   it('stops counting a parameter edited back to its original value', async () => {
     const user = userEvent.setup()
     renderWithProviders(<ParametersBar parameters={PARAMS} onChange={vi.fn()} />)
@@ -71,8 +62,6 @@ describe('ParametersBar pending changes', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
-  // A range value is an object, so an identity comparison calls it changed on
-  // every render and the run would be blocked with nothing to apply.
   it('compares a range by its dates, not by object identity', async () => {
     const user = userEvent.setup()
     const range: MockQueryParameter[] = [

@@ -1,6 +1,3 @@
-// The gate on the route itself, from both postures. Hiding the nav row is not
-// enough: a bookmarked or guessed /query-snippets has to stop at the server, or
-// the feature is off in the menu and on everywhere else.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
 const instance = vi.hoisted(() => ({ querySnippets: false }))
@@ -13,8 +10,6 @@ vi.mock('@/lib/config', () => ({
   },
 }))
 
-// The real notFound() throws a Next control-flow error; this stands in for it
-// so the test can tell "refused" from "rendered".
 const NOT_FOUND = new Error('NEXT_NOT_FOUND')
 vi.mock('next/navigation', () => ({
   notFound: () => {

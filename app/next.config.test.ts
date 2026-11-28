@@ -1,22 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// activePack() is the fail-loud guard that decides which fixture pack a build
-// bundles (see next.config.ts). Nothing used to call it directly: it only ran
-// as a side effect of building nextConfig.turbopack.resolveAlias, which no
-// suite exercises (tsc and Vitest never read next.config.ts). That gap is why
-// a broken ordering there (checking NEXT_PUBLIC_REDASH_URL before
-// NEXT_PUBLIC_DEMO_PACK, so an overlay build's own printed docker command
-// silently returned empty.ts) survived review. This file imports the module
-// directly and drives every branch, mocking node:fs's existsSync rather than
-// creating or deleting real files under src/lib/mock-data/packs/la.
-//
-// nextConfig calls activePack() eagerly, as a plain object property, so a
-// throwing branch surfaces as the `import()` itself rejecting rather than as
-// a call to a function the import returned. The success-path tests import
-// first, then also call the exported activePack() directly (same env and
-// mocks, so it agrees), since that direct call is what a future change to
-// this file is most likely to be exercised through.
-
 const existsSyncMock = vi.fn<(path: string) => boolean>();
 
 vi.mock("node:fs", () => {
@@ -74,12 +57,6 @@ describe("activePack", () => {
     expect(mod.activePack()).toBe("./src/lib/mock-data/packs/la/index.ts");
   });
 
-  // The path finding 1 was written about: following build-overlay.sh's
-  // printed docker command used to hit exactly this combination (the
-  // Dockerfile defaults NEXT_PUBLIC_REDASH_URL=1, and the command only
-  // overrode NEXT_PUBLIC_DEMO_PACK), and the old ordering silently returned
-  // empty.ts instead of failing. Pack presence is mocked true here, to prove
-  // the contradiction is what fails it, not a missing directory.
   it("real backend AND la requested: throws the contradiction error, regardless of pack presence", async () => {
     process.env.NEXT_PUBLIC_REDASH_URL = "https://redash.example.com";
     process.env.NEXT_PUBLIC_DEMO_PACK = "la";

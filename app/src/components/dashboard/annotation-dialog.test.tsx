@@ -9,22 +9,10 @@ import { AnnotationDialog } from './annotation-dialog'
 import type { Annotation } from '@veodyn/viz/types/annotation'
 import type { FeatureDescriptor } from '@/features/types'
 
-/**
- * Whatever a feature puts in the dashboard.annotationSuggest slot, standing in
- * for it.
- *
- * A function DECLARATION so the hoisted mock factory below can close over it.
- * What it draws is deliberately the plainest thing that answers the question
- * the dialog asks the registry: is there an affordance here or not.
- */
 function SuggestPanelStub() {
   return <Button variant="outline">Suggest annotations</Button>
 }
 
-// One contributor, declared here rather than inherited from whatever the tree
-// has installed. The last case is about the gate in front of the slot, and with
-// no contributor to gate it could only ever have said that nothing renders,
-// which is the same answer it gives when the gate is broken.
 vi.mock('@/features/generated-registry', () => {
   const FEATURES: Record<string, FeatureDescriptor> = {
     drafts: {
@@ -64,7 +52,6 @@ beforeEach(() => {
   deleteMutate.mockReset()
 })
 
-/** A create that answers the way the absent annotations backend does. */
 function createRejects(message: string) {
   createMutate.mockImplementation(
     (_payload: unknown, opts?: { onError?: (e: unknown) => void }) => {
@@ -141,8 +128,6 @@ describe('AnnotationDialog', () => {
 
     await user.click(screen.getByRole('button', { name: /add annotation/i }))
 
-    // Second argument is the success/error pair the form now hands the
-    // mutation, so the payload assertion reads the first argument alone.
     expect(createMutate.mock.calls[0][0]).toEqual({
       dashboard_id: 1,
       widget_id: null,
@@ -166,8 +151,6 @@ describe('AnnotationDialog', () => {
     expect(createMutate.mock.calls[0][0]).toMatchObject({ widget_id: 7 })
   })
 
-  // The write against a real Redash answered 405, and the form cleared itself
-  // regardless, so a discarded annotation looked exactly like a saved one.
   it('says so when the write is refused, instead of clearing as though it saved', async () => {
     const user = userEvent.setup()
     createRejects('Method Not Allowed')
@@ -177,7 +160,6 @@ describe('AnnotationDialog', () => {
 
     expect(screen.getByText(/was not saved/i)).toBeInTheDocument()
     expect(screen.getByText(/Method Not Allowed/)).toBeInTheDocument()
-    // The draft survives, so there is something left to retry.
     expect(screen.getByLabelText(/label/i)).toHaveValue('Signal outage')
   })
 
@@ -254,26 +236,16 @@ describe('AnnotationDialog', () => {
     expect(screen.getByLabelText('Start (UTC)*')).not.toHaveAttribute('aria-invalid', 'true')
   })
 
-  // Two gates in series, and this is the one the dialog owns. Whether the
-  // instance offers AI at all is config; whether this build has a feature that
-  // answers is the registry, stubbed at the top of this file with a contributor
-  // so that "nothing rendered" cannot pass for "correctly gated".
   it('mounts the suggestion affordance only when AI is enabled', async () => {
     const disabled = renderDialog(false)
     expect(
       screen.queryByRole('button', { name: 'Suggest annotations' })
     ).not.toBeInTheDocument()
-    // The dialog is community and is whole without the panel: the form and the
-    // list of existing annotations are here either way, which is also what a
-    // build with no contributor for dashboard.annotationSuggest shows.
     expect(screen.getByLabelText(/label/i)).toBeInTheDocument()
     expect(screen.getByText('K Line extension opens to the public')).toBeInTheDocument()
     disabled.unmount()
 
     renderDialog(true)
-    // Awaited, not synchronous: a contribution to dashboard.annotationSuggest
-    // comes through a loader, so it arrives a render after the dialog rather
-    // than with it.
     expect(
       await screen.findByRole('button', { name: 'Suggest annotations' })
     ).toBeInTheDocument()

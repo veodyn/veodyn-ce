@@ -1,17 +1,3 @@
-// Mock fixture aggregation surface. The DATA comes from ./packs/active, which
-// is the pack this build selected; the types are identical across packs and are
-// sourced from the pack-neutral packs/types/ directory.
-//
-// This file used to hold the selection itself, importing both packs and
-// choosing between them with a ternary on NEXT_PUBLIC_DEMO_PACK. Turbopack does
-// not dead-code-eliminate the unselected branch, so BOTH shipped to the browser
-// on every route: 388 KB of fixtures to use at most 196 KB of them, and all of
-// it dead in a build pointed at a real Redash. The comment here used to say so
-// and call the fix a follow-up.
-//
-// The follow-up is ./packs/active plus the resolveAlias in next.config.ts. One
-// module reference, one pack in the bundle, and ./packs/empty when there is a
-// real backend and no fixture will be read at all.
 export {
   mockUsers,
   currentUser,
@@ -32,10 +18,6 @@ export {
   mockCaptures,
   mockPublishedFeeds,
   mockPublishAttempts,
-  // Imported through the '@/' path rather than './packs/active' on purpose:
-  // turbopack.resolveAlias matches the specifier as WRITTEN, so a relative one
-  // would resolve past the alias and quietly ship both packs again. The alias
-  // key in next.config.ts is this exact string.
 } from '@/lib/mock-data/packs/active'
 
 export type { MockUser } from './packs/types/users'

@@ -10,11 +10,6 @@ import { Button } from '@/components/ui/button'
 import { useConfig } from '@/components/config/config-provider'
 import { PageContainer } from '@/components/layout/page-container'
 
-// Static, config-driven docs: how to reach this instance's data API. The
-// browser only ever calls same-origin /api/* proxy routes; backend keys stay
-// server-side. The base URL is this instance's own origin, read after mount so
-// the copyable examples carry real connection info (a placeholder covers the
-// first paint before the origin resolves, avoiding a hydration mismatch).
 const PLACEHOLDER_ORIGIN = 'https://your-instance.example'
 
 export default function ConnectApisPage() {
@@ -57,13 +52,6 @@ export default function ConnectApisPage() {
             <CardTitle>Authentication</CardTitle>
           </CardHeader>
           <CardContent>
-            {/* This used to document a session cookie and show
-                `curl --cookie "session=<your-session>"`, which is not something
-                the product will give you: there is nowhere to obtain that
-                cookie. The personal API key is the credential that exists, the
-                proxy already prefers a caller-supplied `Authorization` header
-                over everything else, and the MCP page next door was already
-                sending people to the same place for it. */}
             <p className="text-sm text-muted-foreground">
               Requests authenticate with your personal API key, sent as an{' '}
               <code className="font-mono text-xs">Authorization</code> header. Your key is on your{' '}

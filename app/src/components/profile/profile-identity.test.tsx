@@ -22,8 +22,6 @@ describe('ProfileIdentity', () => {
   })
 
   it('shows initials for the Gravatar URL Redash synthesises, not the identicon', () => {
-    // profile_image_url is never null against a real backend, so this, not the
-    // null above, is the case a signed-in person actually sees.
     const { container } = renderWithProviders(
       <ProfileIdentity
         user={{

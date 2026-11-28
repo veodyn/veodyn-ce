@@ -24,15 +24,6 @@ const on: TelemetryClientConfig = {
   consoleForwarding: false,
 }
 
-/**
- * Renders and then settles the DYNAMIC import of posthog-js.
- *
- * The provider imports the SDK inside its effect rather than at module scope,
- * so `init` lands a microtask after the render rather than during it. Every
- * case awaits this, including the ones asserting init was NOT called: without
- * the flush those would pass against a provider that initialises unconditionally
- * a tick later, which is the exact regression they exist to catch.
- */
 async function renderWith(config: TelemetryClientConfig) {
   const result = render(
     <TelemetryProvider config={config}>
@@ -67,13 +58,6 @@ describe('TelemetryProvider', () => {
   })
 
   it('does not initialise synchronously, which is what makes the import dynamic', async () => {
-    // The distinguishing assertion, and the reason the others are not enough.
-    // Every other case in this file awaits the flush first, so all of them
-    // would still pass against a static `import posthog from 'posthog-js'` with
-    // a synchronous effect body: the mocked init is called either way, just
-    // sooner. Only the state BEFORE the microtask queue drains tells the two
-    // apart, and keeping the SDK out of the synchronous path is the entire
-    // point of the change (227 KB off every route's critical path).
     render(
       <TelemetryProvider config={on}>
         <p>content</p>

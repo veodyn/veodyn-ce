@@ -1,7 +1,3 @@
-// Two admin pages showed their error text in plain red type but never
-// announced it: no role="alert", so a screen-reader user learned nothing had
-// gone wrong. Moving both onto the Alert primitive fixes that, since Alert
-// sets role="alert" itself.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
@@ -11,9 +7,6 @@ import { useAuthStore, type CurrentUser } from '@/stores/auth-store'
 import AdminJobsPage from './jobs/page'
 import AdminOutdatedPage from './outdated/page'
 
-// Both pages gate their real-backend query on this module constant. Forcing
-// it here is the same pattern the other real-mode suites in this repo use,
-// since USE_REAL_API is read at import time and cannot be flipped at runtime.
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 
 function signInAsAdmin() {
@@ -53,10 +46,6 @@ describe('admin page errors announce themselves', () => {
     )
     renderWithProviders(<AdminJobsPage />)
 
-    // Wait for the error text to actually be on screen (this resolves as soon
-    // as the failing fetch settles), then assert the accessible role
-    // synchronously. That way a missing role="alert" fails immediately on the
-    // assertion rather than waiting out findByRole's own polling timeout.
     await screen.findByText(/unavailable/i)
     expect(screen.queryByRole('alert')).toHaveTextContent(/unavailable/i)
   })

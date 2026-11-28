@@ -18,11 +18,8 @@ describe('GroupList permission surface', () => {
     serveGroupList([DATA_TEAM, BUILTIN])
     renderWithProviders(<GroupList onSelectGroup={vi.fn()} />)
 
-    // Positive first: both rows are on screen, so the absences below are about
-    // permission and not about a list that never loaded.
     expect(await screen.findByText('Data Team')).toBeInTheDocument()
     expect(screen.getByText('admin')).toBeInTheDocument()
-    // Members is not admin-gated: everyone can open a group to see who is in it.
     expect(screen.getAllByRole('button', { name: 'Members' })).toHaveLength(2)
 
     expect(newGroup()).not.toBeInTheDocument()
@@ -39,9 +36,6 @@ describe('GroupList permission surface', () => {
     expect(newGroup()).toBeInTheDocument()
     expect(deleteControl('Data Team')).toBeInTheDocument()
 
-    // The built-in groups are Redash's own: deleting one takes every
-    // permission in the instance with it. The row still renders and is still
-    // marked, it just carries no delete.
     expect(screen.getByText('admin')).toBeInTheDocument()
     expect(screen.getByText('built-in')).toBeInTheDocument()
     expect(deleteControl('admin')).not.toBeInTheDocument()
@@ -52,9 +46,6 @@ describe('GroupList permission surface', () => {
     serveGroupList([DATA_TEAM])
     renderWithProviders(<GroupList onSelectGroup={vi.fn()} />)
 
-    // An icon-only destructive control in a table of near-identical rows: the
-    // accessible name has to say WHICH group, not just "Delete", or a screen
-    // reader user hears the same label on every row.
     const control = await screen.findByRole('button', { name: 'Delete Data Team' })
     expect(control).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()

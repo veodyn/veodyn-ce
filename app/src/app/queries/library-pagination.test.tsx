@@ -9,10 +9,6 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import QueriesPage from '@/app/queries/page'
 
-// Against the real API, which is the only mode where the bug existed: in mock
-// mode the hooks always returned the whole array and merely labelled it
-// page_size 25, which is exactly why a library capped at 25 rows survived so
-// long unnoticed.
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 
 vi.mock('next/navigation', () => ({
@@ -27,9 +23,6 @@ vi.mock('@/components/shared/toast-provider', async () => {
   return { ...actual, useToast: () => ({ error: vi.fn(), success: vi.fn() }) }
 })
 
-// 120, so the set spans more than one server read (fetchAllPages asks for 100
-// at a time) AND more than one rendered page (25 at a time). A fixture of 30
-// would have exercised the second and silently passed the first.
 const TOTAL = 120
 
 const library = Array.from({ length: TOTAL }, (_, i) => ({
@@ -81,14 +74,10 @@ beforeEach(() => {
 afterEach(() => resetStores())
 
 describe('queries library pagination', () => {
-  // The regression this exists for: the All tab asked for one 25-row server
-  // page and rendered it whole, so a 300-query instance showed 25 rows, said
-  // "25 queries", and offered no way to reach the 26th.
   it('reads the whole library rather than the first server page', async () => {
     renderQueriesPage()
 
     expect(await screen.findByText(`${TOTAL} queries`)).toBeInTheDocument()
-    // More than one read, which is what distinguishes listAll from list.
     await waitFor(() => expect(requestedPages.length).toBeGreaterThan(1))
   })
 
@@ -98,7 +87,6 @@ describe('queries library pagination', () => {
 
     expect(screen.getByText('Library query 001')).toBeInTheDocument()
     expect(screen.queryByText('Library query 026')).not.toBeInTheDocument()
-    // 120 rows at 25 a page.
     expect(screen.getByText('Page 1 of 5')).toBeInTheDocument()
   })
 
@@ -131,8 +119,6 @@ describe('queries library pagination', () => {
     renderQueriesPage()
     await screen.findByText(`${TOTAL} queries`)
 
-    // Descending by name puts the highest-numbered query first. If sorting only
-    // saw the 25 rows already rendered, it would top out at "Library query 025".
     await user.click(screen.getByRole('button', { name: /name/i }))
     await user.click(screen.getByRole('button', { name: /name/i }))
 

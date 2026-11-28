@@ -1,9 +1,4 @@
 // @vitest-environment node
-//
-// Exactly ONE credential establishes identity, and only that one goes to
-// Redash. The first version forwarded the raw Cookie header, which on this
-// origin carries `session`, `csrf_token` AND `redash_api_key`: three
-// credentials, two of them secret, for a request that needed one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const REDASH = 'http://redash.test'
@@ -46,8 +41,6 @@ describe('resolveCredential', () => {
   it('prefers the stored key over the session, as the ordinary proxy does', async () => {
     const { resolveCredential } = await loadCaller()
 
-    // One identity order for the whole origin. A browser must not be a
-    // different user here than it is through /api/node/*.
     expect(resolveCredential(null, 'session=s; csrf_token=c; redash_api_key=stored')).toEqual({
       apiKey: 'stored',
       session: null,
@@ -58,11 +51,6 @@ describe('resolveCredential', () => {
   it('still resolves after the CSRF cookie expires, so mutations keep working', async () => {
     const { resolveCredential } = await loadCaller()
 
-    // Login writes `session` and `redash_api_key` for 30 days and `csrf_token`
-    // only for the browser session, so this is what reopening the browser looks
-    // like. Choosing the session here sends Redash a cookie-authenticated POST
-    // with no X-CSRF-TOKEN, which Flask-WTF refuses: run_query then fails for a
-    // caller the rest of the app serves fine. The key is CSRF-exempt.
     expect(resolveCredential(null, 'session=s; redash_api_key=stored')).toEqual({
       apiKey: 'stored',
       session: null,
@@ -93,8 +81,6 @@ describe('resolveCredential', () => {
   it('finds nothing in a cookie header that carries no credential', async () => {
     const { resolveCredential, hasCredential } = await loadCaller()
 
-    // `Cookie: theme=dark` used to count as a credential, so an anonymous
-    // caller got past the gate and had the endpoint call Redash for them.
     const credential = resolveCredential(null, 'theme=dark; sidebar=open')
 
     expect(credential).toEqual({ apiKey: null, session: null, csrfToken: null })

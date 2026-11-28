@@ -9,15 +9,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { makeDashboard, makeDataset, makeQuery } from '@/services/search/search-test-fixtures'
 import { CORE_SEARCH_SOURCE_TYPES, type SearchSource, type SearchSourceType } from '@/services/search/types'
 
-// The tag facet has its own suite (sources.tag-facet.test.ts), and the object
-// factories are shared from search-test-fixtures.ts, both so this file stays
-// under the repo's file-size limit.
-//
-// Only the community sources are covered here. A feature's source lives beside
-// its client (services/kpi/search-source.ts, services/report/search-source.ts)
-// and is tested there; that federated search receives it is pinned in
-// src/features/search-sources.test.ts.
-
 function getSource(type: SearchSourceType): SearchSource {
   const source = SEARCH_SOURCES.find((s) => s.type === type)
   if (!source) throw new Error(`no search source registered for type ${type}`)
@@ -54,10 +45,6 @@ describe('search sources', () => {
     })
   })
 
-  // Exactly the core types and nothing else. A feature's source is not in this
-  // array at all any more: it arrives through the registry, and that the
-  // assembled list covers the registry's own idea of which search types exist
-  // is asserted in src/features/search-sources.test.ts.
   it('registers the three community source types, and no feature ones', () => {
     expect(SEARCH_SOURCES.map((s) => s.type)).toEqual([...CORE_SEARCH_SOURCE_TYPES])
   })
@@ -128,9 +115,6 @@ describe('search sources', () => {
     expect(await source.search('bus', {})).toEqual([])
   })
 
-  // Mock mode hid every draft while Redash returns them (include_drafts=True on
-  // both branches of the queries handler), so the same search disagreed between
-  // local and stage.
   it('includes drafts, and still excludes archived, as the backend does', async () => {
     useMockDataStore.setState({
       queries: [

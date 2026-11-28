@@ -23,7 +23,6 @@ interface BarChartRendererProps {
   config: ResolvedChartConfig
   chartData: Record<string, unknown>[]
   data: QueryResultData
-  /** The display formats from Settings > Formats (see ChartRenderer). */
   patterns: DisplayPatterns
 }
 
@@ -34,40 +33,19 @@ export function BarChart({ config, chartData, data, patterns }: BarChartRenderer
   const isPercent = config.stacking === 'percent'
   const valueFormatter = isPercent ? (v: number) => `${formatCompactNumber(v)}%` : formatCompactNumber
   const layout = config.swappedAxes ? 'vertical' : 'horizontal'
-  // Bars size themselves against a category band, so the x axis stays
-  // categorical here and only takes the span-aware tick labels. In categorical
-  // mode the plan hands back the same rows it was given, so the table twin and
-  // the summary below read the same values either way.
   const xAxis = useMemo(
     () => planXAxis(config, chartData, patterns, { categorical: true }),
     [config, chartData, patterns],
   )
-  // The right-axis series only draw as their own Bars in horizontal layout
-  // (see below), so the legend condition and the frame's reserved band both
-  // need this combined count, not seriesNames.length alone, or that series
-  // draws a bar with no legend entry and no room reserved for it.
-  // rightAxisSeriesNamesFor expands to one name per (series, right column)
-  // pair once a series column pivots the chart (see resolve-config.ts).
   const rightAxisSeriesNames = rightAxisSeriesNamesFor(config, data)
   const legendSeriesCount = seriesNames.length + (layout === 'horizontal' ? rightAxisSeriesNames.length : 0)
-  // The summary must describe exactly what this chart draws: the
-  // right-axis series only render as Bars in horizontal layout (below), so a
-  // vertical (swapped) layout must drop them too, or the summary would report
-  // a range taken from a series the chart never draws.
   const summarySeriesNames = layout === 'horizontal' ? [...seriesNames, ...rightAxisSeriesNames] : seriesNames
   const summary = chartSummary(config, chartData, summarySeriesNames, patterns)
-  // Whether the rounded data-end is honest on this chart: recharts rounds the
-  // same corners at either sign, so one negative anywhere squares every bar
-  // rather than rounding a corner that sits on the baseline. Keyed on the
-  // series list as a string, since the array itself is rebuilt every render.
   const hasNegative = useMemo(
     () => hasNegativeValue(chartData, summarySeriesNames),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [chartData, JSON.stringify(summarySeriesNames)]
   )
-  // Only a stack has touching segments to separate; a grouped chart already
-  // has BAR_GAP between its bars, and stroking them there would shave a pixel
-  // off both sides of each one for nothing.
   const stackGap = stackId ? STACK_SEGMENT_GAP : undefined
 
   return (
@@ -81,12 +59,6 @@ export function BarChart({ config, chartData, data, patterns }: BarChartRenderer
           <CartesianGrid {...GRID} />
           {layout === 'vertical' ? (
             <>
-              {/* The value axis runs along the bottom in this layout, so the
-                  headroom every other value axis takes at the top of the plot
-                  is taken at its right-hand end instead. Bars draw from a
-                  baseline, so this one keeps the 0 floor recharts gives it by
-                  default rather than the data-derived floor yAxisPropsFor
-                  picks, which would cut the bars off at their own minimum. */}
               <XAxis
                 type="number"
                 domain={BASELINE_VALUE_DOMAIN}
@@ -106,10 +78,6 @@ export function BarChart({ config, chartData, data, patterns }: BarChartRenderer
             </>
           ) : (
             <>
-              {/* The plan decides what this axis MEANS (its dataKey and its
-                  span-aware tick labels); the chrome tokens come after it and
-                  win on presentation. A categorical plan never returns a tick
-                  element, only the styling object the tokens replace here. */}
               <XAxis {...xAxis.props} {...AXIS_LINE} tick={AXIS_TICK} />
               <YAxis
                 {...AXIS_LINE}
@@ -144,8 +112,6 @@ export function BarChart({ config, chartData, data, patterns }: BarChartRenderer
               name={config.seriesOptions[name]?.name ?? name}
               fill={resolveSeriesColor(name, i, { seriesOptions: config.seriesOptions })}
               stackId={stackId}
-              // In a stack only the topmost segment ends the bar; every other
-              // one has a neighbour sitting on it and stays square.
               radius={barRadius({ layout, isDataEnd: stackId == null || i === seriesNames.length - 1, hasNegative })}
               {...stackGap}
               {...SERIES_ANIMATION}
@@ -164,8 +130,6 @@ export function BarChart({ config, chartData, data, patterns }: BarChartRenderer
               dataKey={name}
               name={config.seriesOptions[name]?.name ?? name}
               fill={resolveSeriesColor(name, seriesNames.length + i, { seriesOptions: config.seriesOptions })}
-              // Never stacked (no stackId above), so every one of these is its
-              // own whole bar and ends in a rounded cap.
               radius={barRadius({ layout, isDataEnd: true, hasNegative })}
               {...SERIES_ANIMATION}
             />

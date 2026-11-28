@@ -1,10 +1,5 @@
 'use client'
 
-// The PRO editor stacked over its results, with a pointer- and
-// keyboard-operable splitter between them. Pulled out of QueryEditorPage so
-// the height-persistence hook and the resize callback that reads its state
-// stay next to the JSX that drives them, rather than the page threading a raw
-// setter through.
 import type { ComponentProps } from 'react'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { QueryEditor } from './query-editor'

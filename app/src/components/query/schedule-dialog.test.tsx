@@ -30,8 +30,6 @@ describe('ScheduleDialog', () => {
 
     expect(screen.getByLabelText(/refresh every/i)).toBeInTheDocument()
 
-    // At Time, On Day and Until only render once the interval selected makes
-    // them relevant, so pick "Every week" to bring all three into the DOM.
     await user.click(screen.getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'Every week' }))
 

@@ -31,9 +31,6 @@ export default function NewDestinationPage() {
   const typeSchema = types?.find((t) => t.type === selectedType)
   const fields = schemaFields(typeSchema?.configuration_schema)
 
-  // Values belong to the schema they were typed into. Picking Slack, filling
-  // it, going back and picking PagerDuty used to carry the Slack webhook URL
-  // into a form that has no such field, and send it.
   const selectType = (type: string) => {
     if (type !== selectedType) {
       form.reset()
@@ -60,9 +57,6 @@ export default function NewDestinationPage() {
     try {
       await createDestination.mutateAsync({ name: name.trim(), type: selectedType, options })
     } catch (err) {
-      // Every value stays on screen. A refused create used to reject the
-      // promise, skip the navigation and say nothing at all, so the page just
-      // sat there looking like the button had not been pressed.
       const message = err instanceof Error ? err.message : 'Could not create the destination.'
       setError(message)
       toast.error(message)
@@ -71,8 +65,6 @@ export default function NewDestinationPage() {
     router.push('/destinations')
   }
 
-  // Both steps share one container so the header and the card do not jump
-  // width between picking a type and configuring it.
   return (
     <PageContainer width="narrow">
       {selectedType === null ? (
@@ -90,8 +82,6 @@ export default function NewDestinationPage() {
                 onClick={() => selectType(t.type)}
                 className="h-auto w-full rounded-xl p-0 hover:bg-transparent active:translate-y-0 dark:hover:bg-transparent"
               >
-                {/* Same clipping the data-source picker had; the enabled list is
-                    server-side, so a type name here is not bounded by this tree. */}
                 <Card className="h-full w-full flex-row items-center gap-3 px-4 transition-colors hover:ring-primary/50">
                   <DestinationIcon type={t.type} className="h-6 w-6 shrink-0 text-primary" />
                   <span className="line-clamp-2 min-w-0 flex-1 text-left font-medium whitespace-normal wrap-break-word">{t.name}</span>

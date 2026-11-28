@@ -14,11 +14,6 @@ const columns: QueryResultColumn[] = [
   { name: 'active_users', friendly_name: 'Active Users', type: 'integer' },
 ]
 
-// Every field is seeded with a DIFFERENT column, and `mode` is an unrelated key
-// nothing in this editor touches. So a control reading the wrong option key
-// shows the wrong column name, and one that writes without spreading the
-// existing options drops `mode` on the floor. Both fail rather than passing on
-// a value that happened to match.
 const seededOptions = {
   dateColumn: 'signup_week',
   stageColumn: 'week_number',
@@ -27,12 +22,6 @@ const seededOptions = {
   mode: 'simple',
 }
 
-// These editors render the shadcn/base-ui Select, not a native <select>: the
-// trigger is a button showing the option's label, so state is read as text and
-// a change is a click on the trigger followed by a click on the option. Each
-// control is reached by its ACCESSIBLE NAME, not by its index in
-// getAllByRole('combobox'), so the test also asserts the label is connected to
-// the trigger rather than sitting beside it naming nothing.
 const cohortSelect = () => screen.getByRole('combobox', { name: 'Cohort Column' })
 const stageSelect = () => screen.getByRole('combobox', { name: 'Stage Column' })
 const totalSelect = () => screen.getByRole('combobox', { name: 'Cohort Total Column' })
@@ -51,8 +40,6 @@ describe('CohortEditor', () => {
     expect(valueSelect()).toHaveTextContent('active_users')
   })
 
-  // An editor that wrote its own defaults on mount would rewrite the stored
-  // JSON of every saved cohort the first time an author opened it.
   it('does not call onChange on mount', () => {
     const onChange = vi.fn()
 
@@ -71,8 +58,6 @@ describe('CohortEditor', () => {
     expect(screen.queryByText(/still needed/i)).not.toBeInTheDocument()
   })
 
-  // buildCohortModel returns an empty grid unless all four are set, so an
-  // author who set two of them sees a blank visualization with no explanation.
   it('names the columns still missing, and only those', () => {
     renderWithProviders(
       <CohortEditor
@@ -89,10 +74,6 @@ describe('CohortEditor', () => {
   })
 })
 
-// One test per control, each asserting the WHOLE payload. Asserting only the
-// changed key would pass an implementation that writes to a sibling key (the
-// four are interchangeable strings over the same column list) or that drops
-// the rest of the options.
 describe('CohortEditor writes each column to its own option key', () => {
   it('writes dateColumn when the Cohort Column changes', async () => {
     const user = userEvent.setup()
@@ -174,8 +155,6 @@ describe('CohortEditor writes each column to its own option key', () => {
     })
   })
 
-  // The reset item the map and counter editors had to grow: without it a
-  // column picked by mistake can never be put back to unset.
   it('clears the column back to unset when the empty option is chosen', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

@@ -12,10 +12,6 @@ export function useAnnotations(dashboardId: number) {
   return useQuery({
     queryKey: ['annotations', dashboardId],
     queryFn: () => {
-      // The write surface is gated on ANNOTATIONS_SUPPORTED and this read was
-      // not, so every dashboard load asked a backend with no such route and
-      // took a 404 no reader ever saw. Nothing can be listed where nothing can
-      // be stored.
       if (!ANNOTATIONS_SUPPORTED) return []
       if (USE_REAL_API) {
         return annotationsService.list(dashboardId)

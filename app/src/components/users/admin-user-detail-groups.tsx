@@ -8,13 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { RedashGroup } from './user-detail-types'
 import { SUBSECTION_HEADING } from '@/lib/section-heading'
 
-// ---------------------------------------------------------------------------
-// Groups card: the member's current groups plus an admin-only "add to group"
-// selector. Extracted from admin-user-detail.tsx to keep that file under the
-// file-size seam; stays a thin presentational list over group ids the
-// parent owns.
-//
-
 interface AdminUserDetailGroupsProps {
   userGroupIds: number[]
   groupMap: Map<number, RedashGroup>
@@ -45,8 +38,6 @@ export function AdminUserDetailGroups({
         </div>
       </CardHeader>
       <CardContent>
-        {/* A group is a short name and maybe a Remove button, so the rows read as
-            a list rather than as page-wide bars. */}
         <div className="max-w-md space-y-2">
           {userGroupIds.map((gId) => {
             const g = groupMap.get(gId)
@@ -54,9 +45,6 @@ export function AdminUserDetailGroups({
               <div key={gId} className="flex items-center justify-between rounded-md border px-3 py-2">
                 <div className="flex items-center gap-2">
                   <span className="text-sm">{g?.name ?? `Group ${gId}`}</span>
-                  {/* Outline rather than a variant with a fill: the sibling
-                      chips on this route colour account status, and a built-in
-                      group is a fact about the group, not a state of it. */}
                   {g?.type === 'builtin' && (
                     <Badge variant="outline" className="text-muted-foreground">
                       built-in

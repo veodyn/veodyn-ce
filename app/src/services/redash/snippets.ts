@@ -1,7 +1,3 @@
-/**
- * Query snippets against the real Redash backend.
- */
-
 import { redashApi } from '@/services/api-client'
 import type { MockQuerySnippet } from '@/lib/mock-data'
 

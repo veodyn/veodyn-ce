@@ -1,11 +1,3 @@
-// The write path for the three kinds veodyn-api owns. What is pinned here is
-// what the cache holds after a write, not which TanStack call was made: a spy
-// on `cancelQueries` or `invalidateQueries` would pass an implementation that
-// made the call against the wrong key.
-//
-// The real tag client runs; only `fetch` is stubbed, so the error envelope
-// veodyn-api puts on the wire is parsed by the code that will parse it in
-// production rather than by the test.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
@@ -35,12 +27,10 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
-/** The envelope veodyn-api puts every refusal in (`veodyn_api/errors.py`). */
 function errorBody(id: string, message: string) {
   return { error: { id, message } }
 }
 
-/** A detail page: the object's own query, plus the control's save callback. */
 function harness(queryFn: () => Promise<CachedKpi>) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const { result } = renderHook(
@@ -70,20 +60,11 @@ afterEach(() => {
 })
 
 describe('useObjectTags, a successful write', () => {
-  // The failure this rejects: a GET issued before the write answers during it,
-  // putting pre-write data back, so the chip someone just added vanishes off
-  // the screen while their save is still in the air.
-  //
-  // The write here never answers, so nothing but the cancellation can keep the
-  // optimistic array on screen. Invalidating on success does not cover this
-  // window: there has been no success yet.
   it('is not undone by a detail GET that was in flight when the write started', async () => {
     const release: Array<() => void> = []
     let staleAnswered = false
     const queryFn = vi.fn(async (): Promise<CachedKpi> => {
       if (queryFn.mock.calls.length === 2) {
-        // The older GET: window focus, a poll, a sibling mounting. It read
-        // before the write and hangs until this test lets it answer.
         await new Promise<void>((resolve) => release.push(resolve))
         staleAnswered = true
       }
@@ -96,12 +77,10 @@ describe('useObjectTags, a successful write', () => {
     act(() => void qc.refetchQueries({ queryKey: DETAIL }))
     await waitFor(() => expect(queryFn).toHaveBeenCalledTimes(2))
 
-    // Never answers, so the write stays in flight for the rest of the test.
     vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise<Response>(() => {}))
     act(() => result.current.tags.saveTags(['rail']))
     await waitFor(() => expect(cachedTags(qc)).toEqual(['rail']))
 
-    // The older GET answers now, carrying the object as it was before the write.
     act(() => release[0]?.())
     await waitFor(() => expect(staleAnswered).toBe(true))
     await act(async () => {
@@ -112,9 +91,6 @@ describe('useObjectTags, a successful write', () => {
   })
 
   it('refetches the detail entry rather than trusting the response it patched in', async () => {
-    // The mutation response is hand-written into the cache, which is not the
-    // same as having read the object. A tag someone else added in the meantime,
-    // or any other field the write moved, arrives only on a real read.
     const queryFn = vi.fn(async (): Promise<CachedKpi> => {
       return queryFn.mock.calls.length === 1 ? kpi([]) : kpi(['rail', 'fleet'])
     })
@@ -129,10 +105,6 @@ describe('useObjectTags, a successful write', () => {
 })
 
 describe('useObjectTags, a refused write', () => {
-  // Two writes in flight at once, both refused. The rollback snapshot cannot
-  // settle this alone: the second call captured the FIRST one's optimistic
-  // array, so whichever failure is handled last decides what stays on screen,
-  // and one of those two answers is a tag the server never stored.
   it('converges on the server value when two overlapping writes both fail', async () => {
     const { qc, result } = harness(async () => kpi(['domain:rail']))
     await waitFor(() => expect(result.current.query.data).toEqual(kpi(['domain:rail'])))
@@ -144,12 +116,8 @@ describe('useObjectTags, a refused write', () => {
 
     act(() => result.current.tags.saveTags(['domain:rail', 'alpha']))
     act(() => result.current.tags.saveTags(['domain:rail', 'alpha', 'beta']))
-    // Both optimistic writes landed, in order, which is what makes the second
-    // one's rollback snapshot the intermediate array rather than server truth.
     await waitFor(() => expect(cachedTags(qc)).toEqual(['domain:rail', 'alpha', 'beta']))
 
-    // The second failure is handled last, so its snapshot is the one that would
-    // win: ["domain:rail", "alpha"], which is the state this test rejects.
     await act(async () => {
       refuse[0]?.(jsonResponse(errorBody('VEODYN_KPI_NOT_FOUND', 'gone'), 404))
       refuse[1]?.(jsonResponse(errorBody('VEODYN_KPI_NOT_FOUND', 'gone'), 404))
@@ -176,15 +144,6 @@ describe('useObjectTags failure messages', () => {
     expect(message).toContain('domain:')
   })
 
-  // The bug this rejects: every 422 read as a reserved prefix. veodyn-api also
-  // answers 422 for a tag over 100 characters and a set over 50 tags, and
-  // telling that person to change a prefix they never typed is a false
-  // remediation.
-  //
-  // The two caps are asserted apart rather than together. They are separate
-  // causes on the wire with separate remediations, and a single test accepting
-  // either message would pass an implementation that answered "shorten this
-  // tag" to someone who hit the count cap.
   it('names the length cap, and only it, when a tag is too long', async () => {
     const message = await refuseWith(errorBody('VEODYN_TAG_TOO_LONG', 'too long'), 422)
     expect(message).not.toContain('domain:')
@@ -199,8 +158,6 @@ describe('useObjectTags failure messages', () => {
     expect(message).not.toContain('100')
   })
 
-  // A body the endpoint could not read is no longer a size violation: it must
-  // not claim a cap the caller never hit.
   it('stays generic for an unreadable body', async () => {
     const message = await refuseWith(errorBody('VEODYN_INVALID_REQUEST', 'not a list'), 422)
     expect(message).toBe('Could not save those tags.')

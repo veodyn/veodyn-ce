@@ -13,7 +13,6 @@ interface SystemInfoSectionProps {
   value: Record<string, string>
   onChange: (field: string, next: string) => void
   errors: Record<string, string>
-  /** The timezone enum this deployment's capabilities read reported. */
   timezones: string[]
 }
 
@@ -22,15 +21,6 @@ const LANGUAGE_SUGGESTIONS: Suggestion[] = LANGUAGE_SUBTAGS.map(([value, label])
   label,
 }))
 
-// What system_information.json declares and no query returns. Typed in rather
-// than mapped, and rendered from the version because 3.0 requires two fields
-// 2.3 does not.
-//
-// Two of these fields have a vocabulary GBFS defines, so neither is left to be
-// remembered: timezone is an enum in the schema the validator judges a publish
-// against, language a pattern with a list of subtags behind it. A field whose
-// vocabulary arrived empty falls back to the plain text input, which is what a
-// capabilities read that failed or has not landed yet leaves behind.
 export function SystemInfoSection({
   version,
   value,

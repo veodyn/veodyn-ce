@@ -208,7 +208,6 @@ describe('AiPromptBar', () => {
 
     await waitFor(() => expect(aborted).toBe(true))
     release?.()
-    // The abandoned response never reaches the editor callback.
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(onGenerated).not.toHaveBeenCalled()
   })
@@ -237,17 +236,14 @@ describe('AiPromptBar', () => {
       expect(screen.getByRole('button', { name: 'Generating draft' })).toBeDisabled()
     )
 
-    // The analyst edits the editor by hand while the generation is still pending.
     await user.clear(screen.getByLabelText('SQL draft'))
     await user.type(screen.getByLabelText('SQL draft'), 'SELECT route FROM trips')
 
-    // The older response resolves against an editor that has since moved on.
     release?.()
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Generate draft' })).toBeEnabled()
     )
 
-    // The manual edit survives: the stale draft never overwrites it.
     expect(screen.getByLabelText('SQL draft')).toHaveValue('SELECT route FROM trips')
     expect(onGenerated).not.toHaveBeenCalled()
   })

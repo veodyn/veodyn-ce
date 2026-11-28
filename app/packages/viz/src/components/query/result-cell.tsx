@@ -11,18 +11,10 @@ import {
 interface ResultCellProps {
   value: unknown
   row: Record<string, unknown>
-  /** The column's data type, used when nothing overrides how it is drawn. */
   columnType: string
   config?: ColumnDisplayOptions
 }
 
-/**
- * One table cell, drawn the way its column says to (Redash's `displayAs`).
- *
- * Every kind falls back to plain text when its template resolves to nothing.
- * A column marked as a link but never given a URL is not a link, and an anchor
- * that goes nowhere is worse than the value it replaced.
- */
 export function ResultCell({ value, row, columnType, config }: ResultCellProps) {
   const formats = useVizFormats()
   const displayAs = config?.displayAs

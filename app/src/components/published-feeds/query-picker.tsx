@@ -16,15 +16,6 @@ interface QueryPickerProps {
   sourceIsNotAQuery?: boolean
 }
 
-/**
- * Modelled on add-widget-search: an InputGroup search box over
- * `useQueries({ search })`, then a scrolling list of ghost buttons.
- *
- * Not a combobox: this repo has no combobox primitive. Once a query is
- * picked, the search and the list disappear behind a one-line summary with a
- * "Change" control, so the rest of the form (mapping, on-failure) is not
- * competing with a long result list for screen space.
- */
 export function QueryPicker({
   selectedQueryId,
   onSelect,

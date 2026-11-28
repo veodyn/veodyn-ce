@@ -1,10 +1,4 @@
 // @vitest-environment node
-//
-// The four mutating verbs and the way upstream failures come back. Each verb
-// is its own export, so a missing body forward or a swapped method only shows
-// up on the verb that has it. The response side matters too: a proxy that
-// flattens every upstream status into 200 hides Redash's own permission
-// answers from the client.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -71,7 +65,6 @@ describe('mutating verbs', () => {
       expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://redash.example/api/queries/8')
       expect(opts.method).toBe(method)
       expect(opts.body).toBe(payload)
-      // A followed 302 would swallow Redash's login redirect.
       expect(opts.redirect).toBe('manual')
       expect((opts.headers as Record<string, string>)['Content-Type']).toBe('application/json')
     }
@@ -118,9 +111,6 @@ describe('mutating verbs', () => {
   )
 })
 
-// The URL the API-key dialog hands out: a results path with ?api_key=. The
-// key is the whole credential (Redash validates it), so the gate must let it
-// through with no session, and must not widen beyond the results paths.
 describe('per-query api_key access', () => {
   it('forwards an unauthenticated results GET that carries api_key', async () => {
     const fetchMock = stubFetch()
@@ -187,8 +177,6 @@ describe('upstream failures', () => {
     )
 
     expect(res.status).toBe(status)
-    // The client's error handling reads the upstream message, so the body has
-    // to survive as well as the status.
     expect(await res.json()).toEqual({ message: 'upstream said so' })
     expect(res.headers.get('Cache-Control')).toBe('no-store')
   })

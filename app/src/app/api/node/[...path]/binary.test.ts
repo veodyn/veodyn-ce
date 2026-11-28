@@ -1,12 +1,4 @@
 // @vitest-environment node
-//
-// The Redash proxy has to carry a response back byte for byte.
-//
-// It read every response with `response.text()` (the if/else on content type
-// had identical branches), so anything that is not text came back decoded as
-// UTF-8. That silently corrupts every binary body Redash can produce: the
-// xlsx a query result exports to is the one that matters here, and a corrupt
-// spreadsheet does not announce itself, it just fails to open.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -18,11 +10,9 @@ async function loadRoute() {
   return import('./route')
 }
 
-/** A byte sequence that is not valid UTF-8, which is what makes this testable. */
 const XLSX_BYTES = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0xff, 0xfe, 0x00, 0x80, 0x91])
 
 function request(path: string) {
-  // NextRequest, not Request: the handler reads nextUrl.searchParams.
   return new NextRequest(`http://localhost/api/node/${path}`, {
     method: 'GET',
     headers: { cookie: 'session=abc' },
@@ -69,8 +59,6 @@ describe('a binary response from Redash', () => {
     expect(res.headers.get('Content-Type')).toBe('application/octet-stream')
   })
 
-  // The filename Redash chose has to survive, or every export lands as
-  // "results.xlsx" regardless of which query produced it.
   it('forwards the download filename Redash set', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(XLSX_BYTES, {
