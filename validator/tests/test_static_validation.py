@@ -1,12 +1,3 @@
-"""Wiring tests against the REAL gtfs_validator package: `validate_static_archive`
-runs the actual pipeline against a real archive on disk, so these prove the
-report/summary/system_errors plumbing works against the package rather than
-against this project's own mental model of it.
-
-`test_routes.py` covers the HTTP layer with the package boundary faked; this
-covers the one piece that must not be faked.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -48,9 +39,6 @@ def test_valid_archive_opens_with_no_system_errors(tmp_path: Path) -> None:
 
 
 def test_valid_archive_summary_carries_the_run_metrics(tmp_path: Path) -> None:
-    """The successful summary must match what the package's own CLI produces:
-    a populated memory register and a real elapsed time, not the `None`s a
-    caller that supplies no register gets (see README.md's parity claim)."""
     archive_path = _write_archive(tmp_path)
 
     result = validate_static_archive(archive_path, gtfs_input="test-fixture://minimal")
@@ -62,9 +50,6 @@ def test_valid_archive_summary_carries_the_run_metrics(tmp_path: Path) -> None:
 
 
 def test_corrupt_archive_is_reported_in_system_errors_not_raised(tmp_path: Path) -> None:
-    """The package's own semantics: an archive that will not open is recorded
-    in system_errors rather than raised, so the endpoint answers 200 with the
-    failure inside `systemErrors` (see README.md for the reasoning)."""
     archive_path = _write_archive(tmp_path, content=b"not a zip file at all")
 
     result = validate_static_archive(archive_path, gtfs_input="test-fixture://corrupt")
@@ -76,15 +61,10 @@ def test_corrupt_archive_is_reported_in_system_errors_not_raised(tmp_path: Path)
 
 
 def test_report_containing_decimal_context_serializes_via_dumps_json(tmp_path: Path) -> None:
-    """Notices can carry a raw Decimal in their context (see the reference
-    package's `typing_checks.check_number`). The response layer must route
-    through the package's own `dumps_json` rather than stdlib `json.dumps`,
-    which cannot serialize a Decimal at all and 500s instead of returning the
-    report."""
     archive_path = _write_archive(tmp_path, content=archive_with_decimal_price_bytes())
 
     result = validate_static_archive(archive_path, gtfs_input="test-fixture://decimal-price")
 
     notices = cast(list[dict[str, Any]], cast(dict[str, Any], result["report"])["notices"])
     assert any(n["code"] == "number_out_of_range" for n in notices)
-    dumps_json(result)  # must not raise TypeError: Object of type Decimal is not JSON serializable
+    dumps_json(result)

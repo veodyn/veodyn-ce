@@ -1,9 +1,3 @@
-"""HTTP contract tests, with the package boundary faked per the brief: no real
-`prepare_feed` or `validate` call happens here. `test_validation_wiring.py`
-covers the real package; this covers status codes, request parsing and how
-`routes.py` reacts to each failure the cache and `run_validation` can raise.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -23,9 +17,6 @@ GTFS_URL = "https://example.org/gtfs.zip"
 
 
 class _FakeCache:
-    """Stands in for `PreparedFeedCache`: returns a sentinel, or raises what
-    the test tells it to, without touching the network or the package."""
-
     def __init__(self, *, raises: Exception | None = None) -> None:
         self.raises = raises
         self.calls: list[str] = []
@@ -180,10 +171,6 @@ def test_static_fetch_error_returns_502() -> None:
 
 
 def test_oversized_request_body_returns_413() -> None:
-    """`MaxBodySizeMiddleware` is app-wide: `/validate`'s own realtime upload
-    has the same unbounded-read exposure `/validate-static` did, since it
-    reads `feed` fully with `feed.read()` and has no per-route cap of its
-    own."""
     client = _client(_FakeCache(), max_compressed_bytes=10)
 
     response = client.post(
