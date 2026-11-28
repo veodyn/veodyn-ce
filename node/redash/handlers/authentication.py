@@ -7,7 +7,12 @@ from itsdangerous import BadSignature, SignatureExpired
 from sqlalchemy.orm.exc import NoResultFound
 
 from redash import __version__, limiter, models, settings
-from redash.authentication import current_org, get_login_url, get_next_path
+from redash.authentication import (
+    current_org,
+    get_login_url,
+    get_next_path,
+    login_throttle,
+)
 from redash.authentication.account import (
     INVITE_SALT,
     RESET_SALT,
@@ -339,24 +344,32 @@ def login(org_slug=None):
     if current_user.is_authenticated:
         return redirect(next_path)
 
+    status_code = 200
     if request.method == "POST" and current_org.get_setting("auth_password_login_enabled"):
-        try:
-            org = current_org._get_current_object()
-            user = models.User.get_by_email_and_org(request.form["email"], org)
-            if user and not user.is_disabled and user.verify_password(request.form["password"]):
-                remember = "remember" in request.form
-                login_user(user, remember=remember)
-                return redirect(next_path)
-            else:
+        org = current_org._get_current_object()
+        if login_throttle.is_locked(org, request.form["email"]):
+            flash("Too many sign-in attempts. Try again later.")
+            status_code = 429
+        else:
+            try:
+                user = models.User.get_by_email_and_org(request.form["email"], org)
+                if user and not user.is_disabled and user.verify_password(request.form["password"]):
+                    login_throttle.clear(org, request.form["email"])
+                    remember = "remember" in request.form
+                    login_user(user, remember=remember)
+                    return redirect(next_path)
+                else:
+                    login_throttle.record_failure(org, request.form["email"])
+                    flash("Wrong email or password.")
+            except NoResultFound:
+                login_throttle.record_failure(org, request.form["email"])
                 flash("Wrong email or password.")
-        except NoResultFound:
-            flash("Wrong email or password.")
     elif request.method == "POST" and not current_org.get_setting("auth_password_login_enabled"):
         flash("Password login is not enabled for your organization.")
 
     google_auth_url = get_google_auth_url(next_path)
 
-    return render_template(
+    page = render_template(
         "login.html",
         org_slug=org_slug,
         next=next_path,
@@ -368,6 +381,8 @@ def login(org_slug=None):
         show_remote_user_login=settings.REMOTE_USER_LOGIN_ENABLED,
         show_ldap_login=settings.LDAP_LOGIN_ENABLED,
     )
+
+    return page, status_code
 
 
 @routes.route(org_scoped_rule("/logout"))

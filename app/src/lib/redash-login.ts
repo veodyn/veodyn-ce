@@ -11,6 +11,8 @@ import { env } from '@/lib/env'
 
 const CSRF_TOKEN_IN_LOGIN_FORM = /name="csrf_token"\s+value="([^"]+)"/
 const REDIRECT_MEANS_ACCEPTED = 302
+const THROTTLED_STATUS = 429
+const THROTTLED_MESSAGE = 'Too many sign-in attempts. Try again later.'
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30
 
 const persistentCookie = {
@@ -62,6 +64,9 @@ export async function redashFormLogin(email: string, password: string): Promise<
           { message: 'Login failed. CSRF token invalid, please retry.' },
           { status: 400 }
         )
+      }
+      if (loginRes.status === THROTTLED_STATUS) {
+        return NextResponse.json({ message: THROTTLED_MESSAGE }, { status: THROTTLED_STATUS })
       }
       return NextResponse.json({ message: 'Invalid email or password.' }, { status: 401 })
     }
