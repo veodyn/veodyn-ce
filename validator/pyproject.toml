@@ -11,13 +11,7 @@ dependencies = [
     "pydantic-settings>=2.6",
     "python-multipart>=0.0.12",
     "httpx>=0.27",
-    # Pinned exactly, per the brief: the wrapper reaches into gtfs_rt_validator.runner
-    # and gtfs_rt_validator.report.occurrence, which are real but narrower than the
-    # api.py surface, so an unpinned bump could move code this service depends on
-    # without anything here noticing at install time.
     "gtfs-rt-validator==0.3.0",
-    # Pinned exactly, same reason: the static endpoint calls gtfs_validator.pipeline
-    # directly, which is real but sits outside the package's declared __all__.
     "gtfs-validator==0.1.2",
 ]
 
@@ -47,16 +41,10 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.11"
 strict = true
 
-# gtfs_rt_validator ships no py.typed marker, so mypy cannot see its inline
-# annotations even though the source is fully typed. Every symbol imported from
-# it would otherwise resolve to Any and strict mode would wave through a typo
-# in a keyword argument. ignore_missing_imports (rather than turning strict off
-# for this project) keeps everything ELSE in this tree checked.
 [[tool.mypy.overrides]]
 module = ["gtfs_rt_validator.*"]
 ignore_missing_imports = true
 
-# Same reason, same fix: gtfs_validator ships no py.typed marker either.
 [[tool.mypy.overrides]]
 module = ["gtfs_validator.*"]
 ignore_missing_imports = true

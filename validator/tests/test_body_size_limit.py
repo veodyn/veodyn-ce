@@ -1,13 +1,3 @@
-"""Unit tests for `MaxBodySizeMiddleware`, driven by a hand-built `receive`
-stub that yields the body one chunk at a time and counts how many times it
-was actually called. This is what proves the middleware stops early: a test
-that only checks the final response status would still pass if the
-middleware read every chunk before rejecting, which is exactly the failure
-mode a handler-level check alone already had (see archive_limits.py's
-history: `write_capped` bounds memory only after the multipart parser has
-already spooled the whole part to disk).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -34,9 +24,6 @@ def _chunked(total_bytes: int, chunk_size: int) -> list[bytes]:
 
 
 class _ChunkedReceive:
-    """Delivers `chunks` one `http.request` message at a time, `more_body`
-    True until the last one, and counts how many times it was called."""
-
     def __init__(self, chunks: list[bytes]) -> None:
         self._chunks = list(chunks)
         self.calls = 0
@@ -50,9 +37,6 @@ class _ChunkedReceive:
 
 
 async def _drain(scope: dict[str, Any], receive: Any, send: Any) -> None:
-    """A downstream app standing in for starlette's own body/multipart
-    reading: calls `receive()` until told there is no more body, exactly the
-    loop `MultiPartParser.parse` runs (`async for chunk in self.stream`)."""
     while True:
         message = await receive()
         if not message.get("more_body", False):
@@ -68,9 +52,6 @@ async def _unused_send(message: dict[str, Any]) -> None:
 
 
 def test_oversized_body_is_rejected_before_every_chunk_is_read() -> None:
-    """The middleware raises `HTTPException`, not a plain exception (see the
-    module docstring for why): FastAPI's own body-reading code re-raises an
-    HTTPException unchanged but wraps anything else into a misleading 400."""
     total_chunks = 10
     receive = _ChunkedReceive(_chunked(total_bytes=1_000_000, chunk_size=100_000))
     middleware = MaxBodySizeMiddleware(_drain, max_bytes=10, overhead_bytes=0)

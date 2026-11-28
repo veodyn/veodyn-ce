@@ -1,9 +1,3 @@
-"""Resource-bound HTTP tests for `POST /validate-static`, split out of
-`test_static_routes.py` by the file-size hook: the oversized-upload,
-oversized-download, zip-bomb and request-body-cap cases, all exercising
-`archive_limits.py` / `body_size_limit.py` through the real route.
-"""
-
 from __future__ import annotations
 
 import httpx
@@ -26,10 +20,6 @@ def _client(
     max_compressed_bytes: int = 200_000_000,
     max_uncompressed_bytes: int = 4_000_000_000,
 ) -> TestClient:
-    # See test_static_routes.py's _client for why static_archive_max_compressed_bytes
-    # is passed to Settings itself as well as overridden below: it also drives
-    # MaxBodySizeMiddleware, wired from Settings in create_app, not from the
-    # StaticLimits dependency.
     app = create_app(
         Settings(cache_size=1, cache_ttl_seconds=60.0, static_archive_max_compressed_bytes=max_compressed_bytes)
     )
@@ -64,9 +54,6 @@ def test_oversized_upload_returns_400() -> None:
 
 
 def test_oversized_request_body_is_rejected_with_413_before_the_route_runs(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`MaxBodySizeMiddleware` sits ahead of multipart parsing: a body big
-    enough to also clear its overhead slack must be rejected with 413 before
-    `validate_static_archive` (and even `write_capped`) ever run."""
     called = False
 
     def fail_if_called(*args: object, **kwargs: object) -> dict[str, object]:
@@ -87,10 +74,6 @@ def test_oversized_request_body_is_rejected_with_413_before_the_route_runs(monke
 
 
 def test_absurd_uncompressed_expansion_returns_400() -> None:
-    """A real, valid zip whose declared uncompressed total exceeds the
-    configured ceiling must be rejected before validation runs: the zip-bomb
-    check. A tiny ceiling stands in for a genuinely tiny compressed payload
-    that expands far past it."""
     client = _client(max_uncompressed_bytes=10)
 
     response = client.post(
@@ -103,8 +86,6 @@ def test_absurd_uncompressed_expansion_returns_400() -> None:
 
 
 def test_oversized_upload_never_reaches_check_uncompressed_size(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The size cap must reject before the shared post-write uncompressed
-    check runs at all, not merely before validation."""
     called = False
 
     def fail_if_called(*args: object, **kwargs: object) -> None:

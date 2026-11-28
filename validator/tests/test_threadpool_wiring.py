@@ -1,12 +1,3 @@
-"""Locks the property `routes.py`'s own module docstring promises: every
-blocking call on both endpoints goes through `run_in_threadpool`, not an
-inline `await`. The wrapper here still executes the real call (so the
-response stays genuine, and a test elsewhere that already exercises the
-route is not duplicated) and only records which function it was asked to
-run. A test that merely checks the final response could not tell this apart
-from the blocking call having been inlined; that gap is what this closes.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
@@ -28,16 +19,11 @@ T = TypeVar("T")
 
 
 class _FakeCache:
-    """Just enough of `PreparedFeedCache` for `get_prepared` to be a real,
-    recordable blocking call without touching the network or the package."""
-
     def get_prepared(self, key: str) -> str:
         return "prepared-feed"
 
 
 def _client() -> TestClient:
-    # Not run through the app's own lifespan, so both app.state-backed
-    # dependencies are overridden directly; see test_routes.py / test_static_routes.py.
     app = create_app(Settings(cache_size=1, cache_ttl_seconds=60.0))
     app.dependency_overrides[get_cache] = lambda: _FakeCache()
     app.dependency_overrides[get_static_limits] = lambda: StaticLimits(
@@ -47,8 +33,6 @@ def _client() -> TestClient:
 
 
 def _recording_run_in_threadpool(calls: list[str]) -> Callable[..., Awaitable[Any]]:
-    """Wraps the real `run_in_threadpool`, recording each `func`'s name
-    before delegating to it, so the call still actually happens."""
     real = routes.run_in_threadpool
 
     async def wrapper(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
@@ -59,10 +43,6 @@ def _recording_run_in_threadpool(calls: list[str]) -> Callable[..., Awaitable[An
 
 
 def test_validate_blocking_stages_go_through_run_in_threadpool(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`run_validation` is faked here (the cache's `prepared-feed` sentinel is
-    not a real `PreparedFeed`, per `test_routes.py`'s own convention), so this
-    proves the threadpool wiring, not the real package; `test_validation_wiring.py`
-    covers the real package."""
     calls: list[str] = []
 
     def fake_run_validation(prepared: object, feed_bytes: bytes, previous_bytes: bytes | None) -> dict[str, Any]:

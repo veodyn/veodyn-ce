@@ -151,35 +151,11 @@ BASELINE = {
     "scripts/test_check_clean_tree_ratchet.py": 44,
     "scripts/test_check_public_tree.py": 48,
     "scripts/test_scan_secrets.py": 56,
-    "validator/Dockerfile": 14,
-    "validator/pyproject.toml": 12,
-    "validator/scripts/build-fixture-archive.py": 10,
-    "validator/scripts/contract-check.py": 34,
-    "validator/tests/fixtures.py": 55,
-    "validator/tests/test_archive_limits.py": 11,
-    "validator/tests/test_body_size_limit.py": 17,
-    "validator/tests/test_cache.py": 26,
-    "validator/tests/test_fetch.py": 19,
-    "validator/tests/test_routes.py": 11,
+    "validator/scripts/contract-check.py": 2,
     "validator/tests/test_static_entities.py": 1,
-    "validator/tests/test_static_routes.py": 44,
-    "validator/tests/test_static_routes_limits.py": 18,
-    "validator/tests/test_static_validation.py": 20,
-    "validator/tests/test_threadpool_wiring.py": 18,
-    "validator/tests/test_validation_wiring.py": 40,
-    "validator/validator_service/__init__.py": 1,
-    "validator/validator_service/archive_limits.py": 23,
-    "validator/validator_service/body_size_limit.py": 30,
-    "validator/validator_service/cache.py": 35,
-    "validator/validator_service/dependencies.py": 7,
-    "validator/validator_service/fetch.py": 21,
-    "validator/validator_service/main.py": 9,
-    "validator/validator_service/routes.py": 11,
-    "validator/validator_service/settings.py": 24,
-    "validator/validator_service/static_validation.py": 29,
-    "validator/validator_service/validation.py": 44,
+    "validator/validator_service/archive_limits.py": 1,
 }
 
-FILES_WITH_COMMENTS = 179
-COMMENT_LINES = 2633
+FILES_WITH_COMMENTS = 155
+COMMENT_LINES = 2053
 FILES_SCANNED = 2922

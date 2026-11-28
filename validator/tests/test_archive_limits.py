@@ -1,5 +1,3 @@
-"""Unit tests for `validator_service.archive_limits`."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,8 +9,6 @@ from validator_service.archive_limits import ArchiveTooLarge, check_uncompressed
 
 
 class _BytesSource:
-    """A sync, `.read(size)`-shaped stand-in for `UploadFile.file`."""
-
     def __init__(self, data: bytes) -> None:
         self._buffer = data
 
@@ -41,7 +37,7 @@ def test_check_uncompressed_size_passes_a_real_archive_within_the_limit(tmp_path
     archive_path = tmp_path / "gtfs.zip"
     archive_path.write_bytes(minimal_static_archive_bytes())
 
-    check_uncompressed_size(archive_path, max_uncompressed_bytes=1_000_000)  # must not raise
+    check_uncompressed_size(archive_path, max_uncompressed_bytes=1_000_000)
 
 
 def test_check_uncompressed_size_rejects_a_declared_expansion_over_the_limit(tmp_path: Path) -> None:
@@ -53,20 +49,14 @@ def test_check_uncompressed_size_rejects_a_declared_expansion_over_the_limit(tmp
 
 
 def test_check_uncompressed_size_ignores_a_corrupt_archive(tmp_path: Path) -> None:
-    """A file that is not a valid zip at all must not raise here: `run_validation`
-    reports it the normal way, as a system error, not this precheck."""
     archive_path = tmp_path / "gtfs.zip"
     archive_path.write_bytes(b"not a zip file at all")
 
-    check_uncompressed_size(archive_path, max_uncompressed_bytes=1_000_000)  # must not raise
+    check_uncompressed_size(archive_path, max_uncompressed_bytes=1_000_000)
 
 
 def test_check_uncompressed_size_ignores_an_invalid_utf8_filename(tmp_path: Path) -> None:
-    """A zip that opens structurally but whose central directory `zipfile`
-    itself cannot decode (`UnicodeDecodeError`, not `BadZipFile`) must be left
-    to `run_validation`'s own handling too, not turned into an unhandled 500
-    by this precheck."""
     archive_path = tmp_path / "gtfs.zip"
     archive_path.write_bytes(zip_with_invalid_utf8_filename_bytes())
 
-    check_uncompressed_size(archive_path, max_uncompressed_bytes=1_000_000)  # must not raise
+    check_uncompressed_size(archive_path, max_uncompressed_bytes=1_000_000)

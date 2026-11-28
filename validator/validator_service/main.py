@@ -1,10 +1,3 @@
-"""The FastAPI application: wiring settings, the cache and the routes together.
-
-`create_app` takes an optional `Settings` so a test can build an app against a
-throwaway cache configuration without touching environment variables; `app`
-below is the one real process entry point uvicorn imports.
-"""
-
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
@@ -56,9 +49,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="validator-service", lifespan=lifespan)
-    # App-wide, not per-route: /validate reads its own realtime upload fully
-    # with no bound either, and this rejects an oversized body before either
-    # route's multipart parsing spools it to disk. See body_size_limit.py.
     app.add_middleware(MaxBodySizeMiddleware, max_bytes=resolved_settings.static_archive_max_compressed_bytes)
     app.include_router(router)
     return app

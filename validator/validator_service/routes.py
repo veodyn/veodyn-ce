@@ -102,11 +102,6 @@ async def validate_static(
     gtfs: Annotated[str | None, Form()] = None,
 ) -> Response:
     gtfs_url = gtfs.strip() if gtfs is not None else ""
-    # An empty upload counts as absent, the same as a blank gtfs field: a
-    # client sending both an (empty) archive part and a gtfs URL should fall
-    # through to the URL rather than hit the both-inputs error. UploadFile.size
-    # is set by starlette's multipart parser before the handler runs, so this
-    # is known without reading the file.
     archive_is_empty = archive is not None and archive.size == 0
     has_archive = archive is not None and not archive_is_empty
     has_url = bool(gtfs_url)
@@ -156,12 +151,6 @@ async def validate_static(
 
 
 def _validate_and_serialize(archive_path: Path, *, gtfs_input: str) -> str:
-    """`validate_static_archive`'s result can carry a raw `Decimal` in a
-    notice's context, which stdlib `json` (what `JSONResponse` uses) cannot
-    serialize. `dumps_json` is the package's own serializer and already
-    handles it; both calls are made here, inside the one threadpooled step,
-    rather than serializing back on the event loop.
-    """
     result = validate_static_archive(archive_path, gtfs_input=gtfs_input)
     text: str = dumps_json(result)
     return text
