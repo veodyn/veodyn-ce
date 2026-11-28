@@ -32,11 +32,6 @@ const sidebars: SidebarsConfig = {
       ],
     },
     {
-      // Goal-first, where the Features category above is surface-first. One
-      // category rather than two: a separate Guides tree put the same kind of
-      // page in two places with nothing stating the difference. The subgroups
-      // are the overview page's own five groups, collapsed, so nineteen pages
-      // read as six rows off the rail and the nav and the overview agree.
       type: 'category',
       label: 'Use cases',
       collapsed: false,
@@ -101,12 +96,6 @@ const sidebars: SidebarsConfig = {
       ],
     },
     {
-      // Their own category rather than three badges buried in Features, so the
-      // line is readable off the navigation. The EE chips repeat that on each
-      // row, because a linked-to page is read without its category in view.
-      // Sections of otherwise-community pages are enterprise too (presentation
-      // and wall modes, the digest, shared-link governance); docs/editions.md
-      // is the complete list, and the nav cannot carry it.
       type: 'category',
       label: 'Enterprise features',
       collapsed: false,

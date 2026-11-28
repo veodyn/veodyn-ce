@@ -1,9 +1,3 @@
-/**
- * Veodyn docs theme, built on Infima (Docusaurus default).
- * Mirrors the product accents: slate #475569 in light mode and the
- * hand-picked #7FA9E0 in dark mode (see app/src/lib/config-schema.ts).
- */
-
 :root {
   --ifm-color-primary: #475569;
   --ifm-color-primary-dark: #404c5e;
@@ -33,12 +27,6 @@
   --ifm-background-surface-color: #1a202c;
 }
 
-/**
- * Sidebar marker for enterprise-only pages. Applied by `className` in
- * sidebars.ts rather than by page, so the nav says which pages describe
- * something a community build does not contain. The comparison chart in
- * docs/editions.md is the complete list; this is the at-a-glance version.
- */
 .menu-ee .menu__link::after {
   content: 'EE';
   margin-left: 0.5em;
