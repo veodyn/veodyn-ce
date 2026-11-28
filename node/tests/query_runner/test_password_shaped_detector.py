@@ -1,16 +1,3 @@
-"""The assignment-shaped half of the credential scan.
-
-Split out of test_no_embedded_credentials.py, which holds the AST check over
-`redash/query_runner/*.py` and the repository-wide value-shape scan. This file
-covers the second detector only: the one that reads the KEY of an assignment
-rather than the shape of its value, so it catches a human-chosen password that
-`CREDENTIAL_SHAPED` is blind to (credential_scan_password_shaped.py).
-
-Its cases are all about the key-name judgement, which is where the detector's
-false positives and its holes both come from, so they are worth reading
-together rather than interleaved with the value-shape cases.
-"""
-
 from tests.query_runner.credential_scan import (
     CREDENTIAL_SHAPED,
     password_shaped_offenders_in_text,
@@ -18,10 +5,6 @@ from tests.query_runner.credential_scan import (
 
 
 def test_password_shaped_assignment_is_flagged_where_credential_shaped_misses_it():
-    # A human-chosen password fixture, deliberately not hex, not a UUID, and
-    # not 40+ base64-ish characters: CREDENTIAL_SHAPED is blind to it by
-    # design, which is exactly the gap the second, assignment-shaped
-    # detector exists to close (see credential_scan_password_shaped.py).
     fake_password = "NotHexOrBase64Shaped"
     text = f'postgresPassword: "{fake_password}"\n'
     assert not CREDENTIAL_SHAPED.findall(text), (
@@ -54,17 +37,6 @@ def test_password_shaped_detector_skips_keys_that_address_a_secret():
 
 
 def test_addressing_exemption_is_exact_and_does_not_excuse_lookalike_keys():
-    # The exemption above is an exact-key list, deliberately not a "key
-    # contains path/secret" rule. Without this test it could be widened to a
-    # suffix match and nothing would notice, which would turn a carve-out into
-    # a hole: `SECRET_PATH` and `existingSecretValue` are both plausible key
-    # names for something that really does hold a value.
-    #
-    # Non-hex and non-base64 for the same reason the fixture above is: this
-    # file is tracked, so the repository-wide value-shape scan reads it too,
-    # and a 32-char hex fixture here is indistinguishable from a real key. It
-    # was one, briefly, and the scan caught it the moment the file was
-    # committed.
     fake_credential = "NotHexOrBase64ShapedEither"
     text = f'SECRET_PATH: "{fake_credential}"\nexistingSecretValue: "{fake_credential}"\n'
     assert not CREDENTIAL_SHAPED.findall(text), (
