@@ -64,8 +64,7 @@ INTERNAL_DOCUMENTS = (
     ),
     (
         "docs/secret-rotation.md",
-        "Operational runbook for one deployment's credentials: its 1Password vault and item "
-        "path, its namespace and Secret names, which of its releases share a database, and "
+        "Operational runbook for one deployment's credentials: its namespace and Secret names, which of its releases share a database, and "
         "which of its credentials cannot be rotated without a re-encryption pass. It carries "
         "no credential values, but it is a map of where they are and where the deployment is "
         "brittle.",

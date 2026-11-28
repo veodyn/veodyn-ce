@@ -49,8 +49,8 @@ chart** (https://github.com/getredash/contrib-helm-chart).
 2.0. Apache-2.0 asks that changed files be marked as changed, so: **the files
 in that directory have been changed here.** It no longer declares the redis and
 postgresql subchart dependencies, and Chart.yaml records why; it carries
-templates the chart it was forked from does not have, among them a 1Password
-item and a configmap; and its values and its deployment templates have diverged
+templates the chart it was forked from does not have, among them a
+configmap; and its values and its deployment templates have diverged
 from that chart. It ships no NOTICE file of its own, so there is no NOTICE text
 to propagate.
 
