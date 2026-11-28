@@ -85,9 +85,6 @@ spec:
         {{- end }}
         imagePullPolicy: Always
         {{- if (index .Values .Values.appName "veodynConfig") }}
-        # Read at import time by src/lib/config.ts, via VEODYN_CONFIG_PATH.
-        # subPath, so the mount lands as a single file rather than replacing the
-        # whole directory.
         volumeMounts:
         - name: veodyn-config
           mountPath: /etc/veodyn/veodyn.config.yaml

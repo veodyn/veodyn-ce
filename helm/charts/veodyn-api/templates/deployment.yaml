@@ -50,15 +50,6 @@ spec:
         {{- if index .Values .Values.appName "workDir" }}
         workingDir: {{ index .Values .Values.appName "workDir" | quote }}
         {{- end }}
-        {{- /*
-          Either map, not `env` alone. This used to be gated on `env` only, so
-          a release with everything in baseEnv and an empty env rendered NO env
-          block at all and baseEnv silently never reached the pod. The migrate
-          Job next door has always rendered both unconditionally, so the two
-          templates disagreed about what the pod's environment was, which is
-          what let the migrate hook's consistency guard approve a release whose
-          app container would come up without the variable it had just checked.
-        */}}
         {{- if or (index .Values .Values.appName "env") (index .Values .Values.appName "baseEnv") }}
         env:
           {{- range $key, $value := (index .Values .Values.appName "baseEnv") }}
@@ -94,13 +85,6 @@ spec:
         {{- end }}
         imagePullPolicy: Always
         {{- if index .Values .Values.appName "command" }}
-        {{- /*
-          toJson, not the bare value. Go prints a string slice as
-          [uv run python -m veodyn_api.worker], and YAML reads that flow
-          sequence as ONE element because it holds no commas, so the kubelet
-          tried to exec a file literally named "uv run python -m
-          veodyn_api.worker" and the pod crash-looped on StartError.
-        */}}
         command: {{ index .Values .Values.appName "command" | toJson }}
         {{- end }}
         {{- if index .Values .Values.appName "port" }}

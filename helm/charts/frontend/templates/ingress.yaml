@@ -57,23 +57,6 @@ spec:
                   number: {{ index $root.Values $appName "port" }}
 {{- end }}
 
-{{/*
-  Hosts this release serves on a SUB-PATH of a domain it does not own, rather
-  than at the root of a domain of its own. The docs release is what uses it: a
-  deployment can publish the manual at <product-host>/docs, beside the frontend
-  release that owns / on that same host, instead of giving docs a domain and a
-  certificate of their own.
-
-  Two deliberate differences from ingressHosts above:
-
-  - No tls: block and no cert-manager annotation. The owning ingress already
-    holds the certificate for this host; issuing a second one for the same name
-    would have both objects racing to rewrite the same secret.
-  - pathType Prefix, not ImplementationSpecific, so /docs matches /docs/* by the
-    spec rather than by whatever the controller decides today.
-
-  Unset for every other release, which therefore renders exactly as before.
-*/}}
 {{- range $appValues.pathIngressHosts }}
 ---
 apiVersion: networking.k8s.io/v1
