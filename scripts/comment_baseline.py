@@ -85,12 +85,6 @@ BASELINE = {
     "app/src/lib/policy.ts": 1,
     "app/src/lib/public-origin.test.ts": 1,
     "app/src/lib/redash-server.test.ts": 1,
-    "ci/assemble-sources.sh": 164,
-    "ci/init-dev.yaml": 90,
-    "ci/init-prod.yaml": 26,
-    "ci/redash-test.yaml": 234,
-    "ci/scan-secrets.yaml": 153,
-    "ci/veodyn-de.yaml": 289,
     "compose.yaml": 205,
     "compose/fixtures/historical.sql": 28,
     "compose/fixtures/sidecar.sql": 55,
@@ -487,6 +481,6 @@ BASELINE = {
     "validator/validator_service/validation.py": 44,
 }
 
-FILES_WITH_COMMENTS = 486
-COMMENT_LINES = 13915
+FILES_WITH_COMMENTS = 480
+COMMENT_LINES = 12959
 FILES_SCANNED = 2922
