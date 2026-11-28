@@ -1,8 +1,4 @@
 BASELINE = {
-    ".github/workflows/frontend-test.yml": 47,
-    ".github/workflows/helm-render-test.yml": 16,
-    ".github/workflows/redash-test.yml": 138,
-    ".github/workflows/tree-guards.yml": 64,
     "api/tests/connector_stubs.py": 6,
     "api/tests/mcp_stubs.py": 1,
     "api/tests/test_auth.py": 1,
@@ -156,6 +152,6 @@ BASELINE = {
     "validator/validator_service/archive_limits.py": 1,
 }
 
-FILES_WITH_COMMENTS = 155
-COMMENT_LINES = 2053
+FILES_WITH_COMMENTS = 151
+COMMENT_LINES = 1788
 FILES_SCANNED = 2922
