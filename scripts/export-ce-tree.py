@@ -1,4 +1,38 @@
 #!/usr/bin/env python3
+"""Produce the tree that goes to the public community-edition repository.
+
+Builds the tree that repository starts from: every tracked file at a given
+ref, minus the paths that must not travel, validated by the same three guards
+that run in CI. It imports scripts/public_tree_forbidden_paths.py rather than
+restating it, so the export cannot disagree with the guard.
+
+Two categories are excluded, and the difference matters:
+
+  FORBIDDEN_PATHS  must not exist in this tree at all. One found here is a
+                   guard failure, which this reports rather than dropping.
+
+  DEFERRED_PATHS   may exist HERE and must not travel. All of it is
+                   docs/superpowers/, which cannot be deleted from this
+                   repository without deleting the instructions for its own
+                   deletion. That permission is local and does not travel.
+
+The deferral is why the export needs a script rather than a `git push`. The
+public repository starts PRIVATE and is made public later, so its whole
+HISTORY publishes at that moment: a deferred path committed to the export and
+deleted before the flip is published anyway. The initial commit is the only
+safe place to exclude it.
+
+This excludes what MUST NOT ship and nothing else. `.gitlab-ci.yml` and
+`ci/*.yaml` travel on purpose: the GitHub workflows are ports that each cite
+their GitLab original as the record of why their steps exist. Worth revisiting
+at the flip, once that rationale lives in the workflows themselves.
+
+Stdlib only, same as the guards, so it runs anywhere they do.
+
+Usage:
+    scripts/export-ce-tree.py <output-dir> [--ref REF]
+"""
+
 import argparse
 import importlib.util
 import subprocess
@@ -10,6 +44,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO_ROOT / "scripts"
 MANIFEST_MODULE_PATH = SCRIPTS / "public_tree_forbidden_paths.py"
+GATE_MODULE_PATH = SCRIPTS / "known_values_gate.py"
 
 EXIT_FOUND = 1
 EXIT_CANNOT_EXPORT = 2
@@ -25,11 +60,24 @@ def _load_manifest():
     return module
 
 
+def _load_gate():
+    spec = importlib.util.spec_from_file_location("known_values_gate", GATE_MODULE_PATH)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _git(*args, cwd=REPO_ROOT):
     return subprocess.run(["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True)
 
 
 def path_excluded(rel_path, entries):
+    """Same matching rule as the guard: a trailing slash is a prefix, otherwise exact.
+
+    Duplicated rather than imported because check-public-tree.py's filename has
+    a hyphen and is not importable without a loader dance. The rule is two
+    lines and pinned by a test; the LIST is what must not be duplicated.
+    """
     return any(
         rel_path.startswith(entry) if entry.endswith("/") else rel_path == entry
         for entry in entries
@@ -51,6 +99,8 @@ def export(out_dir, ref):
         print(f"export-ce-tree: `git ls-tree {ref}` listed no files. Refusing to export nothing.", file=sys.stderr)
         sys.exit(EXIT_CANNOT_EXPORT)
 
+    # A forbidden path present at the ref is a guard failure, not something to
+    # silently drop.
     present_forbidden = sorted({f for f in files if path_excluded(f, forbidden)})
     if present_forbidden:
         print(
@@ -74,12 +124,18 @@ def export(out_dir, ref):
         )
         sys.exit(EXIT_CANNOT_EXPORT)
 
+    if _load_gate().refuses_tree(REPO_ROOT, ref, keep, "export-ce-tree"):
+        sys.exit(EXIT_FOUND)
+
     out_dir = Path(out_dir).resolve()
     if out_dir.exists() and any(out_dir.iterdir()):
         print(f"export-ce-tree: {out_dir} exists and is not empty. Refusing to write into it.", file=sys.stderr)
         sys.exit(EXIT_CANNOT_EXPORT)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    # git archive with an explicit pathspec list, so the output is exactly the
+    # files decided above and cannot pick up the ignored state a developer
+    # checkout carries.
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / "ce.tar"
         with archive.open("wb") as handle:
@@ -99,6 +155,17 @@ def export(out_dir, ref):
 
 
 def validate(out_dir):
+    """Run the guards against the export, using the EXPORT's own copies of them.
+
+    scan-secrets.py and check-clean-tree.py take no root argument: each derives
+    the tree to scan from its own __file__. Run from this repository they would
+    scan this repository, pass, and report a clean export nothing looked at.
+    Running the export's copies also exercises the guards the new repository
+    will run, against the tree it will run them on.
+
+    check-public-tree is the one that does take --root, and it is given
+    --export so the deferred paths are checked rather than skipped.
+    """
     _git("init", "-q", cwd=out_dir)
     _git("add", "-A", cwd=out_dir)
 
