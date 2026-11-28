@@ -1,3 +1,31 @@
+"""The paths that must never exist in the public tree.
+
+The public/private split here is along a branch, not a repository, and git
+enforces none of it: a routine `git merge main` into `oss` restores every
+deleted file in one commit with no conflict and no prompt, several of them
+holding live deploy credentials.
+
+This is the manifest half of the guard and `scripts/check-public-tree.py` is
+the half that fails. The list lives in its own module so a change to it can be
+reviewed without reading any matching logic.
+
+Paths only. Never a credential value, never a fragment of one, never anything
+derived from one: this file is itself public. The reason column says what kind
+of thing lived at the path and why it cannot ship, in terms a reader who has
+never seen the file can check. An entry that never held anything is harmless,
+but an entry whose reason is invented is worse than no entry.
+
+Provenance: most entries are a prefix of something the Phase 3 deletion
+removed, `git diff --diff-filter=D --name-only 06a33c5..06099fa` (81 files).
+The two under "Image builds" came later, in Phase 4, and are marked as such so
+their absence from that diff does not read as drift.
+
+Matching rule, implemented in check-public-tree.py: an entry ending in `/`
+matches any path under that directory, and an entry not ending in `/` matches
+that one path exactly. Exact rather than prefix, so `docs/bugs.md` cannot be
+read as also claiming `docs/bugs-triage.md`.
+"""
+
 import importlib.util
 from pathlib import Path
 
@@ -11,7 +39,9 @@ def _sibling(name):
 
 INTERNAL_DOCUMENTS = _sibling("public_tree_forbidden_documents").INTERNAL_DOCUMENTS
 
+# (path, reason). See the matching rule in this module's docstring.
 FORBIDDEN_PATHS = (
+    # --- Deployment configuration -----------------------------------------
     (
         "helm/envs/",
         "Per-environment Helm values plus the `secrets` env file: real ingress hostnames, "
@@ -46,6 +76,12 @@ FORBIDDEN_PATHS = (
         "image builds were split out into ci/build-dev.yaml, which is now forbidden in its own "
         "right below, so neither half of this file can come back.",
     ),
+    # --- Image builds (removed in Phase 4, not Phase 3) --------------------
+    #
+    # The test jobs stay. The line is whether a fork outside the origin
+    # installation could run the job at all: the gates need a language runtime
+    # and this checkout, the builds need push credentials to a private registry
+    # and, in two cases, read access to a private repository.
     (
         "ci/build-dev.yaml",
         "The manual development-image builds, one per service. Two of them authenticate a "
@@ -64,6 +100,7 @@ FORBIDDEN_PATHS = (
         "configuration rather than in a published tree.",
     ),
     *INTERNAL_DOCUMENTS,
+    # --- Composition and cross-repository tooling --------------------------
     (
         "ci/assemble-sources.sh",
         "The assemble step that composes a build context. It names both private pack "
@@ -85,6 +122,21 @@ FORBIDDEN_PATHS = (
         "scripts/test_carry_to_ce.py",
         "Tests for carry-to-ce.py, forbidden above. A test whose subject is absent collects "
         "nothing and passes, which is worse than not being there.",
+    ),
+    (
+        "scripts/carry_to_ce_merge_request.py",
+        "The merge-request half of carry-to-ce.py, split out for file size. Forbidden with it.",
+    ),
+    (
+        "scripts/credential-fingerprints/",
+        "Rebuilds the credential fingerprint file from this installation's cluster Secrets and CI "
+        "variables. It names the installation's namespaces, kube contexts and GitLab project, and "
+        "nothing it reads exists outside the origin installation.",
+    ),
+    (
+        "ci/known-values.yaml",
+        "Runs scan-known-values against a fingerprint file supplied as a CI variable of the deploy "
+        "project. No fork has that variable, so the job could only fail there.",
     ),
     (
         "scripts/compose-docs.sh",
@@ -127,4 +179,17 @@ FORBIDDEN_PATHS = (
     ),
 )
 
+# NOT forbidden, with an expiry. Printed on every run, and carried as data
+# rather than as a comment so the note cannot be deleted without deleting the
+# decision it records.
+#
+# An entry here is a path known to be unfit for the public tree and kept anyway
+# for a stated span. Not an escape hatch for a false positive: a path that
+# should never have been forbidden belongs out of FORBIDDEN_PATHS entirely,
+# with the reasoning recorded in the same commit.
+#
+# Empty, and the mechanism stays because the next deferral will want it. The one
+# entry this ever held, docs/superpowers/, is now in FORBIDDEN_PATHS above: its
+# expiry passed unnoticed and five files reached a public repository in the gap,
+# with the guard reporting clean the whole time.
 DEFERRED_PATHS = ()
