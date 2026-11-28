@@ -1,25 +1,9 @@
-// The enterprise routes community code is allowed to name, and the ones it is
-// not.
-//
-// A URL is a string and no compiler can see one: src/app/kpis is not in this
-// tree, so `<Link href="/kpis">` in a community file type-checks, lints and
-// unit-tests perfectly and 404s in the browser. Seven of the nine sites that
-// existed when this file was written type-checked clean.
-//
-// Same allowlist-not-denylist structure as feature-boundary.test.ts next door:
-// the enterprise routes are DERIVED from scripts/enterprise-paths.mjs (see
-// routePrefixes in enterprise-route-scan.ts), never re-listed, so a route
-// directory added to that list arms this guard for it on the same commit.
-//
-// The scanning mechanics live in enterprise-route-scan.ts, split out for file
-// size only.
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { installsNoFeaturePackages } from './index'
 import {
   FILES,
   PREFIXES,
-  code,
   isSkipped,
   literalsIn,
   routeLinksIn,
@@ -28,16 +12,6 @@ import {
   type RouteLink,
 } from './enterprise-route-scan'
 
-/**
- * A community file that may name an enterprise route, the exact literals it
- * may name, and why.
- *
- * The reason is required: without one this list rots into a record of everything
- * anyone ever added, which is the same thing as no guard at all. The LITERALS
- * are pinned as well as the path, so an entry excuses the link that was argued
- * for and not the file: a second, different enterprise link added to an
- * allowlisted file still fails.
- */
 interface Exemption {
   file: string
   literals: string[]
@@ -73,25 +47,12 @@ function isAllowed(link: RouteLink): boolean {
   return ALLOWED.some((entry) => entry.file === link.file && entry.literals.includes(link.literal))
 }
 
-// An invariant OF THE COMMUNITY REPOSITORY: no module in this tree names a
-// route that leaves with the pack, because in this build those routes do not
-// exist and the link would 404.
-//
-// A composed tree is the build where they DO exist, and where linking to them is
-// correct. The scanner cannot tell the difference, because it reads paths and
-// not the registry, so this case is skipped where the destinations are installed
-// rather than rewritten into something that asserts nothing in either build.
-//
-// The self-checks below are NOT skipped: every one of them is true of any build.
 describe.skipIf(!installsNoFeaturePackages())('enterprise routes named by community code', () => {
   it('no community module links to a route the enterprise pack takes with it', () => {
     expect(scanTree().filter((link) => !isAllowed(link)).map(format)).toEqual([])
   })
 })
 
-// A guard that matches nothing is a guard that cannot fail. Everything below
-// pins that this one reads real code, derives the right routes, and holds an
-// allowlist that cannot quietly outlive what it excuses.
 describe('enterprise route guard, self-checks', () => {
   it('scans real source files', () => {
     expect(FILES.length).toBeGreaterThan(0)
@@ -108,23 +69,15 @@ describe('enterprise route guard, self-checks', () => {
     }
   })
 
-  // Asserted through isSkipped rather than through FILES: `FILES` cannot contain
-  // src/app/kpis/page.tsx because that file is not in this tree at all, so
-  // `expect(FILES).not.toContain(...)` would pass with the skip branch deleted.
-  // isSkipped answers for a path whether or not it exists, which is what an
-  // overlay build (where those files ARE present) depends on.
   it('skips a path the enterprise pack owns, and scans a community one', () => {
     expect(isSkipped(join('src', 'app', 'kpis', 'page.tsx'))).toBe(true)
     expect(isSkipped(join('src', 'lib', 'ai-digest.ts'))).toBe(true)
-    // A community module inside no owned directory is scanned.
     expect(isSkipped(join('src', 'app', 'captures', 'page.tsx'))).toBe(false)
     expect(FILES).toContain('src/app/captures/page.tsx')
   })
 
   it('derives one URL prefix per enterprise route directory, and nothing from a module', () => {
     expect(PREFIXES).toEqual(expect.arrayContaining(['/kpis', '/reports', '/alerts', '/wall', '/present']))
-    // Every prefix is a URL, never a source path: an entry that names a
-    // file or a directory outside src/app has no route to derive.
     expect(PREFIXES.every((prefix) => prefix.startsWith('/') && !prefix.includes('.'))).toBe(true)
     expect(
       routePrefixes(['src/app/kpis', 'src/app/admin/shared-links', 'src/lib/kpi-id.ts', 'src/components/kpi'])
@@ -136,7 +89,6 @@ describe('enterprise route guard, self-checks', () => {
     expect(literalsIn('const href = `/kpis/${id}`').map((l) => l.text)).toEqual(['/kpis/${id}'])
     expect(literalsIn(`// a link to '/kpis' would be wrong`)).toEqual([])
     expect(literalsIn('/* a link to `/kpis` would be wrong */')).toEqual([])
-    // An apostrophe in prose must not open a string that swallows the file.
     expect(literalsIn(`// the wall's own route\nconst href = '/wall'`).map((l) => l.text)).toEqual(['/wall'])
   })
 
@@ -152,13 +104,9 @@ describe('enterprise route guard, self-checks', () => {
     expect(routeLinksIn('x.ts', `const a = '/kpis?tag=x'`).map((l) => l.literal)).toEqual(['/kpis?tag=x'])
   })
 
-  // The case the scanner does not report: heatmap-grid-chrome.ts explains a
-  // layout rule by naming `/present` in a sentence. A route in prose is not a
-  // link, unlike an import specifier in a comment, which is why this file strips
-  // comments where feature-boundary-scan does not.
   it('does not read a route named in a comment as a link', () => {
-    const file = 'packages/viz/src/components/visualizations/heatmap-grid-chrome.ts'
-    const source = code(file)
+    const file = 'x.ts'
+    const source = '// the wall mode lives at /present\nexport const GRID_HOST_BOUND = 1'
     expect(source).toContain('/present')
     expect(routeLinksIn(file, source)).toEqual([])
   })

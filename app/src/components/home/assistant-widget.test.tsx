@@ -27,8 +27,6 @@ describe('AssistantWidget (config-driven overlay)', () => {
 
   it('renders the trigger when an assistant widget_url is configured', () => {
     renderWidget('https://chat.example.com')
-    // The trigger button loads the external widget only on click, so no script
-    // is injected by simply rendering; assert the config-driven trigger chrome.
     expect(screen.getByRole('button', TRIGGER)).toBeInTheDocument()
     expect(screen.getByText(/Research Veodyn data with AI/)).toBeInTheDocument()
   })
@@ -39,29 +37,17 @@ describe('AssistantWidget (config-driven overlay)', () => {
 
     await user.click(screen.getByRole('button', TRIGGER))
 
-    // Announced as a dialog at all: the hand-rolled panel was a bare div.
     await screen.findByRole('dialog')
 
-    // The luka_embed.js loader effect is keyed on chatOpen. If chatOpen were
-    // never flipped (e.g. because open state was handed entirely to an
-    // uncontrolled SheetTrigger), the dialog would still open and close
-    // correctly and this accessibility test would not catch it, but the
-    // assistant would never load.
     expect(document.querySelector('script[src*="luka_embed.js"]')).toBeInTheDocument()
 
-    // Modality, as Base UI actually implements it. With the panel open the rest
-    // of the page is aria-hidden, so the trigger that opened it is no longer
-    // reachable by role. This is the assertion `modal={false}` flips.
     expect(screen.queryByRole('button', TRIGGER)).not.toBeInTheDocument()
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    // The loader's cleanup removes the injected script when the panel closes.
     expect(document.querySelector('script[src*="luka_embed.js"]')).not.toBeInTheDocument()
 
-    // Focus return: the point of a slide-over is that dismissing it puts the
-    // keyboard back where it was, not at the top of the document.
     expect(screen.getByRole('button', TRIGGER)).toHaveFocus()
   })
 })

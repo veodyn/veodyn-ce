@@ -4,9 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import { RefreshRatePicker } from './refresh-rate-picker'
 
-// Low, explicit bound rather than the default waitFor window: jsdom renders
-// the popup within a couple of frames, so anything past a few hundred ms
-// means the thing being waited on is never going to show up.
 const FIND_TIMEOUT = 200
 
 afterEach(() => {
@@ -58,17 +55,9 @@ describe('RefreshRatePicker', () => {
     renderWithProviders(<RefreshRatePicker onRefresh={onRefresh} />)
 
     await user.click(screen.getByRole('button', { name: 'Never' }))
-    // Wait only for the menu container: that role is unaffected by an item
-    // regressing to a plain element, so it always resolves. The item itself
-    // is then looked up with a synchronous getByRole, so its absence throws
-    // immediately instead of waiting out an async window for an element
-    // that, under a broken DropdownMenuItem, will never appear.
     await screen.findByRole('menu', {}, { timeout: FIND_TIMEOUT })
     const fiveMinuteItem = screen.getByRole('menuitem', { name: '5 minutes' })
 
-    // Mocked only now, and only for this call: testing-library's own waitFor
-    // polling relies on the real setInterval, so installing the mock any
-    // earlier (before the menu has finished opening) makes findByRole hang.
     const setIntervalSpy = vi
       .spyOn(globalThis, 'setInterval')
       .mockImplementation(() => 1 as unknown as ReturnType<typeof setInterval>)

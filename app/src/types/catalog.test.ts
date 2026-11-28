@@ -17,7 +17,6 @@ describe('catalog fixtures', () => {
       expect(typeof d.coverage.end).toBe('string')
       expect(typeof d.rowCount).toBe('number')
       expect(Array.isArray(d.sources)).toBe(true)
-      // domain is a config key or null; never the reserved detail segment.
       expect(d.domain).not.toBe('dataset')
     }
   })

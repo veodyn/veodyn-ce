@@ -1,12 +1,3 @@
-/**
- * Redash's result-filter convention: a query author opts a column into a filter
- * by naming it `route_id::filter` (or `__filter`, or the multi variants). The
- * suffix is not part of the data, so it has to come off before the column is
- * displayed anywhere, and the column drives a filter control above the results.
- *
- * See upstream Redash client/app/services/query-result.js: filterTypes,
- * getColumnNameWithoutType, and the getFilters loop.
- */
 import { describe, expect, it } from 'vitest'
 import type { QueryResultData } from '../../types/viz-data'
 import {
@@ -34,8 +25,6 @@ describe('columnDisplayName', () => {
     expect(columnDisplayName('route_id__filter')).toBe('route_id')
   })
 
-  // A column that merely contains the separator is not a filter, and renaming
-  // it would misreport the data.
   it('leaves an ordinary column alone', () => {
     expect(columnDisplayName('route_id')).toBe('route_id')
     expect(columnDisplayName('a::b')).toBe('a::b')
@@ -44,8 +33,6 @@ describe('columnDisplayName', () => {
 })
 
 describe('displayColumns', () => {
-  // The suffix is an instruction to the UI, not part of the data, so a table
-  // that printed it would show a header reading "route_id::filter".
   it('cleans the label while leaving the key that indexes the rows', () => {
     const [column] = displayColumns(data(['route_id::filter'], []).columns)
 
@@ -53,8 +40,6 @@ describe('displayColumns', () => {
     expect(column.name).toBe('route_id::filter')
   })
 
-  // A runner that supplied its own friendly name knows better than a suffix
-  // strip does.
   it('keeps a friendly name the runner already gave', () => {
     const [column] = displayColumns([
       { name: 'route_id::filter', friendly_name: 'Route', type: 'string' },
@@ -127,8 +112,6 @@ describe('applyResultFilters', () => {
     expect(filtered.rows).toHaveLength(2)
   })
 
-  // The columns come back untouched: filtering is about rows, and rebuilding
-  // the column list here would drop whatever the caller had already resolved.
   it('leaves the columns as they were', () => {
     expect(applyResultFilters(RESULT, { 'route_id::filter': ['12'] }).columns).toEqual(
       RESULT.columns

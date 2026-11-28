@@ -66,12 +66,6 @@ describe('ThemeProvider', () => {
     expect(screen.getByText('scope: light')).toBeInTheDocument()
   })
 
-  // The class has to be on <html> rather than on the wrapper below it. Portalled
-  // UI (dialog, popover, tooltip, dropdown, command palette) renders into
-  // document.body, so a class on the wrapper leaves every one of them resolving
-  // light tokens on a dark surface: CSS inheritance follows the DOM, not React.
-  // That was a documented limitation of the old provider; this is the assertion
-  // that keeps it fixed.
   it('puts the dark class on the document element, not only on its wrapper', () => {
     const { container } = render(
       <ThemeProvider force="dark">
@@ -93,9 +87,6 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 
-  // The toaster cannot read CSS variables, so it picks its skin off this
-  // context. If the context said light while <html> said dark, every toast on a
-  // dark page would come up white.
   it('publishes the same scope it applies', () => {
     setSystemPrefersDark(true)
     render(

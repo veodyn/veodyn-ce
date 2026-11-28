@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const phMock = vi.hoisted(() => ({ captureException: vi.fn() }))
-// A class, not an arrow: server.ts calls `new PostHog(...)` and an arrow
-// function is not a constructor.
 vi.mock('posthog-node', () => ({
   PostHog: class {
     captureException = phMock.captureException

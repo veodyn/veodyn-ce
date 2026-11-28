@@ -1,10 +1,4 @@
 // @vitest-environment node
-//
-// What LEAVES the process during the login dance. The four hops each carry a
-// credential, and a dropped one does not show up in the returned status: a
-// form POST without the jar from step 1 fails CSRF, a session check without
-// the cookie minted in step 2 is anonymous, and a key lookup that quietly
-// authenticates as somebody else hands the caller the wrong api_key.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -67,7 +61,6 @@ function jsonResponse(body: unknown) {
   })
 }
 
-/** The full happy path: login page, form POST, session, user key lookup. */
 function happyPathFetch() {
   return vi
     .fn()
@@ -92,10 +85,7 @@ describe('login route outbound requests', () => {
     const postCall = callAt(fetchMock, 1)
     expect(postCall[0]).toBe('https://redash.example/login')
     expect(postCall[1].method).toBe('POST')
-    // Redash's /login is a form endpoint, not a JSON API.
     expect(headersOf(postCall)['content-type']).toBe('application/x-www-form-urlencoded')
-    // The cookie jar from the GET has to ride along or Flask-WTF cannot match
-    // the token in the body against the one in the session.
     expect(headersOf(postCall)['cookie']).toBe('csrf_token=csrf-123')
 
     const form = new URLSearchParams(String(postCall[1].body))
@@ -114,9 +104,6 @@ describe('login route outbound requests', () => {
     const sessionCall = callAt(fetchMock, 2)
     expect(sessionCall[0]).toBe('https://redash.example/api/session')
     const cookie = headersOf(sessionCall)['cookie'] ?? ''
-    // Both halves matter: the session cookie proves who, the csrf cookie is
-    // what step 2 handed back. Losing the session cookie here makes this an
-    // anonymous request that just happens to 401 into a generic 500.
     expect(cookie).toContain('session=session-456')
     expect(cookie).toContain('csrf_token=csrf-123')
   })
@@ -130,7 +117,6 @@ describe('login route outbound requests', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(4)
     const userCall = callAt(fetchMock, 3)
-    // The id comes from the session payload, not from anything the caller sent.
     expect(userCall[0]).toBe('https://redash.example/api/users/7')
     expect(headersOf(userCall)['cookie']).toContain('session=session-456')
     expect(headersOf(userCall)['authorization']).toBeUndefined()
@@ -151,8 +137,6 @@ describe('login route outbound requests', () => {
     expect(find('session')).toContain('HttpOnly')
     expect(find('redash_api_key')).toContain('redash_api_key=user-key-abc')
     expect(find('redash_api_key')).toContain('HttpOnly')
-    // The client reads csrf_token from document.cookie to set X-CSRF-TOKEN, so
-    // this one must NOT be httpOnly.
     expect(find('csrf_token')).toContain('csrf_token=csrf-123')
     expect(find('csrf_token')).not.toContain('HttpOnly')
   })
@@ -216,7 +200,6 @@ describe('login route outbound requests', () => {
       .mockResolvedValueOnce(
         new Response('<input name="csrf_token" value="csrf-123">', { status: 200 })
       )
-      // No Location header at all, which is a redirect that is still not /setup.
       .mockResolvedValueOnce(new Response(null, { status: 302 }))
       .mockResolvedValueOnce(jsonResponse({ user: { email: 'admin@example.com' } }))
     vi.stubGlobal('fetch', fetchMock)

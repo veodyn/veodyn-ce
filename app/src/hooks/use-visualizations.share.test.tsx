@@ -1,9 +1,3 @@
-// After a mint or revoke the dialog that held the token unmounts on close, so
-// the owning query's cache entry is what a reopened dialog reads
-// (visualization.api_key, attached by QueryResource.get for an admin or the
-// owner). While these hooks left that entry alone, reopening presented a
-// revoked URL as live and a fresh token as absent, and the second Create
-// cleared the link's expiry on the idempotent share endpoint.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -53,7 +47,6 @@ describe('useShareVisualization', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     const cached = qc.getQueryData<MockQuery>(['query', QUERY_ID])
     expect(cached?.visualizations[0].api_key).toBe('tok-new')
-    // Stale as well as patched, so the next read confirms against the backend.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['query', QUERY_ID] })
   })
 })

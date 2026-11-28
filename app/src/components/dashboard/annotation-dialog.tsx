@@ -18,9 +18,6 @@ interface AnnotationDialogProps {
   open: boolean
   onClose: () => void
   dashboardId: number
-  // The widget the dialog was opened from. Null means there is no widget to
-  // pin to (a dashboard-level entry point), so the "pin" toggle is hidden and
-  // every annotation created here is dashboard-wide.
   widgetId: number | null
 }
 
@@ -66,8 +63,6 @@ export function AnnotationDialog({ open, onClose, dashboardId, widgetId }: Annot
 
   const handleSubmit = () => {
     const trimmedLabel = label.trim()
-    // One rule, shared with the AI suggestion path (src/lib/annotation-validation.ts),
-    // so an AI draft cannot enter through a gap this form would have closed.
     const problem = annotationDraftIssue({ label, start, end })
     if (problem !== null) {
       setError(problem)
@@ -83,11 +78,6 @@ export function AnnotationDialog({ open, onClose, dashboardId, widgetId }: Annot
         source: source.trim() || 'manual',
       },
       {
-        // Clearing on success only. The reset used to run the moment the
-        // mutation was fired, so a rejected write emptied the form exactly the
-        // way an accepted one did and the user was told nothing either way.
-        // Keeping the draft is also what makes the error actionable: there is
-        // something left to retry.
         onSuccess: () => resetForm(),
         onError: (err) =>
           setError({
@@ -180,13 +170,6 @@ export function AnnotationDialog({ open, onClose, dashboardId, widgetId }: Annot
             )}
           </div>
 
-          {/* Annotating a dashboard is community; having a model propose the
-              annotations is not. The form above, the validation it shares with
-              the accept path, and the list below all stay here, and the panel
-              that drafts suggestions arrives through the registry. The
-              aiEnabled gate stays too: it decides whether this instance offers
-              AI at all, which is a separate question from whether this build
-              has the feature that answers. */}
           {aiEnabled ? (
             <Slot
               id="dashboard.annotationSuggest"

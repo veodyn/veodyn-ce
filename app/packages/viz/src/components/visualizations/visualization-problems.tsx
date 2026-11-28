@@ -7,15 +7,6 @@ interface VisualizationProblemsProps {
   className?: string
 }
 
-/**
- * Says why a visualization is about to draw nothing.
- *
- * Deliberately a note above the visualization rather than a replacement for
- * it. A chart whose y column vanished still draws correct axes, and hiding
- * that behind an error would throw away the half that is still true. The
- * previous behaviour was worse than either: it drew the axes and said nothing
- * at all, so the chart looked like a real answer of "no data".
- */
 export function VisualizationProblems({ problems, className }: VisualizationProblemsProps) {
   if (problems.length === 0) return null
 

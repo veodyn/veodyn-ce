@@ -37,8 +37,6 @@ describe('InviteDialog', () => {
     renderWithProviders(<InviteDialog open onOpenChange={() => {}} onInvited={() => {}} />)
     const panel = screen.getByRole('dialog')
     expect(panel).toHaveAttribute('data-slot', 'dialog-content')
-    // md, not the primitive's sm default: these call sites relied on the
-    // wrapper's default width.
     expect(panel.className).toContain('max-w-lg')
   })
 

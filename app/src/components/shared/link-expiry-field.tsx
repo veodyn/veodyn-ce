@@ -4,16 +4,6 @@ import { useId } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-/**
- * The optional expiry on an external link, in the one place all three
- * publishing surfaces can share it (report publishing, dashboard sharing,
- * embed).
- *
- * Empty is the default and means no expiry, so every link minted before this
- * field existed keeps behaving the way it always did. That is the whole reason
- * the control starts blank rather than pre-filled with a sensible-looking date:
- * a default of "30 days" would quietly change what publishing means.
- */
 interface LinkExpiryFieldProps {
   value: string
   onChange: (value: string) => void
@@ -22,12 +12,6 @@ interface LinkExpiryFieldProps {
   disabled?: boolean
 }
 
-// A `datetime-local` value is wall-clock time with no zone, which is what the
-// person typing it means. The backends want ISO 8601, so the browser's own
-// offset is applied here and nowhere else.
-//
-// Returns null for empty and for anything the browser let through that Date
-// cannot read, so a caller can spread the result and send no field at all.
 export function toExpiresAt(value: string): string | null {
   if (!value.trim()) return null
   const parsed = new Date(value)

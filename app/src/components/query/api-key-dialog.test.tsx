@@ -40,11 +40,6 @@ describe('ApiKeyDialog', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
-  // The key alone still leaves the user to assemble the call by hand. The
-  // dialog hands out the exact endpoints, built on this app's origin: the
-  // backend's own host is unreachable from outside a deployment (see
-  // public-links.ts), so the proxy path is the only address that works pasted
-  // anywhere.
   it('shows the exact results endpoints, ready to copy', () => {
     renderWithProviders(<ApiKeyDialog open onClose={() => {}} queryId={7} apiKey="query-key-123" />)
 
@@ -57,10 +52,6 @@ describe('ApiKeyDialog', () => {
     ).toBeInTheDocument()
   })
 
-  // The dialog was handed `query.user.email` as the key, so it displayed the
-  // author's address under an "API Key" label and copied it to the clipboard.
-  // An absent key must therefore read as absent, never fall back to whatever
-  // string is nearby.
   it('says so when the query has no key, rather than showing an empty field', () => {
     renderWithProviders(<ApiKeyDialog open onClose={() => {}} queryId={7} apiKey={undefined} />)
 
@@ -68,9 +59,6 @@ describe('ApiKeyDialog', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
-  // The Regenerate button was wired to `() => {}` at both call sites, rotating
-  // nothing. Redash does expose POST /api/queries/<id>/regenerate_api_key
-  // (QueryRegenerateApiKeyResource), so it is wired rather than removed.
   it('rotates the key through the endpoint, after a confirm', async () => {
     const user = userEvent.setup()
     let called = 0
@@ -83,8 +71,6 @@ describe('ApiKeyDialog', () => {
 
     renderWithProviders(<ApiKeyDialog open onClose={() => {}} queryId={7} apiKey="query-key-123" />)
 
-    // One click arms it; rotating breaks every URL built from the old key and
-    // there is no undo.
     await user.click(screen.getByRole('button', { name: 'Regenerate' }))
     expect(called).toBe(0)
 
@@ -108,7 +94,6 @@ describe('ApiKeyDialog', () => {
     expect(toastSuccess).not.toHaveBeenCalled()
   })
 
-  // With no key there is nothing to rotate.
   it('offers no regenerate control when there is no key', () => {
     renderWithProviders(<ApiKeyDialog open onClose={() => {}} queryId={7} apiKey={undefined} />)
 

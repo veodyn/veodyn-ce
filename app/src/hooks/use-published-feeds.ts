@@ -57,7 +57,6 @@ const COMMUNITY_CAPABILITIES: FeedCapabilities = {
 }
 
 export interface QueryResultColumns {
-  /** Redash's own result id, so a later read can tell whether it has moved on. */
   resultId: number | null
   columns: string[]
 }
@@ -70,9 +69,6 @@ export function usePublishedFeeds() {
   const feeds = useMockDataStore((s) => s.publishedFeeds)
   return useQuery({
     queryKey: keyThatFollowsTheStore(LIST_KEY, feeds),
-    // The sidecar 503s until its URL is set, which is the agreed "not wired
-    // yet" signal. Only a 503 falls back; a 4xx or 5xx from a configured
-    // backend is a real failure and must surface.
     queryFn: async ({ signal }) =>
       USE_REAL_API ? withFixtureFallback(() => fetchPublishedFeeds({ signal }), () => feeds) : feeds,
   })
@@ -91,15 +87,6 @@ export function usePublishedFeed(slug: string | undefined) {
   })
 }
 
-/**
- * What this deployment's entity registry holds. Any org member may read it,
- * matching the API's own gate: it names what a build can bind a feed to, not
- * who may read one.
- *
- * Same 503-falls-back-to-fixture rule as the other feed hooks: only "not
- * wired yet" degrades, a real 4xx or 5xx surfaces as an error the form's
- * loading-or-failed branch treats identically to still-loading.
- */
 export function useFeedCapabilities() {
   return useQuery({
     queryKey: CAPABILITIES_KEY,
@@ -146,8 +133,6 @@ export function useUpdatePublishedFeed() {
     onSuccess: (_data, vars) => {
       qc.invalidateQueries({ queryKey: LIST_KEY })
       qc.invalidateQueries({ queryKey: feedKey(vars.slug) })
-      // The edit cleared the served pointer, so the history on screen is stale
-      // in the one way that matters: it still shows something as serving.
       qc.invalidateQueries({ queryKey: attemptsKey(vars.slug) })
     },
   })
@@ -163,16 +148,6 @@ export function useDeletePublishedFeed() {
   })
 }
 
-/**
- * The bound query's latest result columns, read through the existing Redash
- * passthrough rather than a new backend endpoint: the query for
- * `latest_query_data_id`, then that result for `data.columns[].name`.
- *
- * Returns the result id alongside the columns, not just the columns: a later
- * screen (the publish-now guard) needs it to compare against the artifact
- * currently serving, and reading it twice through two hooks would be two
- * reads of the same Redash pair.
- */
 export function useQueryResultColumns(queryId: number | null | undefined) {
   const queries = useMockDataStore((s) => s.queries)
   const queryResults = useMockDataStore((s) => s.queryResults)

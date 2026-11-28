@@ -30,8 +30,6 @@ export function TextboxWidget({ text, isEditing, onEdit, onRemove }: TextboxWidg
         </div>
       )}
       <div className="flex-1 p-4 overflow-auto">
-        {/* The same component the dialog previews with, so what an author is
-            shown while editing is what every reader of the dashboard gets. */}
         <TextboxMarkdown text={text} />
       </div>
     </div>

@@ -1,10 +1,5 @@
 import type { Metadata } from 'next'
 
-// Generic on purpose, exactly as the public report layout is. This page is
-// meant to sit inside someone else's iframe, and every crawler and unfurler
-// that touches the bare URL renders whatever is here, so the visualization
-// name, the query behind it and the token itself all stay out. `robots` keeps
-// an unlisted link out of search indexes, which is what unlisted means.
 const TITLE = 'Shared visualization'
 const DESCRIPTION = 'A visualization shared through an unlisted link.'
 

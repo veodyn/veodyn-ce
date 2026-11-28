@@ -1,16 +1,5 @@
 'use client'
 
-// The per-series section of the chart editor: rename, palette color, shape and
-// curve, written into `seriesOptions`, the same field a chart authored in
-// Redash's own editor carries. The renderers have honored that field all along
-// (line-area-chart draws combos from `type`, resolveSeriesColor reads `color`,
-// curveTypeFor reads `curve`); this is the first place the product can author it.
-//
-// Every control follows the rule the indexed/reference-line work set: a shape
-// only gets the controls its renderer actually reads. Rename reaches line, area
-// and bar (their marks take `seriesOptions[name]?.name`); shape and curve only
-// the line/area renderer, which is the one that draws combos; color reaches
-// everything listed, including pie slices, whose colors key on the slice value.
 import { Input } from '@/components/ui/input'
 import {
   Select,
@@ -37,16 +26,6 @@ interface ChartSeriesOptionsProps {
   onChange: (seriesOptions: Record<string, RedashSeriesOptions>) => void
 }
 
-/**
- * The rows this section offers, derived through resolveChartConfig so the list
- * is exactly what the preview draws: mapped y columns fall back to the same
- * inference the renderer runs, a mapped series column contributes its distinct
- * values, and a pie contributes its slices.
- *
- * A scatter with no series column draws one anonymous group whose color keys on
- * the x column's name; that row is not offered rather than surfacing a control
- * labelled with a column that is not a series.
- */
 export function editableSeriesNames(
   chartType: ChartShape,
   options: RedashChartOptions,
@@ -68,21 +47,15 @@ export function editableSeriesNames(
     return [...new Set(data.rows.map((row) => String(row[config.xCol])))]
   }
   if (chartType === 'scatter') {
-    // Scatter groups by the shared scatterSeriesKey rule (null rows become the
-    // Ungrouped label the renderer looks up), and draws no right-axis series.
     const seriesCol = config.seriesCol
     if (!seriesCol) return []
     return [...new Set(data.rows.map((row) => scatterSeriesKey(row[seriesCol])))]
   }
-  // A swapped bar chart draws no right-axis series at all (bar-chart.tsx maps
-  // them only in the horizontal layout), so their rows are not offered there.
   const rightAxis =
     chartType === 'bar' && config.swappedAxes ? [] : rightAxisSeriesNamesFor(config, data)
   return [...seriesNamesFor(config, data), ...rightAxis]
 }
 
-// 'column' is Redash's spelling for a bar mark and what its own editor stores,
-// so writing it keeps a document round-trippable; the renderer reads both.
 const SHAPE_ITEMS = [
   { value: '', label: 'Default' },
   { value: 'line', label: 'Line' },
@@ -90,8 +63,6 @@ const SHAPE_ITEMS = [
   { value: 'area', label: 'Area' },
 ]
 
-// The default curve is the renderer's monotone fallback (curveTypeFor), so it
-// is not repeated as an explicit item.
 const CURVE_ITEMS = [
   { value: '', label: 'Default (smooth)' },
   { value: 'linear', label: 'Linear' },
@@ -121,11 +92,7 @@ export function ChartSeriesOptions({ chartType, options, data, onChange }: Chart
 
   const seriesOptions = options.seriesOptions ?? {}
   const palette = getChartPalette()
-  // Rename is honored by the line/area and bar marks; pie names slices from the
-  // x column and scatter from the series value, so offering it there would be a
-  // field the preview ignores.
   const offerRename = chartType === 'line' || chartType === 'area' || chartType === 'bar'
-  // Only the line/area renderer draws per-series marks and curves.
   const offerShape = chartType === 'line' || chartType === 'area'
 
   const patch = (series: string, fields: Partial<Record<keyof RedashSeriesOptions, string>>) => {
@@ -134,15 +101,11 @@ export function ChartSeriesOptions({ chartType, options, data, onChange }: Chart
 
   return (
     <div>
-      {/* Heading over the rows; every control below names itself and its series. */}
       <div className="text-sm font-medium mb-2">Series</div>
       <div className="space-y-3">
         {names.map((name) => {
           const stored = seriesOptions[name] ?? {}
           const color = stored.color ?? ''
-          // A stored value outside the palette (a hex written by Redash's own
-          // color picker) stays selectable as itself, so opening this editor
-          // never silently discards it.
           const isCustomColor = color !== '' && !palette.includes(color)
           const storedType = stored.type === 'bar' ? 'column' : (stored.type ?? '')
           return (

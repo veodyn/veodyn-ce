@@ -9,12 +9,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-// ---------------------------------------------------------------------------
-// Change password dialog: extracted out of admin-user-detail-security.tsx so
-// the profile page can compose the same implementation for a user's own
-// password. Owns its own field state and clears it whenever it closes.
-// ---------------------------------------------------------------------------
-
 interface ChangePasswordDialogProps {
   userId: string
   open: boolean
@@ -24,9 +18,6 @@ interface ChangePasswordDialogProps {
 export function ChangePasswordDialog({ userId, open, onClose }: ChangePasswordDialogProps) {
   const toast = useToast()
   const changePassword = useChangePassword(Number(userId))
-  // Scoped per instance rather than hardcoded: a fixed id would collide the
-  // moment two dialogs share a page, and a duplicate id silently breaks the
-  // label/input association these fields depend on.
   const fieldId = useId()
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')

@@ -16,26 +16,12 @@ interface KpiHistoryEditorProps {
   onChange: (options: Record<string, unknown>) => void
 }
 
-/**
- * A number field's value, or undefined when the field is empty.
- *
- * Empty has to come back as undefined rather than 0: a cleared target is "no
- * target", and 0 is a target of zero, which for a lower-is-better KPI is a real
- * and very different thing to ask for.
- */
 function numberOrUndefined(raw: string): number | undefined {
   if (raw === '') return undefined
   const value = Number(raw)
   return Number.isFinite(value) ? value : undefined
 }
 
-/**
- * Drop a nested group once every field in it has been cleared.
- *
- * Left as `{}` it would still be a present key, and both the renderer and
- * `validate` ask "is there a target at all?" before asking what is in it. An
- * empty object would answer yes and then draw nothing.
- */
 function pruned<T extends object>(group: T): T | undefined {
   return Object.values(group).some((value) => value !== undefined) ? group : undefined
 }

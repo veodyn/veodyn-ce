@@ -1,19 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// The browser half of the ItemsTable header-size guard.
-//
-// The unit test in src/components/shared/items-table.test.tsx resolves the
-// effective font size from the class cascade, because jsdom loads no stylesheet
-// and reports the initial keyword 'medium' for every element. That catches the
-// defect but proves nothing about what a browser draws. This spec measures the
-// real thing.
-//
-// The defect: the sort control inherited the th's `text-xs` while it was a raw
-// <button>; rebuilt on the Button primitive it took Button's own `text-sm`, so
-// sortable headers rendered at 14px next to 12px non-sortable ones.
-//
-// /captures is the route that makes it visible in a single row: Capture,
-// Status, Last received and Cadence are sortable, Datasets is not.
 test('every column header label is the size its header cell declares', async ({ page }) => {
   await page.goto('/captures')
   await page.waitForLoadState('networkidle')
@@ -37,7 +23,6 @@ test('every column header label is the size its header cell declares', async ({ 
       .filter((entry) => entry !== null)
   )
 
-  // Both kinds of header have to be present or this guard proves nothing.
   expect(sizes.some((s) => s.tag === 'BUTTON')).toBe(true)
   expect(sizes.some((s) => s.tag === 'SPAN')).toBe(true)
 

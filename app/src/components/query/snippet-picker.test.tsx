@@ -1,11 +1,3 @@
-/**
- * Inserting a saved snippet into the editor.
- *
- * The snippets page and its CRUD have always existed; nothing could put one in
- * a query. Redash inserts them through Ace's autocomplete on the snippet's
- * trigger word. This is a list you click instead, which the same buffer seam
- * the schema browser already uses can carry.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -45,8 +37,6 @@ afterEach(() => {
   useMockDataStore.setState({ querySnippets: mockQuerySnippets })
 })
 
-// The panel only exists on an instance that has the surface switched on, and
-// the neutral config has it off, so every case about its contents says so.
 function renderSnippets(ui: React.ReactElement) {
   return renderWithProviders(ui, {
     config: { features: { query_snippets: true, query_drafts: false } },
@@ -54,9 +44,6 @@ function renderSnippets(ui: React.ReactElement) {
 }
 
 describe('the snippet picker', () => {
-  // The route is a server gate that 404s when the flag is off, so a panel that
-  // rendered regardless advertised a page the instance does not serve and a
-  // list nothing could ever fill.
   it('renders nothing on an instance with snippets switched off', () => {
     const { container } = renderWithProviders(<SnippetPicker onInsert={vi.fn()} />)
 
@@ -73,8 +60,6 @@ describe('the snippet picker', () => {
     expect(screen.getByText('peak')).toBeInTheDocument()
   })
 
-  // The SQL, not the trigger. Inserting the trigger word would leave the query
-  // referencing a shorthand the database has never heard of.
   it('inserts the snippet body rather than its trigger', async () => {
     const user = userEvent.setup()
     const onInsert = vi.fn()

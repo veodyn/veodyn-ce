@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findRedashEraChrome, readAppSource } from '@/test/redash-era-chrome'
 
-// The full catalog guard: all 4 catalog components plus the 3 catalog pages.
 const files = [
   'components/catalog/freshness-badge.tsx',
   'components/catalog/dataset-card.tsx',

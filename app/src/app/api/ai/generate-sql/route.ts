@@ -35,9 +35,6 @@ const generateSqlRequestSchema: z.ZodType<GenerateSqlRequest> = z
   })
   .strict()
 
-// The provider's success shape. Anything else (an empty 200, an error payload,
-// extra provider-internal fields) is refused so only these two canonical fields
-// ever reach the browser.
 const generateSqlResponseSchema = z.object({
   sql: z.string().min(1).max(50_000),
   rationale: z.string().max(20_000),
@@ -51,8 +48,6 @@ function invalidRequest(context: Record<string, unknown> = {}): AppError {
   return new AppError(ErrorIds.AI_SPEC_INVALID, 'invalid generate SQL request', context)
 }
 
-// One classified failure for every transport / provider / response problem, so
-// the browser never learns the endpoint, the key, or the provider's own body.
 function providerFailed(): AppError {
   return new AppError(ErrorIds.AI_REQUEST_FAILED, 'AI generation failed')
 }
@@ -130,9 +125,6 @@ async function parseRequest(request: Request): Promise<GenerateSqlRequest> {
   return result.data
 }
 
-// The caller's own app session cookie value, or null. Same credential the
-// session check and the admin gate key off; presence is the floor, and in real
-// mode requireSession validates it against Redash.
 function sessionCookieValue(cookieHeader: string | null): string | null {
   if (!cookieHeader) return null
   for (const part of cookieHeader.split(';')) {
@@ -146,11 +138,6 @@ function sessionCookieValue(cookieHeader: string | null): string | null {
   return null
 }
 
-// To the AI endpoint we send ONLY these headers. The endpoint may be a third
-// party, so the browser's cookie (session, csrf_token, redash_api_key) and the
-// caller's own authorization are never forwarded: only the server-side AI key.
-// This is where the AI relay must differ from the KPI/catalog proxies, which
-// forward the cookie to a same-trust-domain backend.
 function providerHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     accept: 'application/json',
@@ -183,8 +170,6 @@ async function callProvider(
     return errorResponse(new AppError(ErrorIds.AI_REQUEST_FAILED, 'AI provider unreachable'), 502)
   }
 
-  // Discard the provider's own body on any non-ok status: an error payload can
-  // echo the provider's authorization header or endpoint URL back to the client.
   if (!upstream.ok || upstream.body === null) {
     return errorResponse(providerFailed(), 502)
   }
@@ -216,8 +201,6 @@ async function callProvider(
 }
 
 export async function POST(request: Request) {
-  // 1. The disabled gate is first: an instance with AI off answers 403 before
-  //    anything else, and never reveals whether it would have had a session.
   if (!config.ai.enabled) {
     return errorResponse(
       new AppError(ErrorIds.AUTH_FORBIDDEN, 'AI is disabled for this instance'),
@@ -225,7 +208,6 @@ export async function POST(request: Request) {
     )
   }
 
-  // 2. Parse and validate the request body (generic 400 on anything malformed).
   let payload: GenerateSqlRequest
   try {
     payload = await parseRequest(request)
@@ -234,23 +216,17 @@ export async function POST(request: Request) {
     return errorResponse(invalidRequest(), 400)
   }
 
-  // 3. Authenticate the caller BEFORE running the mock or contacting the
-  //    provider. An anonymous caller must not spend the instance AI quota.
   const cookieHeader = request.headers.get('cookie')
   if (!sessionCookieValue(cookieHeader)) {
     return errorResponse(noSession(), 401)
   }
   if (env.NEXT_PUBLIC_REDASH_URL) {
-    // Real mode: validate the session against Redash, the same round-trip the
-    // session check and the admin gate use.
     const session = await requireSession(cookieHeader, request.signal)
     if (!session) {
       return errorResponse(noSession(), 401)
     }
   }
 
-  // 4. Demo/mock mode (no real backend configured): deterministic mock so the
-  //    surface is demoable without a live model.
   if (!env.NEXT_PUBLIC_REDASH_URL) {
     try {
       return NextResponse.json(mockGenerateSql(payload))
@@ -260,6 +236,5 @@ export async function POST(request: Request) {
     }
   }
 
-  // 5. Real mode: proxy the configured provider with the server-only key.
   return callProvider(request, payload)
 }

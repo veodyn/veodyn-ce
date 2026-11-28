@@ -1,5 +1,3 @@
-// Fixtures for the admin user list tests: rows in the shape Redash sends, and
-// a small stateful backend behind the filter tabs and the row actions.
 import { http, HttpResponse } from 'msw'
 import { server } from '@/test/msw/server'
 import type { RedashUser } from './admin-user-list'
@@ -25,19 +23,11 @@ export function userRow(over: Partial<RedashUser> = {}): RedashUser {
 }
 
 interface ServeUsersOptions {
-  /** Refuse every list request with this message. */
   failWith?: string
-  /** Refuse only the first list request, so a retry can succeed. */
   failFirstLoad?: string
   failDisable?: boolean
 }
 
-/**
- * Serves the list behind the filter tabs plus the three row actions, and
- * records every write. The list is stateful, so disabling someone moves them
- * out of Active and into Disabled on the refetch the component issues, which
- * is the half a recorded request cannot show.
- */
 export function serveUserList(rows: RedashUser[], opts: ServeUsersOptions = {}) {
   let state = [...rows]
   const writes: Write[] = []

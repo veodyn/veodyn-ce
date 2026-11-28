@@ -31,7 +31,6 @@ export function BoxPlotEditor({ options, columns, onChange }: BoxPlotEditorProps
   return (
     <div className="space-y-4">
       <div>
-        {/* Heading over the repeated selects below, not a label for any one of them; none of these rows has a per-row accessible name yet. */}
         <div className="text-sm font-medium mb-2">Column Mapping</div>
         <div className="space-y-2">
           {columns.map((col) => (

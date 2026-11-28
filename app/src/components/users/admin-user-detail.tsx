@@ -21,13 +21,6 @@ import { SUBSECTION_HEADING } from '@/lib/section-heading'
 
 export type { RedashUserDetail } from './user-detail-types'
 
-// ---------------------------------------------------------------------------
-// Component
-//
-// Every panel here is a Card on its default padding. These used to pin a 20px
-// override, the one step off the 8px scale in the app.
-// ---------------------------------------------------------------------------
-
 interface AdminUserDetailProps {
   userId: string
 }
@@ -42,21 +35,18 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
 
-  // Editable fields
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [userGroupIds, setUserGroupIds] = useState<number[]>([])
   const [isDirty, setIsDirty] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Invite/reset link (shown when mail not configured or on demand)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
 
   const isOwnProfile = Number(userId) === currentUser?.id
   const isAdmin = currentUser?.isAdmin ?? false
   const canEdit = isAdmin || isOwnProfile
 
-  // Track dirty state
   useEffect(() => {
     if (!user) return
     const nameChanged = name !== user.name
@@ -80,7 +70,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
       setUserGroupIds(userData.groups)
       setAllGroups(groupsData)
 
-      // Auto-fetch the invite link without sending email
       if (userData.is_invitation_pending) {
         const linkResult = await redashApi.get<{ invite_link: string }>(
           `users/${userId}/invite`
@@ -88,10 +77,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         setInviteLink(toLocalLink(linkResult.invite_link))
       }
     } catch {
-      // The toast is transient and the page text is permanent, so leaving the
-      // page on "User not found." meant the two disagreed and the wrong one
-      // survived: an administrator whose request was refused or timed out was
-      // told the person does not exist.
       setLoadError(true)
       toast.error('Failed to load user')
     } finally {
@@ -104,8 +89,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
     load()
   }, [load])
 
-  // The bar stays on screen while the request is in flight, so without the
-  // guard and the disabled button a second click sends the same edit twice.
   const handleSave = async () => {
     if (!user || isSaving) return
     setIsSaving(true)
@@ -148,8 +131,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
     )
   }
 
-  // A failed read is not a missing person. Same wording as the data source and
-  // destination detail pages, which got this right first.
   if (loadError) {
     return (
       <BigMessage message="Unable to load this user. They may have been deleted, or the request was refused." />
@@ -165,19 +146,11 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
   const availableGroups = allGroups.filter((g) => !userGroupIds.includes(g.id))
 
   return (
-    // Width belongs to the page shell (PageContainer width="narrow"), not to
-    // this component: a max-w-3xl hidden in here is exactly the kind of
-    // per-screen geometry the shell exists to own.
     <div className="space-y-5">
-      {/* The page's one h1, at the same place every other detail route puts it.
-          This name used to live inside the profile card below, which left
-          /users/[userId] with no page title and its first heading at top 44 /
-          L 364 instead of top 24 / L 264. */}
       <PageHeader title={user.name} description={user.email} />
 
       <AdminUserDetailProfile user={user} />
 
-      {/* ── Account Details Card ── */}
       <Card>
         <CardHeader>
           <h3 className={SUBSECTION_HEADING}>Account Details</h3>
@@ -210,7 +183,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         </CardContent>
       </Card>
 
-      {/* ── Groups Card ── */}
       <AdminUserDetailGroups
         userGroupIds={userGroupIds}
         groupMap={groupMap}
@@ -223,7 +195,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         onRemoveGroup={(id) => setUserGroupIds((prev) => prev.filter((gid) => gid !== id))}
       />
 
-      {/* ── Security Card ── */}
       {!isDisabled && (
         <AdminUserDetailSecurity
           userId={userId}
@@ -237,7 +208,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         />
       )}
 
-      {/* ── Danger Zone ── */}
       {isAdmin && !isOwnProfile && (
         <Card className="gap-3 bg-destructive/5 ring-destructive/20">
           <CardHeader>
@@ -269,7 +239,6 @@ export function AdminUserDetail({ userId }: AdminUserDetailProps) {
         </Card>
       )}
 
-      {/* ── Sticky Save Bar ── */}
       {canEdit && !isDisabled && isDirty && (
         <Card className="sticky bottom-4 flex-row items-center justify-between px-4 py-3 shadow-lg ring-primary/30">
           <p className="text-sm text-muted-foreground">You have unsaved changes</p>

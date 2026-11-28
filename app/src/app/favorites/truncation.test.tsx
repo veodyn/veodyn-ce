@@ -1,7 +1,3 @@
-// Favorites are found by filtering the query and dashboard lists this page
-// read. When that read stops at the page cap, an account with favorites past
-// the cap looks exactly like an account with none, and the empty state used to
-// swallow the warning that would have told them apart.
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'

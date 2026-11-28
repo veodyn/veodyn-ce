@@ -4,9 +4,8 @@ import { vizQueryResultsD } from './viz-fixtures-d'
 import { vizQueryResultsE } from './viz-fixtures-e'
 import { vizQueryResultsF } from './viz-fixtures-f'
 
-// Helper to generate dates
 function daysAgo(n: number): string {
-  const d = new Date(2026, 2, 19) // March 19, 2026
+  const d = new Date(2026, 2, 19)
   d.setDate(d.getDate() - n)
   return d.toISOString().split('T')[0]
 }
@@ -14,7 +13,6 @@ function daysAgo(n: number): string {
 const RAIL_LINES = ['Line 1', 'Line 2', 'Line 3', 'Line 4', 'Line 5', 'Line 6']
 
 export const mockQueryResults: Record<number, MockQueryResult> = {
-  // Query 1: Rail Network Daily Ridership
   101: {
     id: 101,
     query_hash: 'hash_101',
@@ -40,7 +38,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-03-18T06:00:00Z',
   },
 
-  // Query 2: Air Quality Index by Station
   102: {
     id: 102,
     query_hash: 'hash_102',
@@ -73,7 +70,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-03-18T07:00:00Z',
   },
 
-  // Query 3: Bike Share Station Availability
   103: {
     id: 103,
     query_hash: 'hash_103',
@@ -89,10 +85,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
         { name: 'pct_full', friendly_name: '% Full', type: 'float' },
         { name: 'system', friendly_name: 'System', type: 'string' },
       ],
-      // Coordinates are a deliberately synthetic grid, not a real transit
-      // network: this used to be the exact real-world station coordinates of
-      // named locations in the private tenant pack, station for station,
-      // which let the two packs be aligned row by row.
       rows: [
         { station_name: 'Station A', lat: 12.1000, lon: -46.2000, bikes: 6, docks: 9, total_capacity: 15, pct_full: 40.0, system: 'bike_share_a' },
         { station_name: 'Station B', lat: 12.2500, lon: -46.3500, bikes: 4, docks: 11, total_capacity: 15, pct_full: 26.7, system: 'bike_share_a' },
@@ -111,7 +103,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-03-18T08:00:00Z',
   },
 
-  // Query 4: Traffic Incidents This Week
   104: {
     id: 104,
     query_hash: 'hash_104',
@@ -145,7 +136,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-02-28T15:00:00Z',
   },
 
-  // Query 5: Fleet Vehicle Status Summary
   105: {
     id: 105,
     query_hash: 'hash_105',
@@ -167,7 +157,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-03-18T09:00:00Z',
   },
 
-  // Query 6: Bike Share Daily Trips
   106: {
     id: 106,
     query_hash: 'hash_106',
@@ -195,7 +184,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-03-10T13:00:00Z',
   },
 
-  // Query 7: Traffic Cameras by City
   107: {
     id: 107,
     query_hash: 'hash_107',
@@ -221,7 +209,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-01-20T15:00:00Z',
   },
 
-  // Query 8: Weather & Temperature History
   108: {
     id: 108,
     query_hash: 'hash_108',
@@ -252,7 +239,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2026-02-15T10:00:00Z',
   },
 
-  // Query 10 (archived): Old incident summary
   110: {
     id: 110,
     query_hash: 'hash_110',
@@ -268,9 +254,6 @@ export const mockQueryResults: Record<number, MockQueryResult> = {
     retrieved_at: '2025-06-01T10:00:00Z',
   },
 
-  // Results 111-121, for the queries in viz-fixtures-c/d/e/f. Spread rather
-  // than written out here, so each of those files stays the one place its
-  // types are authored and this file stays under the size hook.
   ...vizQueryResultsC,
   ...vizQueryResultsD,
   ...vizQueryResultsE,

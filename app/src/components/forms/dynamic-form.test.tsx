@@ -70,11 +70,6 @@ describe('DynamicForm', () => {
     expect(screen.getByPlaceholderText('A title')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Enabled' })).toBeChecked()
 
-    // Editorial Light renders the select field as a base-ui Select combobox:
-    // it resolves to the selected option's label rather than a native
-    // <select>'s value, and its options only mount in the DOM once the
-    // trigger is opened, so selection is verified by opening it rather than
-    // reading `.value` up front.
     const modeTrigger = screen.getByRole('combobox')
     expect(await within(modeTrigger).findByText('Basic')).toBeInTheDocument()
     await user.click(modeTrigger)
@@ -84,10 +79,6 @@ describe('DynamicForm', () => {
     expect(screen.getByRole('spinbutton')).toHaveValue(10)
   })
 
-  // Boolean options saved before these forms could render a checkbox are
-  // strings, because the field fell through to a text input. Boolean('false')
-  // is true, so reading them naively showed the box ticked for an option that
-  // is off.
   it.each([
     ['false', false],
     ['0', false],
@@ -132,11 +123,6 @@ describe('DynamicForm', () => {
     expect(onChange).toHaveBeenLastCalledWith({ retained: 'yes', title: 'Hello' })
   })
 
-  // Task 2 wrote a cleartext-community-string warning into the NTCIP
-  // connector's schema description. Before this, DynamicForm had no way to
-  // show a field's description at all, so that warning reached nobody who
-  // filled in the form. The exact NTCIP copy is asserted at the page level
-  // (new-data-source.test.tsx); this covers the mechanism in isolation.
   it("renders a field's description as help text under its label", () => {
     renderWithProviders(
       <DynamicForm
@@ -202,9 +188,6 @@ describe('DynamicForm', () => {
       renderWithProviders(<ControlledForm />)
       const field = screen.getByLabelText('Devices (JSON)')
 
-      // userEvent.type() reads { as a keyboard-descriptor opener, and actual
-      // JSON is nothing but braces, so the value is set directly rather than
-      // simulated keystroke by keystroke.
       fireEvent.change(field, { target: { value: '{not valid' } })
       expect(await screen.findByRole('alert')).toHaveTextContent(/not valid json/i)
       expect(field).toHaveAttribute('aria-invalid', 'true')
@@ -234,9 +217,6 @@ describe('DynamicForm', () => {
       expect(jsonFieldError('{not valid')).not.toBeNull()
     })
 
-    // A shape error the plan promised would surface on save: JSON that
-    // parses fine but is not a device list still has to be caught here,
-    // not left to fail later at connection test or query time.
     it('rejects a default_devices value that parses but is not a non-empty list of objects', () => {
       expect(jsonFieldError('{}', 'default_devices')).not.toBeNull()
       expect(jsonFieldError('null', 'default_devices')).not.toBeNull()
@@ -253,8 +233,6 @@ describe('DynamicForm', () => {
     })
 
     it('does not apply the default_devices shape check to other json fields', () => {
-      // A JSON field with a different name (e.g. gtfs_realtime's route
-      // label map, a plain object) must not be forced into the array shape.
       expect(jsonFieldError('{"1": "Line 1"}', 'route_labels')).toBeNull()
     })
   })

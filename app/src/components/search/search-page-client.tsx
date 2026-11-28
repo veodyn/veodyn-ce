@@ -46,18 +46,12 @@ export function SearchPageClient({
 }: {
   initialQuery: string
   initialTab: SearchTab
-  /** Set when arriving from a tag chip: /search?tag=rail. */
   initialTag?: string
 }) {
   const config = useConfig()
   const searchTypes = useMemo(() => featureSearchTypes(enabledFeatures(config)), [config])
   const [value, setValue] = useState(initialQuery)
 
-  // A recent-search link, a tab link, and back/forward are all same-route
-  // navigations: the server component re-renders but this shell stays mounted,
-  // so a changed initialQuery has to replace what is in the box. Adjusting
-  // state during render is React's documented pattern for this; an effect
-  // would render one frame of the previous query's results first.
   const [syncedQuery, setSyncedQuery] = useState(initialQuery)
   if (initialQuery !== syncedQuery) {
     setSyncedQuery(initialQuery)
@@ -70,25 +64,17 @@ export function SearchPageClient({
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
 
-  // A tag on its own is a search ("everything tagged rail"), so the page is
-  // active when either the box or the facet has something in it.
   const active = Boolean(trimmed) || Boolean(initialTag)
 
   const { data, isLoading, isError, refetch } = useFederatedSearch(trimmed, initialTag)
   const { recents, record, remove, clear } = useRecentSearches()
 
-  // Keep the URL in step with the settled query so a result set stays
-  // shareable. history.replaceState rather than router.replace: replace would
-  // re-run the server component on every debounce for no benefit, and typing
-  // must not fill the history stack.
   useEffect(() => {
     window.history.replaceState(null, '', searchHref(trimmed, initialTab, initialTag))
   }, [trimmed, initialTab, initialTag])
 
   const settled = active && !isLoading && !isError && data !== undefined
 
-  // Only a search that actually came back is worth remembering, and only a
-  // typed term: a tag facet is reached from a chip, not recalled by typing.
   useEffect(() => {
     if (settled && trimmed) record(trimmed)
   }, [settled, trimmed, record])
@@ -100,9 +86,6 @@ export function SearchPageClient({
     [results, initialTab]
   )
 
-  // Keyboard navigation moves real DOM focus between rows rather than tracking
-  // an index, so Enter activates the link natively and middle-click,
-  // right-click, and screen-reader link semantics all stay intact.
   const focusRow = useCallback((delta: number, from: HTMLElement | null) => {
     const rows = Array.from(
       listRef.current?.querySelectorAll<HTMLElement>('[data-search-row]') ?? []
@@ -116,8 +99,6 @@ export function SearchPageClient({
     rows[Math.min(next, rows.length - 1)]?.focus()
   }, [])
 
-  // The clear button, a recents dismiss, and Clear all each remove the control
-  // that was focused. Without this, focus falls back to the document body.
   const focusInput = useCallback(() => inputRef.current?.focus(), [])
 
   const removeRecent = useCallback(
@@ -167,11 +148,6 @@ export function SearchPageClient({
   }
 
   return (
-    // Search was the only route in the app that centred its column, and the
-    // only one with no visible title: arriving here from Settings moved the
-    // text block from the left edge to the middle of the window and dropped the
-    // heading, so the page read as a different product. It is a list page, so
-    // it takes the same full-width shell the other lists use.
     <PageContainer>
       <PageHeader
         title="Search"
@@ -185,11 +161,6 @@ export function SearchPageClient({
           onValueChange={setValue}
           onClear={focusInput}
           onKeyDown={onInputKeyDown}
-          // Arriving here and typing did nothing: the keystrokes went to
-          // <body>. This page is one text field and a list of what it matches,
-          // so the field is the page. The file already took focus back on
-          // Escape, on clear, and on removing a recent search; the one moment
-          // it did not was the one a user meets first.
           autoFocus
         />
         {initialTag && (
@@ -198,7 +169,6 @@ export function SearchPageClient({
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
               {initialTag}
             </span>
-            {/* A filter you cannot see is a filter you cannot remove. */}
             <Link
               href={searchHref(trimmed, initialTab)}
               className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
@@ -219,9 +189,6 @@ export function SearchPageClient({
         </div>
       </div>
 
-      {/* One persistent live region. Announcing from inside the branches below
-          would mean the node is replaced rather than updated, and a screen
-          reader announces nothing when a search settles or fails. */}
       <p role="status" aria-live="polite" className="sr-only">
         {announcement}
       </p>

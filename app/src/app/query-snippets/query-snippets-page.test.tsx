@@ -7,14 +7,10 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import { QuerySnippetsPage } from './query-snippets-page'
 
-// The fixtures split ownership on purpose: "last7d" belongs to user 1 and
-// "paginate" to user 2, so one render covers both sides of the permission rule.
 const MINE = 'last7d'
 const THEIRS = 'paginate'
 
 beforeEach(() => {
-  // The mock store is a singleton and these tests both add to it and delete
-  // from it, so it goes back or one test decides the next one's fixtures.
   useMockDataStore.setState({ querySnippets: mockQuerySnippets })
 })
 
@@ -89,16 +85,11 @@ describe('submitting the new snippet form', () => {
   })
 })
 
-// QuerySnippetResource.delete (node/redash/handlers/query_snippets.py:33-35)
-// calls require_admin_or_owner(snippet.user.id), which aborts 403 for anyone
-// who is neither. The row used to show a trash can to all of them, so every
-// non-owner was offered a control that could only ever fail.
 describe('who is offered the snippet delete', () => {
   it('offers nothing on a snippet written by someone else', async () => {
     signIn(2)
     renderWithProviders(<QuerySnippetsPage />)
 
-    // The row is there, so the missing kebab below is a real absence.
     expect(await screen.findByText(MINE)).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: `Actions for ${MINE}` })
@@ -139,8 +130,6 @@ describe('deleting a snippet', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }))
 
     const dialog = await screen.findByRole('dialog')
-    // Permanent, and the dialog is the only thing that says so: Redash deletes
-    // the row outright, with no archive and no restore.
     expect(dialog).toHaveTextContent(MINE)
     expect(dialog).toHaveTextContent(/cannot be undone/i)
     expect(stored(MINE)).toBe(true)

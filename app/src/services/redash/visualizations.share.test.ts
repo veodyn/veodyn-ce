@@ -1,11 +1,3 @@
-// Visualization CRUD and the share token that turns one into a public embed.
-//
-// Two contracts worth pinning. Updates are POST to /visualizations/:id, not
-// PUT, and Redash answers a PUT with 405 rather than anything a user would
-// read as "your chart did not save". And the share body carries `expires_at`
-// only when there is one: sending `expires_at: null` is a different request
-// from omitting the key, and every link minted before expiry existed has no
-// expiry at all, which has to stay expressible.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import {
   createVisualization,
@@ -59,9 +51,6 @@ describe('createVisualization', () => {
     expect(post).toHaveBeenCalledWith('visualizations', data)
   })
 
-  // This app already stores Redash-native types, so options cross this
-  // boundary untranslated. A helpful reshaping here would silently change what
-  // every existing chart draws.
   it('passes the options blob through without reshaping it', async () => {
     const options = { globalSeriesType: 'column', seriesOptions: { a: { color: '#123456' } } }
 
@@ -120,8 +109,6 @@ describe('shareVisualization', () => {
     expect(post.mock.calls[0][0]).toBe('visualizations/90/share')
   })
 
-  // No expiry is the historical default and has to stay expressible as an
-  // absent key, not as a null the backend may read as a date it cannot parse.
   it('sends an empty body when the link should not expire', async () => {
     post.mockResolvedValue({ public_url: '', api_key: 'tok' })
 
@@ -148,8 +135,6 @@ describe('shareVisualization', () => {
     })
   })
 
-  // api_key is the token this app builds its own /embed/public/<token> URL
-  // from; public_url points at the Redash origin and is not what a reader gets.
   it('returns the token the app builds its own embed URL from', async () => {
     post.mockResolvedValue({ public_url: 'https://redash/embed/x', api_key: 'tok-123' })
 
@@ -161,8 +146,6 @@ describe('shareVisualization', () => {
 })
 
 describe('unshareVisualization', () => {
-  // Revoking is a DELETE of the share, so the token stops working; posting an
-  // empty share would mint a new one instead.
   it('deletes the share sub-resource', async () => {
     await unshareVisualization(90)
 

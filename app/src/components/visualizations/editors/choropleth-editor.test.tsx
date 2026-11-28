@@ -13,8 +13,6 @@ const columns: QueryResultColumn[] = [
   { name: 'revenue', friendly_name: 'Revenue', type: 'float' },
 ]
 
-// Keeps the editor's options controlled so a real column selection is
-// reflected before the select is reopened, like the actual edit dialog does.
 function ControlledChoroplethEditor({
   initial = {},
   onChange,
@@ -35,8 +33,6 @@ function ControlledChoroplethEditor({
   )
 }
 
-// The controls read in join order: key column, the geometry property it is
-// matched against, value column, map type.
 const KEY = 0
 const TARGET = 1
 const VALUE = 2
@@ -63,11 +59,6 @@ describe('ChoroplethEditor', () => {
     expect(triggers[MAP_TYPE]).toHaveTextContent('World Countries')
   })
 
-  // The option names are Redash's own (RedashChoroplethOptions), and the
-  // renderer and choropleth-model read those exact keys, so a saved
-  // choropleth renders in both places. Asserting the whole object rather than
-  // objectContaining is what makes a wrong key (keyColName, valueColName)
-  // fail here instead of silently producing a map that never joins.
   it('writes keyColumn without dropping the options already set', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -96,9 +87,6 @@ describe('ChoroplethEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith({ keyColumn: 'country', valueColumn: 'revenue' })
   })
 
-  // targetField is the other half of the join: buildChoroplethModel reads
-  // feature.properties[targetField], so writing any other key leaves every
-  // region unmatched no matter how good the key column is.
   it('writes targetField without dropping the options already set', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -120,9 +108,6 @@ describe('ChoroplethEditor', () => {
     })
   })
 
-  // The list is the property keys world-countries.geojson actually carries.
-  // Offering a fourth would let a user pick a property no feature has, which
-  // fails exactly like leaving it unset.
   it('offers only the properties the shipped geometry carries', async () => {
     const user = userEvent.setup()
 
@@ -134,8 +119,6 @@ describe('ChoroplethEditor', () => {
     expect(labels).toEqual(['name', 'iso_a2', 'iso_a3'])
   })
 
-  // The renderer blames the key column for an unset targetField, so the
-  // warning has to name the real culprit here, before the map is drawn.
   it('warns while no map property is picked and stops once one is', async () => {
     const user = userEvent.setup()
 
@@ -170,9 +153,6 @@ describe('ChoroplethEditor', () => {
     expect(onChange).toHaveBeenLastCalledWith({ keyColumn: '' })
   })
 
-  // Only the map types with a /geo/<mapType>.geojson asset may be offered: a
-  // value with no asset makes useVizGeoJson 404 and the renderer degrades to
-  // "Map geometry is unavailable in this context."
   it('offers only the map types the app ships geometry for', async () => {
     const user = userEvent.setup()
 
@@ -184,9 +164,6 @@ describe('ChoroplethEditor', () => {
     expect(labels).toEqual(['World Countries'])
   })
 
-  // A choropleth authored in stock Redash carries its default mapType of
-  // "countries", which this app has no asset for. Picking the supported map
-  // has to repair it under the same key the renderer reads.
   it('writes mapType when an unsupported saved value is replaced', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

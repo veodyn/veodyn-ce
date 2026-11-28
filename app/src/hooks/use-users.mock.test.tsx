@@ -1,11 +1,3 @@
-// The user hooks with no backend, which is the mode the demo and every e2e run
-// use. The three tabs are computed here rather than server-side, so the split
-// between them is this file's subject: a user who is both invited and disabled
-// must not appear under Active, and an invited user must leave the Pending tab
-// the moment they are made active.
-//
-// The store is a module-level singleton with no reset, so each test installs
-// the exact set of users it reasons about.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -108,9 +100,6 @@ describe('which tab a user lands on', () => {
     expect(names(result.current.list.data)).toEqual(['Disabled'])
   })
 
-  // A disabled account whose invitation was never accepted is disabled first:
-  // listing it under Pending invites someone to chase an invite that cannot be
-  // completed, and Active would be plainly wrong.
   it('keeps a disabled invitee out of the active tab', async () => {
     useMockDataStore.setState({ users: [user(4, 'Both', { is_disabled: true, is_invitation_pending: true })] })
     const { result } = await settled()
@@ -135,7 +124,6 @@ describe('writing a user with no backend', () => {
       await result.current.create.mutateAsync({ name: 'Newcomer', email: 'new@example.test' })
     })
 
-    // Through the cache, so the invalidation is under test as well as the write.
     await waitFor(() => expect(names(result.current.list.data)).toEqual(['Invited', 'Newcomer']))
     const created = useMockDataStore.getState().users.find((u) => u.name === 'Newcomer')
     expect(created?.is_invitation_pending).toBe(true)
@@ -153,9 +141,6 @@ describe('writing a user with no backend', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
-  // The staleness this rejects: the mutation reads its result back off the
-  // store snapshot the component rendered with, which still points at the
-  // pre-write array.
   it('resolves an update with the renamed user, not the one from before the write', async () => {
     const { result } = await settled()
 
@@ -189,8 +174,6 @@ describe('writing a user with no backend', () => {
     await waitFor(() => expect(names(result.current.list.data)).toEqual(['Active', 'Disabled']))
   })
 
-  // Enabling must clear only the disabled flag: an invitation that is still
-  // outstanding is not completed by an admin flipping the switch.
   it('leaves an outstanding invitation outstanding when the account is enabled', async () => {
     useMockDataStore.setState({
       users: [user(5, 'Invitee', { is_disabled: true, is_invitation_pending: true })],

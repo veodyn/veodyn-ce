@@ -1,8 +1,3 @@
-/**
- * One parameter's control. The types below all used to fall through to a single
- * text or date box: a `date-range` rendered one `<input type="date">`, so half
- * of every range was unreachable, and the datetime types got a plain text box.
- */
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
@@ -12,12 +7,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders } from '@/test/utils'
 import { ParameterControl } from './parameter-control'
 
-/**
- * The control is controlled, so the harness has to hold the value the way the
- * real parent does. With a fixed `value` prop, typing more than one character
- * re-applies every keystroke to the original value and the assertions describe
- * the harness rather than the component.
- */
 function renderControl(parameter: MockQueryParameter, initial: unknown, onChange = vi.fn()) {
   function Harness() {
     const [value, setValue] = useState<unknown>(initial)
@@ -63,8 +52,6 @@ describe('range parameters', () => {
     expect(onChange).toHaveBeenLastCalledWith({ start: '2026-07-10', end: '2026-07-31' })
   })
 
-  // The sentinel is what gets stored, so the window is recomputed per run.
-  // Storing the resolved dates here would freeze it.
   it('stores a preset as its sentinel rather than as dates', async () => {
     const user = userEvent.setup()
     const onChange = renderControl(RANGE, RANGE.value)
@@ -123,10 +110,6 @@ describe('single date parameters', () => {
   })
 })
 
-// Redash offers "allow multiple values" on enum and query parameters only, and
-// marks it by giving the definition a multiValuesOptions object. The quoting it
-// carries is applied by the backend from the query's schema, so the control's
-// job is to collect a list and nothing more.
 describe('multi-value parameters', () => {
   const MULTI: MockQueryParameter = {
     name: 'status',
@@ -157,9 +140,6 @@ describe('multi-value parameters', () => {
     expect(onChange).toHaveBeenLastCalledWith(['Closed'])
   })
 
-  // Redash allows multiple values on a query-backed dropdown too, and a transit
-  // question ("compare these four routes") is far more likely to be backed by a
-  // routes query than by a hand-typed enum.
   it('collects a list from a query-backed dropdown as well', async () => {
     const user = userEvent.setup()
     useMockDataStore.setState({
@@ -203,9 +183,6 @@ describe('multi-value parameters', () => {
     expect(onChange).toHaveBeenLastCalledWith(['12', '40'])
   })
 
-  // The guard that keeps this from leaking into ordinary enums: without
-  // multiValuesOptions the parameter is single-valued and must stay a scalar,
-  // because the backend validates a list only when the definition allows one.
   it('leaves a plain enum single-valued', async () => {
     const user = userEvent.setup()
     const onChange = renderControl(

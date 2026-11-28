@@ -1,7 +1,3 @@
-// A combo chart: Redash lets each series declare its own type, so one series
-// can be bars while another stays a line. This renderer honoured 'area' and let
-// everything else fall through to <Line>, so a bar-and-line chart drew two lines
-// and lost its bars with no error anywhere.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { DEFAULT_DISPLAY_PATTERNS } from '../../../lib/date-pattern'
@@ -9,16 +5,6 @@ import type { QueryResultData } from '../../../types/viz-data'
 import { LineAreaChart } from './line-area-chart'
 import type { ResolvedChartConfig } from './resolve-config'
 
-// recharts measures its host div and draws nothing until it sees a positive
-// width and height, which jsdom never reports on its own.
-//
-// The legend needs its own answer, and this is the trap. Every other chart test
-// here mocks one rect for all elements, which works only because a single-series
-// chart hides its legend. A combo chart needs two series, so the legend renders,
-// measures itself through this same mock, reports 400px tall, and recharts
-// subtracts the whole plot away: the clip path comes out `height="0"` and not one
-// mark is drawn. The failure looks exactly like "the Bar branch does not work",
-// including for the pure-line control case.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
     this: HTMLElement
@@ -90,9 +76,6 @@ function renderWith(seriesOptions: ResolvedChartConfig['seriesOptions']) {
   return container
 }
 
-// recharts tags each mark's group with a class naming the mark, which is the
-// only handle on "which shape did this series actually draw" that does not
-// depend on pixel geometry jsdom cannot produce.
 const bars = (c: HTMLElement) => c.querySelectorAll('.recharts-bar')
 const lines = (c: HTMLElement) => c.querySelectorAll('.recharts-line')
 
@@ -103,14 +86,10 @@ describe('LineAreaChart combo series', () => {
     expect(lines(container)).toHaveLength(1)
   })
 
-  // 'column' is Redash's spelling and 'bar' is this app's own. Both reach this
-  // renderer through saved options, so both have to mean the same mark.
   it('accepts this app own bar spelling as well as Redash column', () => {
     expect(bars(renderWith({ revenue: { type: 'bar' }, orders: { type: 'line' } }))).toHaveLength(1)
   })
 
-  // The regression guard. Without the Bar branch this case drew two lines and
-  // zero bars, which is what shipped.
   it('leaves a chart with no per-series types entirely as lines', () => {
     const container = renderWith({})
     expect(bars(container)).toHaveLength(0)
@@ -124,10 +103,6 @@ describe('LineAreaChart combo series', () => {
   })
 })
 
-// The right-axis series go through a second map that ignored per-series type
-// entirely, so a column mapped to yRight drew as a line however it was marked.
-// Every case above pins yRightCols to [], which is exactly why none of them
-// could see it.
 describe('LineAreaChart combo series on the right axis', () => {
   function renderRight(seriesOptions: ResolvedChartConfig['seriesOptions']) {
     const { container } = render(
@@ -159,10 +134,6 @@ describe('LineAreaChart combo series on the right axis', () => {
     expect(lines(container)).toHaveLength(2)
   })
 
-  // The three gaps the per-series editor made visible: the right-axis map
-  // honored 'column' but let 'area' fall through to a line, drew its line
-  // marks under the raw key rather than the stored rename, and pinned the
-  // curve to monotone while the main series read curveTypeFor.
   it('draws a right-axis series marked as area with an area', () => {
     const container = renderRight({ orders: { type: 'area' } })
     expect(container.querySelectorAll('.recharts-area')).toHaveLength(1)
@@ -174,9 +145,6 @@ describe('LineAreaChart combo series on the right axis', () => {
   })
 
   it('honors a curve override for a right-axis line series', () => {
-    // A linear curve is straight segments only; the monotone default emits
-    // cubic (C) commands. The path's own commands are the only handle jsdom
-    // has on which curve was drawn.
     const container = renderRight({ orders: { curve: 'linear' } })
     const paths = container.querySelectorAll('.recharts-line-curve')
     expect(paths).toHaveLength(2)

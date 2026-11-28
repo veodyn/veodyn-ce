@@ -1,9 +1,3 @@
-/**
- * Pausing a data source from its page. One switch stops every query and alert
- * behind it, which is the control you want when a feed goes bad: the
- * alternative is turning off schedules one query at a time while the dashboards
- * keep serving nonsense.
- */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -39,8 +33,6 @@ describe('an active data source', () => {
     expect(screen.getByLabelText('Reason')).toBeInTheDocument()
   })
 
-  // The reason is what tells whoever finds the paused source why, without
-  // having to ask the person who paused it.
   it('records the reason it was given', async () => {
     const user = userEvent.setup()
     seedSource(0)

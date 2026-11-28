@@ -1,8 +1,3 @@
-// `useGroups` in the mode a fresh clone runs in, plus the name lookup that
-// exists so a stored group id never reaches a screen as a bare number.
-//
-// The store is a module-level singleton with no reset, so each test installs
-// the exact set of groups it reasons about.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -62,9 +57,6 @@ describe('groupNames', () => {
   })
 
   it('keeps an id that matches no group, rather than dropping it', () => {
-    // A writer group can be deleted while a dataset still names it. Dropping
-    // the id would make the dataset look like it had one fewer writer than its
-    // record says, which is the reading an admin would act on.
     expect(groupNames([5, 404], groups)).toEqual(['Transit ops', '#404'])
   })
 

@@ -1,12 +1,3 @@
-// The annotations contract, including the flag that decides whether the UI is
-// allowed to offer it at all.
-//
-// There is no annotations resource in upstream Redash, so every write against a
-// real backend answers 405. The dashboard shipped a full annotation surface
-// against that absent backend and nothing said so, which is why the support
-// flag is derived from the mode rather than declared: a separate config value
-// could disagree with reality, and "saved" would go back to looking identical
-// to "silently discarded".
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { create, list, remove } from './annotations'
 
@@ -44,8 +35,6 @@ beforeEach(() => {
 })
 
 describe('annotations.list', () => {
-  // Scoped by dashboard, not filtered client-side: an unscoped read would put
-  // one dashboard's annotations on every other dashboard's charts.
   it('scopes the read to one dashboard', async () => {
     await list(4)
 
@@ -139,8 +128,6 @@ describe('ANNOTATIONS_SUPPORTED', () => {
     await expect(supportedWhenRealApiIs(false)).resolves.toBe(true)
   })
 
-  // The one that matters. Against a real Redash there is no resource to answer
-  // any of these, so the entry point gated on this flag has to disappear.
   it('is off against a real Redash, which has no annotations resource', async () => {
     await expect(supportedWhenRealApiIs(true)).resolves.toBe(false)
   })

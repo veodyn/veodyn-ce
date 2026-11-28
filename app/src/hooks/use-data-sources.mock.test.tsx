@@ -1,9 +1,3 @@
-// Data source writes with no backend, which is the mode the demo runs in.
-//
-// The pause reason is the interesting one. It is free text from an input that
-// starts empty, so "no reason given" arrives as '' or as whitespace, and it has
-// to be stored as null: the detail page renders the reason only when it is
-// truthy, and a blank string is a paragraph of nothing under a heading.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -115,8 +109,6 @@ describe('pausing and resuming with no backend', () => {
     expect(stored()?.pause_reason).toBeNull()
   })
 
-  // The reason describes the pause, so it goes when the pause goes: a stale
-  // reason left on a running source is shown by anything that renders it.
   it('clears the reason along with the pause on resume', async () => {
     useMockDataStore.setState({
       dataSources: [source({ paused: 1, pause_reason: 'Vehicle feed stalled' })],
@@ -207,9 +199,6 @@ describe('reads with no backend', () => {
     expect(result.current.detail.isError).toBe(false)
   })
 
-  // No fixture schema for this id is an empty schema, not a crash: the editor's
-  // schema pane renders for every source, including ones nothing was written
-  // for.
   it('answers an empty schema for a source no fixture describes', async () => {
     const { result } = renderHook(() => useDataSourceSchema(SOURCE_ID), {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -225,8 +214,6 @@ describe('reads with no backend', () => {
     expect(result.current.data).toEqual([])
   })
 
-  // The form needs a type list to render its fields at all, so the fixture set
-  // has to arrive even with nothing to ask.
   it('offers the fixture type list to the form', async () => {
     const { result } = renderHook(() => useDataSourceTypes(), {
       wrapper: ({ children }: { children: ReactNode }) => (

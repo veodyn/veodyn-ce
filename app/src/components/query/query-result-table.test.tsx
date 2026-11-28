@@ -19,10 +19,6 @@ describe('QueryResultTable', () => {
   it('renders result rows and reorders them from a column sort toggle', async () => {
     const user = userEvent.setup()
     const source = mockQueryResults[102].data
-    // Two distinct station names from the pack's own fixture, in whichever
-    // alphabetical order they happen to sort, rather than one pack's literal
-    // strings: the toggle's behaviour under test is the reordering, not what
-    // the stations are called.
     const [first, second] = [String(source.rows[0].station), String(source.rows[1].station)].sort() as [
       string,
       string,
@@ -47,8 +43,6 @@ describe('QueryResultTable', () => {
     expect(within(screen.getAllByRole('row')[1]).getByText(second)).toBeInTheDocument()
   })
 
-  // A single-row result is the normal shape for an aggregate, not an edge case,
-  // so "1 rows" is what most `select count(*)` screens in this product read.
   it('counts one row in the singular', () => {
     const source = mockQueryResults[102].data
 
@@ -90,8 +84,6 @@ describe('QueryResultTable', () => {
 
     renderWithProviders(<QueryResultTable data={mockQueryResults[102].data} />)
 
-    // The rows still render: this hides the sanctioned export path, it does not
-    // withhold the data, and the test says so rather than implying otherwise.
     expect(screen.getByRole('table')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument()
   })

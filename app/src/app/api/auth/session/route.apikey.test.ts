@@ -1,10 +1,4 @@
 // @vitest-environment node
-//
-// The self-heal branch: a session minted before the API-key flow (or one whose
-// `redash_api_key` cookie was lost) re-fetches the key through the session that
-// was just validated. What matters here is the SECOND outbound request: which
-// user it asks for, which credential it carries, and that a failure of it is
-// non-fatal to the session check itself.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -62,8 +56,6 @@ describe('session route API-key self-heal', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual(SESSION_PAYLOAD)
 
-    // The user id comes from the payload Redash just returned, not from
-    // anything the caller supplied.
     const [url, opts] = callAt(fetchMock, 1)
     expect(url).toBe('https://redash.example/api/users/7')
     expect(opts.method).toBe('GET')
@@ -137,7 +129,6 @@ describe('session route API-key self-heal', () => {
     const { GET } = await loadRoute()
     const res = await GET(requestWithout(false))
 
-    // Non-fatal: the cookie-session flow works without the key.
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual(SESSION_PAYLOAD)
   })
@@ -150,7 +141,6 @@ describe('session route API-key self-heal', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { GET } = await loadRoute()
-    // Key cookie already present, so no self-heal write follows the forward.
     const res = await GET(requestWithout(true))
 
     expect(res.headers.get('Cache-Control')).toBe('no-store')
@@ -159,13 +149,6 @@ describe('session route API-key self-heal', () => {
     expect(setCookies).toContain('csrf_token=fresh-csrf; Path=/')
   })
 
-  // Regression guard. `forwardSetCookies` appends Redash's `session` /
-  // `csrf_token` refresh with headers.append. The self-heal used to follow it
-  // with res.cookies.set(), and Next's ResponseCookies rebuilds the whole
-  // Set-Cookie header from a map parsed when the response was created, which
-  // never saw those raw appends, so writing `redash_api_key` DELETED them on
-  // exactly the request that heals the key. The write is a raw append now, so
-  // both survive.
   it('keeps the forwarded refresh when it also heals the key', async () => {
     const upstream = jsonResponse(SESSION_PAYLOAD)
     upstream.headers.append('set-cookie', 'session=rotated; Path=/; HttpOnly')

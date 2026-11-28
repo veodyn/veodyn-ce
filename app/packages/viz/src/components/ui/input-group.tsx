@@ -8,9 +8,6 @@ import { Button } from "./button"
 import { Input } from "./input"
 import { Textarea } from "./textarea"
 
-// The disabled styling keys off the CONTROL slot, not `has-disabled`:
-// `:has(:disabled)` matches any disabled descendant, so a disabled submit
-// button inside the group would dim the whole field.
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -57,13 +54,6 @@ function InputGroupAddon({
       data-slot="input-group-addon"
       data-align={align}
       className={cn(inputGroupAddonVariants({ align }), className)}
-      // An addon reads as part of the field, so a click on it has to land the
-      // caret in the control. A miss is not neutral: the addon is not focusable,
-      // so the click blurs the control onto the nearest focusable ancestor.
-      //
-      // The slot first, then any input or textarea, because two consumers put
-      // an unslotted control in the group (cmdk's input in command.tsx, a bare
-      // Input in data-sources/new).
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("button")) {
           return

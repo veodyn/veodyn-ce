@@ -28,9 +28,6 @@ describe('ProfileAccount', () => {
   })
 
   it('saves both fields and reports the saved user', async () => {
-    // Mock mode, which the suite runs in, so the save lands in the mock store
-    // rather than the proxy. That needs an id the store actually holds; id 1
-    // is the Admin fixture.
     const stored = { ...USER, id: 1 }
     const user = userEvent.setup()
     const onSaved = vi.fn()

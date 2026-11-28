@@ -1,17 +1,9 @@
-// The publishedFeed.tokenPanel seam on a private feed's address block.
-//
-// A separate file from feed-address.test.tsx, which asserts the community
-// shape with whatever the tree actually has installed. This file mocks the
-// registry at module scope, the way annotation-dialog.test.tsx does for
-// dashboard.annotationSuggest, so it needs its own file rather than changing
-// what every other case in that file renders against.
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { FeedAddress } from './feed-address'
 import type { PublishedFeed } from '@/types/published-feed'
 import type { FeatureDescriptor } from '@/features/types'
 
-/** Whatever a feature puts in the publishedFeed.tokenPanel slot, standing in for it. */
 function TokenPanelStub({ slug }: { slug: string }) {
   return <p>Issue a token for {slug}</p>
 }

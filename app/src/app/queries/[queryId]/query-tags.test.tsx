@@ -8,8 +8,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import QueryViewPage from '@/app/queries/[queryId]/page'
 
-// QuerySourceMenu calls useRouter at the top of its render, and there is no App
-// Router mounted under a component test.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -23,7 +21,6 @@ function seedQuery(overrides: Partial<MockQuery>) {
     id: QUERY_ID,
     name: 'Platform Dwell Time',
     can_edit: true,
-    // Nothing here is about results, and a result would only add async work.
     latest_query_data_id: null,
     schedule: null,
     tags: [],
@@ -32,12 +29,6 @@ function seedQuery(overrides: Partial<MockQuery>) {
   useMockDataStore.setState({ queries: [query] })
 }
 
-/**
- * What the write actually left behind, rather than what the component claims it
- * sent. The real `useUpdateQuery` runs here, so this is the array Redash would
- * have been given: a save that dropped a tag on the way through shows up as a
- * missing entry, not as a passing spy call.
- */
 function storedTags(): string[] | undefined {
   return useMockDataStore.getState().queries.find((q) => q.id === QUERY_ID)?.tags
 }
@@ -75,8 +66,6 @@ describe('tagging a query from its detail page', () => {
 
     await addTag(user, 'ridership')
 
-    // An implementation that sent only the new tag leaves ['ridership'] here,
-    // which is a silent deletion of every tag the query already carried.
     expect(storedTags()).toEqual(['rail', 'ridership'])
   })
 
@@ -87,21 +76,14 @@ describe('tagging a query from its detail page', () => {
 
     await addTag(user, '  Peak   Ridership  ')
 
-    // Matching is exact and case sensitive, so `Peak   Ridership` stored raw is
-    // a tag nothing else will ever match.
     expect(storedTags()).toEqual(['peak ridership'])
   })
 
-  // The regression that matters most: `domain:` tags build the domain hubs, and
-  // a save assembled from the visible chips alone would delete one every time
-  // somebody added an unrelated label.
   it('keeps a domain tag through a round trip that adds an unrelated tag', async () => {
     const user = userEvent.setup()
     seedQuery({ tags: ['domain:rail', 'ridership'] })
     await renderPage()
 
-    // It is not on screen, so it can only survive by being carried through the
-    // array rather than by being re-added from what was rendered.
     expect(screen.queryByText('domain:rail')).not.toBeInTheDocument()
 
     await addTag(user, 'boardings')
@@ -135,8 +117,6 @@ describe('tagging a query from its detail page', () => {
     seedQuery({ tags: ['rail'], can_edit: false })
     await renderPage()
 
-    // Still readable and still a way to pivot: seeing a tag is not an edit
-    // right. What is gone is every affordance that would write.
     expect(
       await screen.findByRole('link', { name: 'Search for everything tagged rail' })
     ).toBeInTheDocument()
@@ -145,9 +125,6 @@ describe('tagging a query from its detail page', () => {
   })
 
   it('stays editable for an admin, the way the overflow menu does', async () => {
-    // Built the way the session response builds it. A hand-rolled object cast
-    // to CurrentUser has no canEdit method, and query-source-menu calls it, so
-    // the cast used to take the whole header down rather than fail an assertion.
     useAuthStore.setState({
       currentUser: buildCurrentUser({
         id: 9,

@@ -1,14 +1,4 @@
 // @vitest-environment node
-//
-// The internal API key acts as its OWNING Redash user, not as the caller, and
-// that owner is a super admin. So two things have to hold, and neither can be
-// checked by a suite that mocks the gate out:
-//
-//   1. INTERNAL_KEY_ENDPOINTS declares, for each path, what Redash itself
-//      demands. Asserted against the sources in node/, because a table
-//      of permissions written from memory is a table that drifts.
-//   2. redashFetch refuses the key to a session that does not satisfy the
-//      declaration, and to a path that declares nothing at all.
 
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -19,11 +9,8 @@ import { INTERNAL_KEY_ENDPOINTS, type RedashPermission } from './redash-server'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
-// Where the endpoints this app proxies are declared upstream. Add a file here
-// if a future entry lives in another handler module.
 const REDASH_HANDLERS = ['node/redash/handlers/__init__.py', 'node/redash/handlers/admin.py']
 
-/** The permission decorator Redash puts on the handler serving `path`. */
 function redashGateFor(path: string): RedashPermission | null {
   for (const file of REDASH_HANDLERS) {
     const lines = readFileSync(resolve(REPO_ROOT, file), 'utf8').split('\n')
@@ -71,8 +58,6 @@ describe('INTERNAL_KEY_ENDPOINTS against the Redash handlers', () => {
   it.each(Object.entries(INTERNAL_KEY_ENDPOINTS))(
     '%s is declared with the permission Redash gates it with',
     (path, declared) => {
-      // A mismatch means this app would let a weaker session through than
-      // Redash would. Fix the table, or the route, before relaxing this.
       expect(redashGateFor(path)).toBe(declared)
     }
   )

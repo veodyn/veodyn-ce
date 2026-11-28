@@ -1,10 +1,3 @@
-// A caller that cancels has to reach every hop of an execution.
-//
-// The signal used to be handed to pollJob only, so aborting during the initial
-// POST or during the fetch of the finished result left a request in flight
-// whose answer nobody was waiting for. The table preview made that visible: its
-// whole read is one POST, so "cancel" reached nothing at all in the common case
-// where the result came back inline.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { executeAdhoc, executeSavedQuery, getResult } from './execution'
 

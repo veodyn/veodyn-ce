@@ -23,11 +23,6 @@ const data: QueryResultData = {
 
 afterEach(() => resetStores())
 
-// The renderers honor per-series seriesOptions today (rename, color, shape,
-// curve), but only a chart authored in Redash's own editor could carry them.
-// This section closes that asymmetry. Every control follows the repo rule the
-// scatter/indexed case set: a shape only gets the controls its renderer
-// actually reads.
 describe('ChartSeriesOptions', () => {
   it('lists one row per mapped y column and writes a rename into seriesOptions', () => {
     const onChange = vi.fn()
@@ -229,8 +224,6 @@ describe('ChartSeriesOptions', () => {
 
     expect(screen.getByRole('combobox', { name: 'Color for west' })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Rename west' })).not.toBeInTheDocument()
-    // The scatter renderer draws no right-axis series at all, so a yRight
-    // column must not surface as a row here.
     expect(screen.queryByRole('combobox', { name: /cost/ })).not.toBeInTheDocument()
   })
 
@@ -247,9 +240,6 @@ describe('ChartSeriesOptions', () => {
           rows: [
             { day: '2026-01-01', revenue: 10, cost: 4, region: null },
             { day: '2026-01-02', revenue: 12, cost: 5, region: 'west' },
-            // An empty string keys the same Ungrouped label as null: its own
-            // '' key would collide with the renderer's anonymous-group
-            // fallback and the stored color would never be read.
             { day: '2026-01-03', revenue: 9, cost: 3, region: '' },
           ],
         }}
@@ -259,13 +249,10 @@ describe('ChartSeriesOptions', () => {
 
     expect(screen.getByRole('combobox', { name: 'Color for Ungrouped' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Color for null' })).not.toBeInTheDocument()
-    // Exactly two rows: Ungrouped (null and '' merged) and west.
     expect(screen.getAllByRole('combobox')).toHaveLength(2)
   })
 
   it('renders nothing when no series can be named or inferred', () => {
-    // All-string columns: the renderer's own inference (inferYColumns) finds
-    // nothing numeric to plot, so there is no series row to offer either.
     const { container } = renderWithProviders(
       <ChartSeriesOptions
         chartType="line"

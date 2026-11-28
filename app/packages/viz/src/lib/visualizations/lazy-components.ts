@@ -1,20 +1,4 @@
-// The drawing and configuring halves of every core visualization, loaded on
-// demand. ./core registers plugins as an import side effect and is reached from
-// providers.tsx on every route, so importing the components directly pulled
-// maplibre-gl, recharts and d3 into every entry graph: measured 2026-08-02, the
-// sign-in page downloaded 1,601 KB of JS, 792 KB of it maplibre + recharts.
-//
-// `Renderer` and `Editor` SUSPEND on first render of each type, so every call
-// site needs a Suspense boundary. The two that exist own one:
-// components/visualizations/visualization-renderer.tsx and
-// components/visualizations/edit-visualization-dialog.tsx.
-//
-// `.then(m => ({ default: m.X }))` adapts these named exports for React.lazy.
-// Written out per component so the bundler sees a static import specifier; a
-// helper taking the module path as a parameter would not split.
 import { lazy } from 'react'
-
-// ── Renderers ──────────────────────────────────────────────────────────────
 
 export const BoxPlotRenderer = lazy(() =>
   import('../../components/visualizations/box-plot-renderer').then((m) => ({ default: m.BoxPlotRenderer }))

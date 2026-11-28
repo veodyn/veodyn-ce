@@ -1,15 +1,8 @@
-// The tools that read dashboards.
-
 import { callRedash, type McpCredential } from '@/lib/mcp/redash-caller'
 import { requireString } from '@/lib/mcp/tool-args'
 import { clampPageSize } from '@/lib/mcp/tool-schemas'
 import type { Paginated, RedashDashboard } from '@/lib/mcp/redash-types'
 
-// Dashboards are searched and slug-resolved by reading pages, not by Redash's
-// `q`. That parameter is backed by a search index which a perfectly working
-// instance can have empty: on the local stack it returns nothing for an exact
-// dashboard name while query search works fine. Filtering here is a few more
-// requests and gives the same answer on every instance.
 const DASHBOARD_PAGE_SIZE = 100
 const MAX_DASHBOARD_PAGES = 10
 
@@ -49,8 +42,6 @@ export async function listDashboards(
 
   return {
     count: matched.length,
-    // Said rather than implied: a silently cut list reads as "that is all of
-    // them", and a model would stop looking.
     ...(truncated ? { note: `Showing the first ${limit}. Raise page_size to see more.` } : {}),
     dashboards: matched.slice(0, limit).map((dashboard) => ({
       id: dashboard.id,
@@ -61,15 +52,6 @@ export async function listDashboards(
   }
 }
 
-/**
- * Turn a slug into the numeric id the dashboard endpoint wants.
- *
- * This Redash version looks a dashboard up by primary key alone: handing it a
- * slug puts the string straight into `WHERE dashboards.id = 'regional-overview'`
- * and the request dies as a Postgres cast error behind an HTML 500. Slugs are
- * what list_dashboards returns and what a person reads off a URL, so they are
- * resolved here rather than being refused.
- */
 async function resolveDashboardSlug(
   slug: string,
   credential: McpCredential,

@@ -1,5 +1,3 @@
-// What a failed run looks like. The pane used to print `(error as Error).message`
-// straight out, and for ClickHouse that message is the entire response object.
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
@@ -22,7 +20,6 @@ describe('QueryEditorResults on a failed run', () => {
       <QueryEditorResults isExecuting={false} error={new Error(CLICKHOUSE_RAW)} result={null} visualizations={undefined} />
     )
 
-    // The headline is one sentence: no envelope, no error code, no build string.
     const headline = screen.getByText(/^Cannot parse DateTime/)
     expect(headline).toHaveTextContent(
       "Cannot parse DateTime: while converting '2026' to DateTime64(3, 'UTC'). (CANNOT_PARSE_DATETIME)"
@@ -36,8 +33,6 @@ describe('QueryEditorResults on a failed run', () => {
       <QueryEditorResults isExecuting={false} error={new Error(CLICKHOUSE_RAW)} result={null} visualizations={undefined} />
     )
 
-    // Nothing is thrown away: the code and the version are what gets pasted
-    // into a bug report, they are just not the message.
     const raw = screen.getByText(CLICKHOUSE_RAW)
     expect(raw.closest('details')).not.toBeNull()
     expect(screen.getByText('What the data source said')).toBeInTheDocument()
@@ -48,8 +43,6 @@ describe('QueryEditorResults on a failed run', () => {
       <QueryEditorResults isExecuting={false} error={new Error('Query execution failed')} result={RESULT} visualizations={undefined} />
     )
 
-    // The rows below an error are from whatever ran last, and read as the
-    // output of the query that just failed.
     expect(screen.getByText('The results below are from an earlier run.')).toBeInTheDocument()
   })
 

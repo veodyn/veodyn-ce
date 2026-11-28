@@ -1,12 +1,4 @@
 // @vitest-environment node
-//
-// The proxy in front of the sidecar's tag endpoints. Four things matter here
-// and nowhere else: the upstream is resolved from any of veodyn-api's three
-// env aliases (prod sets only CATALOG_API_URL, so reading KPI_API_URL alone
-// leaves this route dead there), the bare /api/tags vocabulary and the
-// /api/tags/{type}/{id} write are served by one handler, the browser's
-// credential has to reach the backend so it can enforce per-org permissions,
-// and the path segments are caller input that must not be forwarded blind.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const BASE_VARS = ['KPI_API_URL', 'CATALOG_API_URL', 'REPORTS_API_URL'] as const
@@ -40,10 +32,6 @@ afterEach(() => {
 })
 
 describe('/api/tags upstream resolution', () => {
-  // veodyn-api serves /kpis, /catalog, /reports and /tags off one root, and the
-  // three vars are aliases for that root rather than three services. Each
-  // deployment happens to set a different subset: dev sets all three, prod sets
-  // only CATALOG_API_URL. So each alone has to be enough.
   it.each(BASE_VARS)('resolves the upstream from %s alone', async (name) => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([{ name: 'rail', count: 2 }]))
     const { GET } = await loadRoute({ [name]: 'http://veodyn-api:8000' })
@@ -65,8 +53,6 @@ describe('/api/tags upstream resolution', () => {
     expect(fetchSpy.mock.calls[0][0]).toBe('http://veodyn-api:8000/tags/kpi/k-1')
   })
 
-  // Deterministic rather than arbitrary, so a machine with all three set does
-  // not talk to a different host between two requests.
   it('prefers KPI_API_URL when more than one alias is set', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(ok([]))
     const { GET } = await loadRoute({
@@ -88,8 +74,6 @@ describe('/api/tags upstream resolution', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  // The editing affordance is hidden on a 503, so the write path has to answer
-  // the same way rather than 404ing or 500ing.
   it('503s a write when none of the three is set', async () => {
     const { PUT } = await loadRoute({})
     const res = await PUT(
@@ -154,8 +138,6 @@ describe('/api/tags proxy', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  // The client branches on the backend's named cause, so the refusal body has
-  // to arrive intact rather than be replaced with the proxy's own wording.
   it('passes the backend status and error envelope through rather than flattening them', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       ok({ error: { id: 'VEODYN_TAG_PREFIX_RESERVED', message: 'reserved prefix' } }, 422)

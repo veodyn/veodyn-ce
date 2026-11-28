@@ -1,13 +1,3 @@
-// The five dashboard lists, with no backend.
-//
-// They differ in which rows they include and in nothing else, so the subject
-// here is exclusion: archived boards out of every list, other people's boards
-// out of "my", unstarred boards out of "favorites". Each of those is one
-// predicate in one filter, and getting one wrong shows a plausible list that is
-// quietly the wrong set.
-//
-// "My" follows the identity switcher rather than a hardcoded id, so the current
-// user is part of the setup and part of the cache key.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
@@ -86,9 +76,6 @@ describe('the paged library list', () => {
     expect(names(result.current.data)).toEqual(['Fleet overview'])
   })
 
-  // Any of the tags, not all of them: the tag filter is a set of things to
-  // include, and requiring every one of them would empty the list as soon as a
-  // second tag was ticked.
   it('keeps a board that carries any one of the chosen tags', async () => {
     const { result } = renderHook(() => useDashboards({ tags: ['rail', 'air'] }), { wrapper })
 
@@ -122,8 +109,6 @@ describe('the paged library list', () => {
 })
 
 describe('my dashboards', () => {
-  // A "my dashboards" list showing someone else's boards is worse than an empty
-  // one, and the identity switcher exists precisely so this is exercised.
   it('shows only the boards belonging to the signed-in user', async () => {
     const { result } = renderHook(() => useMyDashboards(), { wrapper })
 
@@ -165,8 +150,6 @@ describe('my dashboards', () => {
     expect(names(result.current.data)).toEqual([])
   })
 
-  // `truncated` is part of the shape in both modes so a caller can read it
-  // without narrowing a union that only sometimes carries the field.
   it('reports the set as complete rather than leaving truncated undefined', async () => {
     const { result } = renderHook(() => useMyDashboards(), { wrapper })
 
@@ -183,8 +166,6 @@ describe('favorites and the whole library', () => {
     expect(names(result.current.data)).toEqual(['Ridership'])
   })
 
-  // A starred board that was archived belongs in Archived, not in Favorites:
-  // it is not something to open, and it would be the only route to it.
   it('leaves a starred board out of favorites once it is archived', async () => {
     const { result } = renderHook(() => useFavoriteDashboards(), { wrapper })
 

@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import SearchPage from '@/app/search/page'
 
-// The page is a server component. The client shell owns hooks and browser
-// APIs, none of which are mounted here, so it is stubbed to expose its props.
 vi.mock('@/components/search/search-page-client', () => ({
   SearchPageClient: ({
     initialQuery,
@@ -42,8 +40,6 @@ describe('SearchPage', () => {
     expect(shell).toHaveAttribute('data-tab', 'all')
   })
 
-  // A core type, so the case proves the page applies the first-value rule on
-  // any build rather than depending on a tab a feature package contributes.
   it('normalizes a repeated type param to its first value', async () => {
     const shell = await renderPage({ q: 'bus', type: ['catalog', 'query'] })
     expect(shell).toHaveAttribute('data-tab', 'catalog')

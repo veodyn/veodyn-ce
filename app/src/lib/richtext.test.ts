@@ -118,19 +118,6 @@ describe('parseRichText', () => {
   })
 })
 
-// An author's narrative is untrusted input: it is parsed on the server for the
-// SSR pass and again in the browser. A scanner that rescans the remainder of
-// the paragraph for every character turns a wall of unmatched brackets into a
-// denial of service on both.
-//
-// The budget is a complexity guard, not a performance target, and it is set
-// from what the two implementations actually cost rather than from what a fast
-// machine happens to manage. A linear parse of this input measures 9ms on a
-// development machine; the CI runner measured 460ms for the same work and
-// failed a 400ms bound that its own comment claimed was loose enough for a slow
-// machine. A quadratic scanner, meanwhile, is 400,000 times the work: minutes,
-// not milliseconds. So the bound only has to sit between those, and it is put
-// far enough above the slow measurement that a loaded runner cannot reach it.
 describe('parseRichText on oversized malformed input', () => {
   const BUDGET_MS = 5_000
   const SIZE = 400_000

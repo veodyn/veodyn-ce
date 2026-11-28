@@ -1,14 +1,3 @@
-/**
- * Date parameter values, mirroring the Redash fork's client-side model. Two wire
- * contracts come from there:
- *
- * 1. A range is sent as `{ start, end }` (`_is_date_range` in
- *    redash/models/parameterized_query.py); SQL reads `{{ name.start }}`.
- * 2. A dynamic value is stored as the sentinel `d_<key>` and resolved per
- *    execution, so "Last 7 days" means the seven days before *this run*.
- *
- * Formats match DATETIME_FORMATS in DateParameter.js / DateRangeParameter.js.
- */
 import {
   endOfDay,
   endOfMonth,
@@ -24,7 +13,6 @@ import {
 
 export const DYNAMIC_PREFIX = 'd_'
 
-/** date-fns patterns, one per parameter type Redash formats. */
 const DATE_FORMATS: Record<string, string> = {
   date: 'yyyy-MM-dd',
   'datetime-local': 'yyyy-MM-dd HH:mm',
@@ -62,10 +50,6 @@ interface DatePreset {
   date: (now: Date) => Date
 }
 
-/**
- * Rolling windows end at the run instant, not the end of the day, matching
- * Redash's `untilNow`: ending at midnight would include hours yet to happen.
- */
 const untilNow =
   (from: (now: Date) => Date) =>
   (now: Date): [Date, Date] => [from(now), now]
@@ -168,7 +152,6 @@ function presetKey(value: unknown): string | null {
     : null
 }
 
-/** True only for a sentinel this module can actually resolve. */
 export function isDynamicValue(value: unknown): boolean {
   const key = presetKey(value)
   if (key === null) return false
@@ -186,26 +169,16 @@ export function isDateRangeValue(value: unknown): value is DateRangeValue {
   )
 }
 
-/**
- * Whether two parameter values are the same, for "has this been edited". A range
- * is an object, so identity would report every render as a change.
- */
 export function sameParameterValue(a: unknown, b: unknown): boolean {
   if (isDateRangeValue(a) && isDateRangeValue(b)) {
     return a.start === b.start && a.end === b.end
   }
-  // A multi-value parameter holds a list, and order is what the backend joins
-  // into the SQL, so it is meaningful.
   if (Array.isArray(a) && Array.isArray(b)) {
     return a.length === b.length && a.every((item, i) => Object.is(item, b[i]))
   }
   return Object.is(a, b)
 }
 
-/**
- * The value to put on the wire for one parameter. Anything this module does not
- * own passes through untouched, so callers can hand it every parameter blindly.
- */
 export function resolveParameterValue(type: string, value: unknown, now: Date): unknown {
   const pattern = DATE_FORMATS[type]
   if (!pattern) return value
@@ -215,8 +188,6 @@ export function resolveParameterValue(type: string, value: unknown, now: Date): 
 
   if (isRangeType(type)) {
     const preset = DYNAMIC_DATE_RANGES.find((p) => p.key === key)
-    // An unknown sentinel passes through rather than becoming null: the backend
-    // refusing it is legible, an empty range looks like real data.
     if (!preset) return value
     const [start, end] = preset.range(now)
     return { start: format(start, pattern), end: format(end, pattern) }
@@ -227,7 +198,6 @@ export function resolveParameterValue(type: string, value: unknown, now: Date): 
   return format(preset.date(now), pattern)
 }
 
-/** Resolves a whole parameter set for one execution. */
 export function resolveParameterValues(
   parameters: Array<{ name: string; type: string }>,
   values: Record<string, unknown>,

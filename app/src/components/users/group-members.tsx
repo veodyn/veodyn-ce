@@ -8,17 +8,6 @@ import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui
 import { Popover, PopoverContent } from '@/components/ui/popover'
 import { UserAvatar } from '@/components/shared/user-avatar'
 
-// Members tab: the group's member list plus an admin-only user search to add
-// members. The parent owns the member list; this owns the search state.
-//
-// The input and the result list sit under one Command root: cmdk needs both in
-// the same tree to drive arrow-key and Enter navigation across them, even
-// though the list renders into the popover's portal.
-//
-// The input is the popover's ANCHOR, not its trigger. A trigger claims Enter
-// and Space to toggle itself, so Enter would never reach cmdk and a
-// keyboard-only admin could highlight a result but never add it.
-
 interface RedashGroupMember {
   id: number
   name: string
@@ -53,8 +42,6 @@ export function GroupMembers({
     Array<{ id: number; name: string; email: string }>
   >([])
   const [resultsQuery, setResultsQuery] = useState('')
-  // State-backed, not a ref: the positioner reads the anchor during its own
-  // render, where a child-assigned ref would still be null on the opening pass.
   const [anchor, setAnchor] = useState<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -69,14 +56,11 @@ export function GroupMembers({
         setSearchResults(data.results.filter((u) => !memberIds.has(u.id)))
         setResultsQuery(query)
       } catch {
-        // ignore
       }
     }, 300)
     return () => clearTimeout(timer)
   }, [memberSearch, members])
 
-  // Gating on resultsQuery keeps a prior query's results off screen while the
-  // new debounced fetch is still in flight.
   const visibleResults = resultsQuery === memberSearch.trim() ? searchResults : []
 
   const handleAdd = async (userId: number) => {
@@ -85,8 +69,6 @@ export function GroupMembers({
       setMemberSearch('')
       setSearchResults([])
     } catch {
-      // The parent already surfaced the error. Keep the search text so the
-      // admin can retry without re-typing.
     }
   }
 

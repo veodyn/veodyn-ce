@@ -48,8 +48,6 @@ describe('useDebouncedValue', () => {
     })
     rerender({ value: 'abc' })
     act(() => {
-      // Elapsed since the last change is only 100ms: below the 200ms delay,
-      // so the timer that 'abc' reset must still be pending.
       vi.advanceTimersByTime(100)
     })
     expect(result.current).toBe('a')

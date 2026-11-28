@@ -26,8 +26,6 @@ describe('missingNamedColumns', () => {
     expect(missingNamedColumns({ latColName: 'name' }, keys, data)).toEqual([])
   })
 
-  // A freshly created visualization has nothing configured yet. Reporting that
-  // as an error would flag every new visualization the moment it is made.
   it('treats unset and empty as unconfigured rather than broken', () => {
     expect(missingNamedColumns({}, keys, data)).toEqual([])
     expect(missingNamedColumns({ latColName: '' }, keys, data)).toEqual([])
@@ -37,9 +35,6 @@ describe('missingNamedColumns', () => {
     expect(missingNamedColumns({ latColName: 'a', lonColName: 'b' }, keys, data)).toHaveLength(2)
   })
 
-  // Some option keys are read only in one of a type's modes. Checking one the
-  // renderer will never read reports a problem the analyst cannot act on, and
-  // the value is usually a leftover from a mode they switched away from.
   describe('a key that only applies in some modes', () => {
     const gated = [
       { key: 'valueColumn', label: 'value' },
@@ -73,8 +68,6 @@ describe('missingNamedColumns', () => {
 })
 
 describe('missingMappedColumns', () => {
-  // The regression this exists for: a chart mapping `capacity` to y after the
-  // data source stopped returning that column drew axes and no bars.
   it('reports a mapped column the result does not have', () => {
     expect(missingMappedColumns({ columnMapping: { capacity: 'y' } }, data)).toEqual([
       'The y column "capacity" is not in this query result.',
@@ -87,15 +80,10 @@ describe('missingMappedColumns', () => {
     ).toEqual([])
   })
 
-  // Editors park an unwanted column under a non-role value rather than
-  // deleting the entry, and a parked column is allowed to be stale.
   it('ignores entries that do not carry a real role', () => {
     expect(missingMappedColumns({ columnMapping: { gone: 'unused' } }, data)).toEqual([])
   })
 
-  // The role set has to match what the renderers actually read, in both
-  // directions. sankey-renderer.tsx reads source and target, and they were
-  // missing, so a Sankey whose source column disappeared reported nothing.
   it('reports a missing sankey source or target', () => {
     expect(missingMappedColumns({ columnMapping: { old_origin: 'source' } }, data)).toEqual([
       'The source column "old_origin" is not in this query result.',
@@ -103,19 +91,12 @@ describe('missingMappedColumns', () => {
     expect(missingMappedColumns({ columnMapping: { old_dest: 'target' } }, data)).toHaveLength(1)
   })
 
-  // `size` has been on both sides of that. It was dropped from the role set
-  // while nothing read it, because warning about a column the visualization
-  // already ignored was a false alarm. ScatterChart binds it to a ZAxis now, so
-  // a stale one costs a bubble its third dimension: every mark falls back to
-  // one size and the chart draws as the plain scatter it is not.
   it('reports a stale bubble size column now that a renderer reads it', () => {
     expect(missingMappedColumns({ columnMapping: { old_weight: 'size' } }, data)).toEqual([
       'The size column "old_weight" is not in this query result.',
     ])
   })
 
-  // And the false alarm stays retired: a size column that resolves is a working
-  // bubble, not a finding.
   it('says nothing about a size column the result still has', () => {
     expect(
       missingMappedColumns({ columnMapping: { name: 'x', num_bikes_available: 'size' } }, data)

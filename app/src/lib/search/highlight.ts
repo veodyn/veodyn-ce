@@ -1,7 +1,3 @@
-// Splits a title so the part matching the search term can be emphasized.
-// Matching is a literal, case-insensitive indexOf rather than a RegExp, so a
-// term containing regex metacharacters is safe by construction.
-
 export interface MatchSegment {
   text: string
   matched: boolean

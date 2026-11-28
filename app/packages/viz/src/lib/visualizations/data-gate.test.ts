@@ -16,8 +16,6 @@ const withRows: QueryResultData = {
 }
 const noRows: QueryResultData = { columns: withRows.columns, rows: [] }
 
-// Registered once, at module scope, because every case below needs it and the
-// registry throws on a duplicate type.
 registerVisualization({
   apiVersion: PLUGIN_API_VERSION,
   type: 'TEST_DATALESS',
@@ -38,8 +36,6 @@ describe('needsQueryResult', () => {
     expect(needsQueryResult('TEST_DATALESS')).toBe(false)
   })
 
-  // The conservative direction. A lookup that misses must not mount an unknown
-  // type against nothing on the strength of the miss.
   it('is true for a type this build does not have', () => {
     expect(needsQueryResult('NOT_REGISTERED')).toBe(true)
   })
@@ -63,8 +59,6 @@ describe('visualizationData', () => {
   })
 
   describe('a type that does not', () => {
-    // The point of the whole change: every one of these used to be null on at
-    // least one surface, which is a widget that can never draw.
     it('gets an empty result rather than null when there is none', () => {
       expect(visualizationData('TEST_DATALESS', null)).toBe(EMPTY_QUERY_RESULT)
       expect(visualizationData('TEST_DATALESS', undefined)).toBe(EMPTY_QUERY_RESULT)
@@ -83,9 +77,6 @@ describe('visualizationData', () => {
   })
 })
 
-// One object is shared by every dataless widget on the page. A renderer that
-// pushed a row into it would corrupt the others, and the symptom would appear
-// in a widget nobody had touched.
 describe('EMPTY_QUERY_RESULT', () => {
   it('cannot be written through', () => {
     expect(Object.isFrozen(EMPTY_QUERY_RESULT)).toBe(true)
@@ -94,10 +85,6 @@ describe('EMPTY_QUERY_RESULT', () => {
   })
 })
 
-// The gate is only worth having if every surface asks it. This finds the
-// surfaces rather than listing them, for the reason the plugin import boundary
-// learned the hard way: a hand-written list covers what its author remembered,
-// and a seventh surface added later would sit outside it silently.
 describe('every surface that mounts a visualization asks the gate', () => {
   const ROOT = process.cwd()
 
@@ -116,27 +103,11 @@ describe('every surface that mounts a visualization asks the gate', () => {
     .map((file) => relative(ROOT, file).split(sep).join('/'))
     .sort()
 
-  // Both resolve their data elsewhere, and both are asserted below to still be
-  // mount sites, so a rename cannot leave a stale exemption behind that quietly
-  // excuses a file which has since grown its own lookup.
   const RESOLVED_ELSEWHERE = [
-    // Takes an already-resolved result as a required prop; visualization-widget
-    // runs the gate before mounting it.
     'src/components/dashboard/expanded-widget-dialog.tsx',
-    // The public payload is a stored snapshot that always carries its result,
-    // so there is no "no result" branch here to relax.
     'src/app/embed/public/[token]/page.tsx',
   ]
 
-  // Without this the filter below passes vacuously over an empty list, which is
-  // exactly how a guard goes blind.
-  //
-  // Six is what a build with no feature packages holds, and it is a floor
-  // rather than an equality: a build that installs feature packages mounts
-  // visualizations on their surfaces too, and asserts those in its own suite.
-  // Lowering this number to match a tree that has lost a surface would be the
-  // defect, so it moves only when a community surface is deliberately added or
-  // removed.
   const MINIMUM_MOUNT_SITES = 6
 
   it('finds the surfaces it is checking', () => {

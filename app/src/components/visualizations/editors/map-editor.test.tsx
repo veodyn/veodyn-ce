@@ -14,8 +14,6 @@ const columns: QueryResultColumn[] = [
   { name: 'place', friendly_name: 'Place', type: 'string' },
 ]
 
-// Keeps the editor's options controlled so a real column selection is
-// reflected before the select is reopened, like the actual edit dialog does.
 function ControlledMapEditor({ onChange }: { onChange: (options: Record<string, unknown>) => void }) {
   const [options, setOptions] = useState<Record<string, unknown>>({})
   return (
@@ -42,8 +40,6 @@ describe('MapEditor reset options', () => {
     await user.click(await screen.findByRole('option', { name: 'lat' }))
     expect(onChange).toHaveBeenLastCalledWith({ latColName: 'lat' })
 
-    // Reopen and click the reset option that carries the field's original
-    // empty-option label. Before the fix this option did not exist.
     await user.click(latTrigger)
     await user.click(await screen.findByRole('option', { name: 'Select column...' }))
     expect(onChange).toHaveBeenLastCalledWith({ latColName: '' })
@@ -81,15 +77,12 @@ describe('MapEditor reset options', () => {
     expect(onChange).toHaveBeenLastCalledWith({ classify: undefined })
   })
 
-  // The option names are Redash's own (viz-lib map/getOptions), so a map saved
-  // in Redash renders here and one saved here renders there.
   it('writes the popup template Redash reads', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
 
     renderWithProviders(<ControlledMapEditor onChange={onChange} />)
 
-    // paste, not type: userEvent reads `{{` in typed text as an escaped brace.
     await user.click(screen.getByRole('textbox'))
     await user.paste('{{ place }}')
 

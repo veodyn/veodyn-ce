@@ -154,7 +154,5 @@ export const mockDataSourceTypes: MockDataSourceType[] = [
       secret: [],
     },
   },
-  // Kept last, where ntcip_dms was before the split, so the order this
-  // fixture hands the type list to a form does not change.
   ...connectorDataSourceTypes,
 ]

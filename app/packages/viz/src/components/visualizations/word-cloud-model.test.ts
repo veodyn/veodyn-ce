@@ -15,8 +15,6 @@ describe('buildWordCloudModel', () => {
     expect(bus?.count).toBe(3)
     expect(tram?.count).toBe(1)
     expect(bus?.fontSize).toBeGreaterThan(tram?.fontSize ?? 0)
-    // Redash's font scale range is 10..100 (viz-lib word-cloud Renderer.tsx):
-    // the top word by count scales to 100, the least frequent to 10.
     expect(model.words[0].text).toBe('bus')
     expect(model.words[0].fontSize).toBe(100)
     expect(tram?.fontSize).toBe(10)
@@ -45,7 +43,6 @@ describe('buildWordCloudModel', () => {
   })
 
   it('applies the word-count (frequency) limit', () => {
-    // bus=3, train=2, tram=1; min frequency 2 keeps bus and train, drops tram.
     const model = buildWordCloudModel({ column: 'text', wordCountLimit: { min: 2 } }, textData)
     const texts = model.words.map((w) => w.text)
     expect(texts).toContain('bus')
@@ -71,9 +68,6 @@ describe('buildWordCloudModel', () => {
   })
 
   it("keeps a surviving word's pre-filter rank, angle, and font size stable when a higher-ranked word is removed by a length limit", () => {
-    // 'a' (count 10, length 1) ranks first and would seed rank 0 / angle 0;
-    // removing it via wordLengthLimit must not shift 'bb' and 'ccc' down to
-    // take its rank, angle, or size, per Redash's rank-before-filter contract.
     const rankData: QueryResultData = {
       columns: [
         { name: 'word', friendly_name: 'word', type: 'string' },

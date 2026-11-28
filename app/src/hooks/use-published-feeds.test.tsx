@@ -66,8 +66,6 @@ describe('published feed hooks in mock mode', () => {
 
 describe('useQueryResultColumns in mock mode', () => {
   it('resolves the result id and column names from the mock store', async () => {
-    // Query 1 (Rail Network Daily Ridership) points at result 101, whose
-    // columns are date/line/vehicle_count/avg_speed.
     const { result } = renderHook(() => useQueryResultColumns(1), { wrapper })
     await waitFor(() => expect(result.current.data).toBeDefined())
 

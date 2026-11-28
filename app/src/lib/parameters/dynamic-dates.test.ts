@@ -1,15 +1,3 @@
-/**
- * The wire contract for date parameters, which the Redash fork defines and the
- * backend enforces:
- *
- * - a range is sent as `{ start, end }` (redash/models/parameterized_query.py
- *   `_is_date_range` reads exactly those two keys), formatted per parameter type
- *   (DateRangeParameter.js DATETIME_FORMATS);
- * - a dynamic value is *stored* as the sentinel `d_<key>` but *sent* resolved to
- *   concrete dates, because Redash resolves it in `getExecutionValue()`, which
- *   runs per execution. "Last 7 days" therefore has to mean the seven days
- *   before the run, not before the click that selected it.
- */
 import { describe, expect, it } from 'vitest'
 import {
   DYNAMIC_DATE_RANGES,
@@ -19,11 +7,6 @@ import {
   sameParameterValue,
 } from './dynamic-dates'
 
-// A fixed instant so every expectation is exact: a Wednesday, mid-afternoon.
-// Built from local components rather than a `Z` literal on purpose. Formatting
-// is local, the suite pins no TZ, and an instant expressed in UTC lands on a
-// different local clock time (and sometimes a different day) depending on where
-// this runs, which would make every expectation below machine-dependent.
 const NOW = new Date(2026, 6, 15, 14, 30, 45)
 
 describe('resolveParameterValue for ranges', () => {
@@ -41,8 +24,6 @@ describe('resolveParameterValue for ranges', () => {
     })
   })
 
-  // The whole point of a dynamic value: the same stored sentinel has to produce
-  // a different window on a later run.
   it('resolves against the run time, not a stored instant', () => {
     const later = new Date(2026, 7, 1, 9, 0, 0)
 
@@ -63,7 +44,6 @@ describe('resolveParameterValue for ranges', () => {
     })
   })
 
-  // A hand-picked range is already in wire shape and must survive untouched.
   it('passes a concrete range through', () => {
     const picked = { start: '2026-01-01', end: '2026-01-31' }
 
@@ -104,8 +84,6 @@ describe('resolveParameterValue leaves other types alone', () => {
     expect(resolveParameterValue('number', 7, NOW)).toBe(7)
   })
 
-  // A `d_`-looking string on a non-date parameter is just a string. Resolving it
-  // would corrupt a legitimate text value.
   it('does not resolve a sentinel-shaped text value', () => {
     expect(resolveParameterValue('text', 'd_today', NOW)).toBe('d_today')
   })
@@ -131,8 +109,6 @@ describe('sameParameterValue', () => {
     ).toBe(false)
   })
 
-  // A multi-value parameter holds a list, so identity would report every render
-  // as an edit and leave the run blocked with nothing to apply.
   it('compares a list by its contents, in order', () => {
     expect(sameParameterValue(['Open', 'Closed'], ['Open', 'Closed'])).toBe(true)
     expect(sameParameterValue(['Open'], ['Open', 'Closed'])).toBe(false)
@@ -152,8 +128,6 @@ describe('isDynamicValue', () => {
 })
 
 describe('the preset tables', () => {
-  // The picker renders these, and the sentinel is what gets stored, so a key
-  // that does not round-trip through resolveParameterValue is a dead option.
   it('every range preset resolves to a concrete range', () => {
     for (const preset of DYNAMIC_DATE_RANGES) {
       const resolved = resolveParameterValue('date-range', `d_${preset.key}`, NOW)

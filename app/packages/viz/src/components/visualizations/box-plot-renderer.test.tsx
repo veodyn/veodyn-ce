@@ -30,9 +30,6 @@ const data: QueryResultData = {
   ],
 }
 
-// Three categories, all far from zero: the demo fixture's shape (corridor
-// travel times of 22 to 93 minutes) reduced to the smallest case that shows
-// both the alignment and the axis-domain behaviour.
 function farFromZero(): QueryResultData {
   return {
     columns,
@@ -68,12 +65,6 @@ describe('BoxPlotRenderer', () => {
     ).toBeInTheDocument()
   })
 
-  // jsdom does no layout, so asserting a pixel position here would prove
-  // nothing: every element measures 0x0. The honest assertion is structural.
-  // A label drifted off its box because the boxes and the labels were two
-  // separately sized rows (flex with a gap over flex without one), so what has
-  // to hold is that they are ONE row of cells: a category's marks and its
-  // label share a cell, which no spacing change can pull apart.
   it('keeps a category label in the same cell as the box it names', () => {
     render(<BoxPlotRenderer visualization={visualization} data={farFromZero()} />)
 
@@ -89,8 +80,6 @@ describe('BoxPlotRenderer', () => {
 
     const cell = screen.getByRole('img', { name: /^B:/ }).parentElement
     const row = cell?.parentElement
-    // Three categories, three cells. A separate label row would make this 2:
-    // one container of boxes plus one container of labels.
     expect(row?.children).toHaveLength(3)
     for (const child of Array.from(row?.children ?? [])) {
       expect(child.querySelector('[role="img"]')).not.toBeNull()
@@ -142,9 +131,6 @@ describe('BoxPlotRenderer', () => {
     })
   })
 
-  // A distribution that lives far from zero must not be squeezed into the top
-  // of the plot by an axis anchored at zero: the axis covers the data's own
-  // extent, so no tick sits at 0 and the ticks that do appear bracket the data.
   it('does not anchor the axis at zero for a distribution far from zero', () => {
     render(<BoxPlotRenderer visualization={visualization} data={farFromZero()} />)
 

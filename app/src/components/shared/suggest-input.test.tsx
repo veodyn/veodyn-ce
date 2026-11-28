@@ -43,8 +43,6 @@ describe('SuggestInput', () => {
   })
 
   it('keeps a typed value the list does not carry', async () => {
-    // The GBFS language field is a pattern, not an enum, so a subtag this list
-    // has no row for must still be enterable.
     const user = userEvent.setup()
     renderWithProviders(<Harness suggestions={[{ value: 'en', label: 'English' }]} />)
 
@@ -90,7 +88,6 @@ describe('SuggestInput', () => {
   })
 
   it('offers nothing, and stays a plain field, when the vocabulary is empty', async () => {
-    // What a capabilities read that failed or has not landed yet leaves behind.
     const user = userEvent.setup()
     renderWithProviders(<Harness suggestions={[]} />)
 

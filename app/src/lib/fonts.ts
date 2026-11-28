@@ -1,8 +1,3 @@
-// Pure font-role resolution. Maps a configured family name to the CSS variable
-// the token layer reads (--font-display-family / --font-sans-family /
-// --font-mono-family). The next/font instances themselves live in
-// font-registry.ts (the compiler-macro boundary); this module takes the
-// registry as a parameter so it stays unit-testable.
 import type { CSSProperties } from 'react'
 
 export type FontRole = 'display' | 'ui' | 'mono'

@@ -10,15 +10,9 @@ import { formatLabelValue } from '../../lib/chart-format'
 import { resolveSeriesColor } from '../../lib/chart-colors'
 import { CHART_INITIAL_DIMENSION, FILLABLE_PANEL_HEIGHT } from '../../lib/chart-marks'
 
-// Sankey is not a recharts Cartesian chart, so chart/axis-config.ts does not
-// cover its node label size.
 const NODE_LABEL_FONT_SIZE = 12
 
 function SankeyNode({ x, y, width, height, index, payload }: NodeProps) {
-  // ResponsiveContainer reports its initialDimension for one frame before the
-  // mount effect measures the real layout. recharts' own shapes no-op on a
-  // non-positive size, but a custom node renderer must guard it or it emits NaN
-  // coordinates for that frame.
   if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(width) || !Number.isFinite(height)) {
     return null
   }
@@ -39,24 +33,10 @@ function SankeyNode({ x, y, width, height, index, payload }: NodeProps) {
   )
 }
 
-/**
- * The hover panel, in the app's own tokens.
- *
- * recharts' default tooltip inlines an opaque white background and a light grey
- * border as style attributes, which no stylesheet reaches, so it stays white in
- * dark mode. Shaped like ChartTooltip rather than reusing it: that one leads
- * with an x-axis `label` a flow diagram has no equivalent of.
- */
-// Partial, for the reason ChartTooltip is: recharts clones this element and
-// supplies the props itself, so the call site passes none.
 export function SankeyTooltip({ active, payload }: Partial<TooltipContentProps<number, string>>) {
   const entry = payload?.[0]
   if (!active || !entry) return null
 
-  // `name` and nothing else. recharts builds it for both shapes this chart can
-  // hover (Sankey.js, getPayloadOfTooltip): a node gets its own name, a link
-  // gets "source - target" already joined. A link's own `source` and `target`
-  // are number indexes, not nodes, so they cannot be read for a label here.
   const title = String(entry.name ?? '')
 
   return (

@@ -33,9 +33,6 @@ export function CommandPalette({
   const currentUser = useAuthStore((s) => s.currentUser)
   const [raw, setRaw] = useState('')
   const debouncedQuery = useDebouncedValue(raw, 200)
-  // Stay idle while closed: CommandPalette keeps rendering (and its hooks keep
-  // firing) while mounted but hidden behind a closed CommandDialog, so the
-  // query itself has to gate on `open`, not just the dialog's own DOM output.
   const query = open ? debouncedQuery : ''
   const { data: results = [] } = useFederatedSearch(query)
 
@@ -77,7 +74,6 @@ export function CommandPalette({
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      {/* Server federation owns matching, so disable cmdk's local filter. */}
       <Command shouldFilter={false}>
         <CommandInput
           value={raw}
@@ -87,10 +83,6 @@ export function CommandPalette({
         <CommandList>
           <CommandEmpty>No results.</CommandEmpty>
           {filteredNavSections.map((section) => (
-            // cmdk's Group typing is `heading?: React.ReactNode` (undefined, not
-            // null) for "no heading"; passing the literal null from the primary
-            // section's `label` crashes cmdk's internal value resolution, so it
-            // is coalesced to undefined here.
             <CommandGroup key={section.id} heading={section.label ?? undefined}>
               {section.items.map((item) => (
                 <CommandItem

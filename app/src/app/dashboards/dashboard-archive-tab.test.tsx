@@ -1,9 +1,3 @@
-// The Archive tab on /dashboards, and the way back off it.
-//
-// Archiving a dashboard used to be unreachable from the UI, and the backend
-// listing hides archived rows unconditionally, so anything archived through the
-// API was gone for good. These run against the real-API path so the assertions
-// are about what goes on the wire, not about what the mock store happens to do.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, type RenderResult } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -19,8 +13,6 @@ import DashboardsPage from '@/app/dashboards/page'
 
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 
-// Which tab is on screen is a URL question, and these tests ask it more than
-// once, so it lives in a box the mock reads at render time.
 const route = vi.hoisted(() => ({ tab: 'archive' }))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -39,8 +31,6 @@ vi.mock('@/components/shared/toast-provider', async () => {
 const LIVE_NAME = 'Transit Overview'
 const ARCHIVED_NAME = 'Retired Fleet Report'
 
-// Who created these dashboards. Removal is owner-or-admin and ownership is an
-// id comparison, so the author is a user object on the row rather than a flag.
 const AUTHOR = { id: 501, name: 'Dana Author', email: 'dana@example.com' }
 const STRANGER_ID = 502
 const ADMIN_ID = 503
@@ -56,8 +46,6 @@ function fixture(overrides: Partial<MockDashboard>): MockDashboard {
   }
 }
 
-// Built the way the session response builds it, so isAdmin comes off the
-// permission list and canEdit is the real function the row menu calls.
 function signIn(id: number, isAdmin: boolean) {
   useAuthStore.setState({
     isAuthenticated: true,
@@ -74,9 +62,6 @@ const signInAsAuthor = () => signIn(AUTHOR.id, false)
 const signInAsStranger = () => signIn(STRANGER_ID, false)
 const signInAsAdmin = () => signIn(ADMIN_ID, true)
 
-// One set of rows behind every listing, filtered the way the backend filters
-// it: Dashboard.all drops is_archived rows and the archive resource is its
-// mirror image. A tab that read the wrong endpoint would show the wrong rows.
 let rows: MockDashboard[] = []
 
 function envelope(results: MockDashboard[]) {
@@ -92,8 +77,6 @@ function installListings() {
   )
 }
 
-// AI off is the demo posture and the one every test here cares about: the
-// Create-with-AI button renders null, so the page is exactly the page it was.
 function renderDashboardsPage(): RenderResult {
   return renderWithProviders(
     <ConfigProvider value={{ ...toClientConfig(NEUTRAL_CONFIG), ai: { enabled: false } }}>
@@ -106,8 +89,6 @@ beforeEach(() => {
   route.tab = 'archive'
   toastError.mockClear()
   toastSuccess.mockClear()
-  // The author is the default viewer: the archive and restore mechanics below
-  // are about what goes on the wire, and only someone who may act gets there.
   signInAsAuthor()
   rows = [
     fixture({ id: 1, name: LIVE_NAME, is_archived: false }),
@@ -140,8 +121,6 @@ describe('the dashboards Archive tab', () => {
     server.use(
       http.post('/api/node/dashboards/4', async ({ request }) => {
         body = await request.json()
-        // Stands in for the backend write, so the listings that follow are
-        // answering from the state the request actually produced.
         rows = rows.map((d) => (d.id === 4 ? { ...d, is_archived: false } : d))
         return HttpResponse.json({ ...rows[1], is_archived: false })
       })
@@ -151,8 +130,6 @@ describe('the dashboards Archive tab', () => {
     await user.click(await screen.findByRole('button', { name: `Actions for ${ARCHIVED_NAME}` }))
     await user.click(await screen.findByRole('menuitem', { name: 'Restore' }))
 
-    // Redash exposes no unarchive endpoint; is_archived is an ordinary field
-    // its update handler does not strip.
     await waitFor(() => expect(body).toEqual({ is_archived: false }))
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled())
 
@@ -180,18 +157,6 @@ describe('the dashboards Archive tab', () => {
   })
 })
 
-// Who is offered a dashboard row action, and it is not what the server would
-// allow. DashboardResource.delete carries @require_permission("edit_dashboard")
-// and no ownership test at all (handlers/dashboards.py), so on the server a
-// colleague holding that group permission can archive anyone's dashboard. This
-// UI is deliberately stricter: owner or admin, the same sentence that covers
-// all five library types. The stranger below holds edit_dashboard and is still
-// offered nothing, which is the point.
-//
-// can_edit is not the rule either, and is not even in this payload: Redash
-// attaches it in DashboardResource.get only (handlers/dashboards.py:227) and
-// DashboardSerializer never emits it. Each row below carries a can_edit that
-// disagrees with the expected outcome, so a gate that read it would fail here.
 describe('who is offered a dashboard row action', () => {
   it('offers it to the author, who is not an admin', async () => {
     renderDashboardsPage()
@@ -236,9 +201,6 @@ describe('archiving from a dashboards list row', () => {
       http.delete('/api/node/dashboards/1', () => {
         deleted = true
         rows = rows.map((d) => (d.id === 1 ? { ...d, is_archived: true } : d))
-        // DashboardResource.delete answers with the archived dashboard, not an
-        // empty 204. An empty body here would make the client's own JSON parse
-        // throw and the test would be asserting against a failure path.
         return HttpResponse.json(rows.find((d) => d.id === 1))
       })
     )
@@ -247,14 +209,11 @@ describe('archiving from a dashboards list row', () => {
     await user.click(await screen.findByRole('button', { name: `Actions for ${LIVE_NAME}` }))
     await user.click(await screen.findByRole('menuitem', { name: 'Archive' }))
 
-    // Opening the item must not have written anything. Queries used to archive
-    // on one unconfirmed click, which is the regression this guards.
     expect(deleted).toBe(false)
     expect(await screen.findByText(`Archive "${LIVE_NAME}"?`)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Archive' }))
 
-    // Redash's DELETE archives; there is no hard delete to reach for.
     await waitFor(() => expect(deleted).toBe(true))
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled())
   })

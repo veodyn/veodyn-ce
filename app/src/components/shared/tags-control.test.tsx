@@ -4,9 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { TagsControl } from './tags-control'
 
 describe('TagsControl', () => {
-  // The chips were inert text. A tag that cannot be followed is a label, not a
-  // tag, and every surface showing one already sits next to the content it
-  // would filter.
   it('links a read-only chip to everything sharing the tag', () => {
     render(<TagsControl tags={['rail-history']} />)
 
@@ -14,8 +11,6 @@ describe('TagsControl', () => {
     expect(chip).toHaveAttribute('href', '/search?tag=rail-history')
   })
 
-  // The rows these chips sit in are themselves links, so a chip click that
-  // bubbles navigates to the row's destination instead of to the search.
   it('does not let a chip click reach the row around it', async () => {
     const user = userEvent.setup()
     const onRowClick = vi.fn()
@@ -32,8 +27,6 @@ describe('TagsControl', () => {
     expect(onRowClick).not.toHaveBeenCalled()
   })
 
-  // While editing, the chip carries a remove button. A chip that both navigates
-  // away and deletes on click is a trap, so it stays inert there.
   it('keeps an editable chip inert so it cannot fight the remove button', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -46,8 +39,6 @@ describe('TagsControl', () => {
     expect(onChange).toHaveBeenCalledWith([])
   })
 
-  // Button supplies focus-visible styling; a raw <button> here had none, so a
-  // keyboard user could not see which control they were on.
   it('gives the remove and add-tag buttons a visible focus ring', () => {
     render(<TagsControl tags={['rail']} editable onChange={() => {}} />)
 
@@ -59,8 +50,6 @@ describe('TagsControl', () => {
   })
 })
 
-// `domain:*` tags drive domain hubs. Rendered read-only they are noise nobody
-// can act on; rendered editable they hand a person an X that deletes a hub.
 describe('TagsControl and reserved tags', () => {
   it('hides a reserved tag from the read-only chip list', () => {
     render(<TagsControl tags={['domain:transit', 'rail']} />)
@@ -79,8 +68,6 @@ describe('TagsControl and reserved tags', () => {
     expect(screen.queryByText('domain:transit')).not.toBeInTheDocument()
   })
 
-  // Hidden, not dropped. onChange hands back the full array, so a reserved tag
-  // missing from it would delete a hub on the next save.
   it('keeps the hidden reserved tag in the array it hands back', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -109,8 +96,6 @@ describe('TagsControl adding a tag', () => {
     expect(onChange).toHaveBeenCalledWith(['rail ridership'])
   })
 
-  // Free text stays free text even with a vocabulary on screen: nothing here
-  // matches, so this is a new tag and spec decision 3 applies to it.
   it('normalizes text typed fresh while suggestions are available', async () => {
     const { user, onChange } = await startAdding({ suggestions: [{ name: 'metro', count: 9 }] })
     await user.keyboard('Rail{Enter}')
@@ -119,9 +104,6 @@ describe('TagsControl adding a tag', () => {
     expect(onChange).toHaveBeenCalledWith(['rail'])
   })
 
-  // The defect this suite exists for. Matching downstream is exact and case
-  // sensitive, so normalizing a picked tag stored `rail` beside the `Rail` the
-  // person clicked, and the original chip stopped finding this object.
   it('stores a picked vocabulary tag exactly as the vocabulary spells it', async () => {
     const { user, onChange } = await startAdding({
       suggestions: [{ name: 'Rail', count: 4 }],
@@ -143,8 +125,6 @@ describe('TagsControl adding a tag', () => {
     expect(onChange).toHaveBeenCalledWith(['Air Quality'])
   })
 
-  // "It came from the listbox" cannot be the test for storing verbatim: the
-  // create row is activated the same way and is text nobody has stored yet.
   it('normalizes the create-new row even though it is picked from the list', async () => {
     const { user, onChange } = await startAdding({
       suggestions: [{ name: 'rail', count: 4 }],
@@ -162,7 +142,6 @@ describe('TagsControl adding a tag', () => {
     expect(onChange).toHaveBeenCalledWith(['metro', 'rail'])
   })
 
-  // A no-op, not a second chip reading the same as the first.
   it('does nothing when the normalized value is already on the object', async () => {
     const { user, onChange } = await startAdding({ tags: ['rail'] })
     await user.keyboard('  RAIL {Enter}')
@@ -170,9 +149,6 @@ describe('TagsControl adding a tag', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  // De-duplication compares normalized on both sides, so the legacy `Rail`
-  // already on the object answers for a typed `rail`. Comparing exactly would
-  // append the second spelling, which is the same split from the other end.
   it('is a no-op when the object carries the tag under another casing', async () => {
     const { user, onChange } = await startAdding({
       tags: ['Rail'],
@@ -180,7 +156,6 @@ describe('TagsControl adding a tag', () => {
     })
     await user.keyboard('rail')
 
-    // Not offered either: picking it again could only produce a duplicate.
     expect(screen.queryAllByRole('option')).toHaveLength(0)
 
     await user.keyboard('{Enter}')

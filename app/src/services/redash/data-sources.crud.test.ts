@@ -1,11 +1,3 @@
-// Data source reads, writes, and the two places this module swallows an error
-// on purpose.
-//
-// Both swallows are worth pinning because they turn a thrown error into a
-// value: a 404 becomes `null` so the detail page can say "no such source"
-// instead of crashing, and a failed connection test becomes
-// `{ok: false, message}` so the form can show why. Widen either one and a real
-// failure (a 500, a network drop) disappears into the same quiet answer.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApiError } from '@/services/api-client'
 import {
@@ -22,9 +14,6 @@ const get = vi.fn()
 const post = vi.fn()
 const del = vi.fn()
 
-// importOriginal keeps the real ApiError, so `instanceof` and `.status` behave
-// exactly as they do in the app. A stand-in class would make the 404 branch
-// look covered while testing nothing about how it is recognised.
 vi.mock('@/services/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/api-client')>()),
   redashApi: {
@@ -73,9 +62,6 @@ describe('data source reads', () => {
     await expect(getDataSource(999)).resolves.toBeNull()
   })
 
-  // A 403 is "you may not see this", a 500 is "the backend broke". Neither is
-  // "there is no such source", and turning them into null would render the
-  // empty state over a real problem.
   it('rethrows a failure that is not a 404', async () => {
     get.mockRejectedValue(new ApiError(403, 'Forbidden'))
 
@@ -109,7 +95,6 @@ describe('data source writes', () => {
     })
   })
 
-  // Redash updates with POST to the member path, not PUT.
   it('posts an update to the member path', async () => {
     post.mockResolvedValue(SOURCE)
 
@@ -136,9 +121,6 @@ describe('testConnection', () => {
     expect(post).toHaveBeenCalledWith('data_sources/3/test', undefined)
   })
 
-  // Redash answers a passing test with a body that has no `ok` at all, so
-  // absence has to read as success. Requiring `ok === true` would report every
-  // healthy source as broken.
   it('reads a body without an ok field as a pass', async () => {
     post.mockResolvedValue({})
 

@@ -15,8 +15,6 @@ export function SearchRecents({
   onRemove: (term: string) => void
   onClear: () => void
 }) {
-  // Before anything has been searched there is nothing to list, so a single
-  // hint stands in rather than an empty labelled block.
   if (recents.length === 0) {
     return (
       <p className="px-3 py-6 text-sm text-muted-foreground">
@@ -55,9 +53,6 @@ export function SearchRecents({
             >
               {term}
             </Link>
-            {/* An X beside a search term could as easily mean "search for the
-                opposite" or "close": the tooltip says which list it removes
-                from, and the accessible name keeps naming the term itself. */}
             <IconButton
               tooltip="Remove from recent searches"
               aria-label={`Remove ${term} from recent searches`}

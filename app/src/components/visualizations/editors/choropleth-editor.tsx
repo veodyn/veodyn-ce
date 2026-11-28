@@ -13,24 +13,10 @@ interface ChoroplethEditorProps {
   onChange: (options: Record<string, unknown>) => void
 }
 
-// The renderer resolves geometry through useVizGeoJson, which fetches the
-// same-origin static asset /geo/<mapType>.geojson. public/geo/ ships exactly
-// one file, so world-countries is the only value that can load; a longer list
-// would offer map types whose fetch 404s. Add an entry here when an asset
-// lands beside it.
 const MAP_TYPES = [{ value: 'world-countries', label: 'World Countries' }]
 
-// Mirrors the renderer's own `options.mapType ?? 'world-countries'`, so an
-// unset option shows the geometry the map will actually draw rather than an
-// empty select.
 const DEFAULT_MAP_TYPE = 'world-countries'
 
-// The property keys carried by every feature of world-countries.geojson (177
-// features, these three keys and nothing else). buildChoroplethModel reads
-// `feature.properties[targetField]`, so a value outside this list matches no
-// region at all. These are properties of the geometry, not query columns, and
-// they belong to the asset: a second map type would need its own list keyed
-// by mapType.
 const GEOMETRY_FIELDS = ['name', 'iso_a2', 'iso_a3']
 
 export function ChoroplethEditor({ options: rawOptions, columns, onChange }: ChoroplethEditorProps) {
@@ -47,18 +33,12 @@ export function ChoroplethEditor({ options: rawOptions, columns, onChange }: Cho
   const targetFieldErrorId = useId()
   const geometryColumnErrorId = useId()
 
-  // Absent means the bundled map, matching the renderer, so a saved choropleth
-  // shows the source it is actually drawing from.
   const fromColumn = options.boundarySource === 'column'
 
   const update = (key: keyof RedashChoroplethOptions, value: unknown) => {
     onChange({ ...rawOptions, [key]: value })
   }
 
-  // Going back to the bundled map drops geometryColumn rather than leaving it
-  // set: map mode never reads it, and a stale name would be reported against a
-  // map that is drawing correctly. mapType and targetField survive the trip the
-  // other way, neither of them naming a result column.
   const setBoundarySource = (value: string) => {
     if (value === 'column') {
       onChange({ ...rawOptions, boundarySource: 'column' })
@@ -92,9 +72,6 @@ export function ChoroplethEditor({ options: rawOptions, columns, onChange }: Cho
           </div>
         </RadioGroup>
       </div>
-      {/* Key column and target field are the two halves of one join, so they
-          sit next to each other: the row value first, then the geometry
-          property it is matched against. */}
       <div>
         <Label htmlFor={keyColumnId} className="mb-1 block">Key Column</Label>
         <Select value={options.keyColumn || ''} onValueChange={(v) => update('keyColumn', v)}>
@@ -133,10 +110,6 @@ export function ChoroplethEditor({ options: rawOptions, columns, onChange }: Cho
           {options.targetField ? (
             <p className="text-xs text-muted-foreground mt-1">A property of the map geometry, not a query column. The key column has to hold values in the same form, so <code>iso_a2</code> wants FJ and <code>name</code> wants Fiji.</p>
           ) : (
-            // The one misconfiguration the renderer reports against the wrong
-            // half of the join: with targetField unset the model matches
-            // nothing, and the map says "No regions matched the key column"
-            // while the key column may be perfectly fine.
             <p id={targetFieldErrorId} className="text-xs text-destructive mt-1">Required. Until a map property is picked, nothing can match and the map draws empty.</p>
           )}
         </div>

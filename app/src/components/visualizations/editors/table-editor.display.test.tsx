@@ -1,8 +1,3 @@
-/**
- * Choosing how a column is drawn. The renderer honours `displayAs`, but until
- * this existed nothing could set it, so every table was text no matter what the
- * column held.
- */
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
@@ -17,12 +12,6 @@ const COLUMNS: QueryResultColumn[] = [
   { name: 'seen', friendly_name: 'seen', type: 'integer' },
 ]
 
-/**
- * The editor is controlled by `options`, so the harness has to hold them the
- * way the real visualization editor does. With a fixed prop, choosing a kind
- * never reaches the tree and every later assertion describes the harness rather
- * than the component.
- */
 function renderEditor(initial: Record<string, unknown> = {}) {
   const onChange = vi.fn()
   function Harness() {
@@ -42,7 +31,6 @@ function renderEditor(initial: Record<string, unknown> = {}) {
   return onChange
 }
 
-/** The config the editor most recently wrote for one column. */
 function savedColumn(onChange: ReturnType<typeof vi.fn>, name: string) {
   const last = onChange.mock.calls.at(-1)?.[0] as {
     columns?: RedashTableColumnOptions[]
@@ -68,7 +56,6 @@ describe('choosing how a column is drawn', () => {
     expect(savedColumn(onChange, 'camera_id')?.displayAs).toBe('link')
   })
 
-  // The templates are the whole feature: a link column without a URL is text.
   it('reveals the link templates only for a link column', async () => {
     const user = userEvent.setup()
     renderEditor()
@@ -103,13 +90,10 @@ describe('choosing how a column is drawn', () => {
     expect(screen.queryByLabelText('camera_id URL template')).not.toBeInTheDocument()
   })
 
-  // The existing controls have to keep working; this editor already owned
-  // visibility, title and order before it owned any of this.
   it('leaves the visibility and title controls in place', () => {
     renderEditor()
 
     expect(screen.getAllByRole('checkbox')).toHaveLength(2)
-    // One per column, so this is getAll: the last one is disabled.
     expect(screen.getAllByRole('button', { name: 'Move column down' })).toHaveLength(2)
   })
 })

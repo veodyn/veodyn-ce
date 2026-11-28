@@ -12,11 +12,6 @@ import { PageContainer } from '@/components/layout/page-container'
 import { SkeletonCard } from '@/components/ui/skeleton-card'
 
 function WorkerStateBadge({ state }: { state: string }) {
-  // Title case, because every other badge in the product is ("On track",
-  // "Breached", "Fresh", "Stale", "OK", "Draft", "In review") and these were the
-  // only lowercase ones. RQ reports them lowercase, so the casing is applied
-  // once here rather than at each branch: the fallback carries whatever state
-  // the backend adds next, and it would otherwise be the new odd one out.
   const label = state.charAt(0).toUpperCase() + state.slice(1)
 
   if (state === 'busy') {
@@ -37,15 +32,9 @@ export default function AdminJobsPage() {
   return (
     <RequireAdmin>
     <PageContainer>
-      {/* "Background workers", not "RQ workers": Redis Queue is how this is
-          built, not what the reader is looking at, and the acronym appears
-          nowhere else in the product. */}
       <PageHeader title="Query Jobs" description="Background workers and the queue backlog." />
       {USE_REAL_API ? (
         <>
-          {/* Card-shaped, because what follows is cards. The line of grey text
-              this replaces sat where nothing would end up, so the page jumped
-              on arrival and the wait read as an error message. */}
           {isLoading && (
             <div role="status" aria-label="Loading query jobs">
               <SkeletonCard lines={4} />
@@ -107,9 +96,6 @@ export default function AdminJobsPage() {
           </div>
         </>
       ) : (
-        // The job queue is a property of the backend. There is nothing to
-        // inspect without one, and the placeholder rows that used to sit here
-        // named queries that exist in no instance.
         <div className="bg-card rounded-lg border p-6">
           <p className="text-sm font-medium">Queue status unavailable</p>
           <p className="mt-1 text-xs text-muted-foreground">

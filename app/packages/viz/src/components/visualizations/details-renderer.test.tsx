@@ -42,9 +42,6 @@ describe('DetailsRenderer', () => {
     expect(screen.getByText('North Junction')).toBeInTheDocument()
   })
 
-  // The defect: rowIndex outlived the result it was chosen in, so re-running a
-  // query into a shorter result indexed past the end and the renderer reported
-  // an empty state for a result that has rows.
   it('starts over at the first row when a re-run returns fewer rows than the current page', async () => {
     const user = userEvent.setup()
     const { rerender } = render(<DetailsRenderer visualization={viz()} data={fourRows} />)

@@ -1,6 +1,3 @@
-// The pre-paint <script> half of the theme vocabulary, split out of
-// theme-preference.test.ts: these cases need a document, a location and a
-// media query, where the forcedTheme cases next door need none of the three.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   DEFAULT_THEME_PREFERENCE,
@@ -11,8 +8,6 @@ import { STUB_REGISTRY } from '@/lib/theme-preference-fixtures'
 import type { FeatureDescriptor } from '@/features'
 
 describe('themeInitScript', () => {
-  // The script runs against the real document, so each case drives it the way
-  // the browser does: set the world up, execute, read the class back off <html>.
   function runInitScript(registry?: Record<string, FeatureDescriptor>): void {
 
     new Function(themeInitScript(registry))()
@@ -83,8 +78,7 @@ describe('themeInitScript', () => {
   })
 
   it('falls back to light when the browser has no matchMedia', () => {
-    // @ts-expect-error deliberately modelling a browser without media queries.
-    delete window.matchMedia
+    Reflect.deleteProperty(window, 'matchMedia')
     runInitScript()
     expect(hasDarkClass()).toBe(false)
     expect(appliedTheme()).toBe('light')
@@ -94,16 +88,9 @@ describe('themeInitScript', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'midnight')
     setSystemPrefersDark(true)
     runInitScript()
-    // Falls through to the OS, not to the junk value.
     expect(hasDarkClass()).toBe(true)
   })
 
-  // The half of the feature that only shows up as a flash: without the rules
-  // serialised into the script, a reader whose stored preference disagrees
-  // with a forced surface gets one frame of the wrong theme. Driven by the
-  // explicit registry, so what is under test is that a declared rule reaches
-  // the pre-paint script and outranks storage there, not which surfaces a
-  // build happens to declare.
   it('bakes a declared dark rule in, over a stored light preference', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'light')
     window.history.pushState({}, '', '/beta/3')
@@ -144,8 +131,6 @@ describe('themeInitScript', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'light')
     window.history.pushState({}, '', '/present/3')
     runInitScript({})
-    // Reverts to the reader's stored preference, light here, rather than the
-    // feature-owned dark-by-design rule.
     expect(hasDarkClass()).toBe(false)
   })
 
@@ -167,7 +152,6 @@ describe('themeInitScript', () => {
     setSystemPrefersDark(true)
     try {
       expect(() => runInitScript()).not.toThrow()
-      // The preference is unreadable, but the OS setting still lands.
       expect(hasDarkClass()).toBe(true)
     } finally {
       Object.defineProperty(window, 'localStorage', {

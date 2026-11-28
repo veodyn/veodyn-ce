@@ -1,15 +1,3 @@
-// Cancelling a run, which is two separate things that both have to happen.
-//
-// The job has to be cancelled server-side, or the worker keeps burning the
-// warehouse quota for rows nobody will read; and the HTTP request has to be
-// aborted client-side, or the poll loop keeps running and eventually drops a
-// result into a UI that was told the run was cancelled. Doing only one of the
-// two looks fine on screen and is wrong underneath, so both are asserted every
-// time.
-//
-// useCancelQuery keeps a zero-argument signature, so it reaches the in-flight
-// execution through module state. That state is what these tests exercise:
-// which controller is current, and when it stops being current.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -51,10 +39,6 @@ function harness() {
   return result
 }
 
-/**
- * A run that hangs until the test lets it finish, holding open the window in
- * which cancelling means anything at all.
- */
 function pendingRun() {
   let finish!: () => void
   let signal: AbortSignal | undefined
@@ -103,9 +87,6 @@ describe('cancelling a run that is in flight', () => {
     run.finish()
   })
 
-  // The abort is the half the client controls. If a refused cancel threw, the
-  // request would be left running and the button would report a failure for a
-  // run the user has already walked away from.
   it('still aborts when the backend refuses the cancel', async () => {
     const run = pendingRun()
     vi.mocked(cancelJob).mockRejectedValue(new Error('404 no such job'))
@@ -126,8 +107,6 @@ describe('cancelling a run that is in flight', () => {
     run.finish()
   })
 
-  // Between the POST going out and the job id coming back there is nothing to
-  // cancel server-side, but the request itself is still abortable.
   it('aborts a run that has not been given a job id yet', async () => {
     const run = pendingRun()
     const result = harness()
@@ -181,10 +160,6 @@ describe('cancelling a run that is in flight', () => {
 })
 
 describe('cancelling when nothing is running', () => {
-  // The controller of a finished run must stop being the current one. Holding
-  // on to it means a stray Cancel aborts whatever ran next, or worse, aborts a
-  // controller whose request already delivered and reports a cancellation for a
-  // result the user is looking at.
   it('does not touch the controller of a run that already finished', async () => {
     let signal: AbortSignal | undefined
     vi.mocked(execution.executeAdhoc).mockImplementation(async (_dsId, _text, opts) => {

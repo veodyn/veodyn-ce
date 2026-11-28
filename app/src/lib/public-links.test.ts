@@ -7,9 +7,6 @@ import {
 } from '@/lib/public-links'
 
 describe('public link paths', () => {
-  // The segments are the other way round from Redash's own /public/dashboards/
-  // <token>, which is the reason a passed-through public_url is wrong twice
-  // over: wrong host and wrong path.
   it('names this product routes, not the Redash ones', () => {
     expect(dashboardPublicPath('abc')).toBe('/dashboards/public/abc')
     expect(embedPublicPath('abc')).toBe('/embed/public/abc')
@@ -41,8 +38,6 @@ describe('shareToken', () => {
   it('returns null when there is nothing to build a link from', () => {
     expect(shareToken({ api_key: null, public_url: null })).toBeNull()
     expect(shareToken({})).toBeNull()
-    // A URL with no token in it yields null rather than a segment that looks
-    // like one: no link at all is honest, a wrong link is not.
     expect(shareToken({ public_url: 'https://h/' })).toBeNull()
   })
 })

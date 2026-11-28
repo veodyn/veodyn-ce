@@ -1,11 +1,3 @@
-// Running and formatting a query with no backend, which is what the demo and
-// every e2e run execute against.
-//
-// The mock run has to answer with the fixture rows when the query has some, and
-// with something plausible when it does not, because the editor renders the
-// result table off whatever comes back. Answering the fixture rows for one
-// query and undefined for another is a table that works on the demo path and
-// blanks on any other.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -69,8 +61,6 @@ describe('running a saved query with no backend', () => {
     expect(run.id).toBe(RESULT_ID)
   })
 
-  // A query with no fixture rows still has to produce a result table rather
-  // than an undefined the editor cannot render.
   it('answers with a generic result for a query nothing was written for', async () => {
     const { result } = renderHook(() => useExecuteQuery(), { wrapper })
 
@@ -84,8 +74,6 @@ describe('running a saved query with no backend', () => {
 
     expect(run.data.rows).toHaveLength(1)
     expect(run.data.columns).toHaveLength(1)
-    // Echoed back, so the editor's result header describes the run that
-    // happened rather than a fixture from somewhere else.
     expect(run.query).toBe('select 1')
     expect(run.data_source_id).toBe(DATA_SOURCE_ID)
   })
@@ -103,8 +91,6 @@ describe('running a saved query with no backend', () => {
 })
 
 describe('cancelling with no backend', () => {
-  // Nothing to abort and no job to cancel, but the mutation still has to settle
-  // so the Cancel button leaves its pending state.
   it('settles rather than staying pending forever', async () => {
     const { result } = renderHook(() => useCancelQuery(), { wrapper })
 
@@ -124,8 +110,6 @@ describe('reading a stored result with no backend', () => {
     expect(result.current.data).toEqual(STORED_RESULT)
   })
 
-  // Null rather than undefined: the pane distinguishes "no result stored" from
-  // "still loading", and undefined is what loading looks like.
   it('answers null for a result id the store does not have', async () => {
     const { result } = renderHook(() => useQueryResult(99999), { wrapper })
 
@@ -156,9 +140,6 @@ describe('formatting SQL with no backend', () => {
     expect(formatted).toContain('ORDER BY route')
   })
 
-  // Word boundaries, not substrings: an identifier that merely contains a
-  // keyword must survive intact, or formatting rewrites column names into SQL
-  // that no longer runs.
   it('does not touch an identifier that merely contains a keyword', async () => {
     const { result } = renderHook(() => useFormatQuery(), { wrapper })
 

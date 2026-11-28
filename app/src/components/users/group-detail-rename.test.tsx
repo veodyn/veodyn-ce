@@ -43,9 +43,6 @@ describe('GroupDetail rename', () => {
     renderDetail()
 
     const field = await screen.findByDisplayValue('Data Team')
-    // Nothing has been edited yet, so there is nothing to save. Asserted after
-    // the field is on screen, so this is "no pending change" and not "the page
-    // never rendered".
     expect(saveButton()).not.toBeInTheDocument()
 
     await user.clear(field)
@@ -62,8 +59,6 @@ describe('GroupDetail rename', () => {
       })
     )
     await waitFor(() => expect(toastOfType('success')).toHaveTextContent(/group name updated/i))
-    // The saved name is now the group's name, so the unsaved-change affordance
-    // has nothing left to report and goes with it.
     await waitFor(() => expect(saveButton()).not.toBeInTheDocument())
   })
 
@@ -91,22 +86,15 @@ describe('GroupDetail rename', () => {
     renderDetail()
 
     const field = await screen.findByDisplayValue('Data Team')
-    // Positive control first: a real name does offer Save, so every absence
-    // below is about the value typed and not about a control that never
-    // renders here at all.
     await user.clear(field)
     await user.type(field, 'Platform Team')
     expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
 
-    // An empty field and a field holding spaces are both names the save would
-    // refuse, so neither may be offered as a saveable change.
     await user.clear(field)
     await waitFor(() => expect(saveButton()).not.toBeInTheDocument())
     await user.type(field, '   ')
     expect(saveButton()).not.toBeInTheDocument()
 
-    // Padding around the saved name is not a change either: saving it would
-    // post the name the group already has.
     await user.clear(field)
     await user.type(field, '  Data Team  ')
     expect(saveButton()).not.toBeInTheDocument()
@@ -131,8 +119,6 @@ describe('GroupDetail rename', () => {
         body: { name: 'Platform Team' },
       })
     )
-    // The group now carries the trimmed name, so the padded text still in the
-    // field is no longer a pending change.
     await waitFor(() => expect(saveButton()).not.toBeInTheDocument())
   })
 
@@ -148,8 +134,6 @@ describe('GroupDetail rename', () => {
     await user.click(await screen.findByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(toastOfType('error')).toHaveTextContent(/failed to update group/i))
-    // The rename did not happen, so the admin must still be able to retry it
-    // without retyping: the typed name stays and Save stays with it.
     expect(field).toHaveValue('Platform Team')
     expect(saveButton()).toBeInTheDocument()
   })
@@ -203,9 +187,6 @@ describe('GroupDetail delete', () => {
     const field = await screen.findByDisplayValue('Data Team')
     await user.clear(field)
     await user.type(field, 'Platform Team')
-    // Typed and deliberately not saved, so the field now disagrees with the
-    // server. Nothing has been posted, which is what makes "Platform Team" a
-    // group that does not exist.
     expect(writes).toEqual([])
 
     await user.click(screen.getByRole('button', { name: /delete group/i }))
@@ -231,8 +212,6 @@ describe('GroupDetail delete', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() => expect(toastOfType('error')).toHaveTextContent(/failed to delete group/i))
-    // Navigating away on a failed delete would show the list still containing
-    // the group and read as a stale cache rather than as a refusal.
     expect(onBack).not.toHaveBeenCalled()
     expect(screen.getByRole('tab', { name: 'Members (1)' })).toBeInTheDocument()
   })

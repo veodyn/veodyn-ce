@@ -37,8 +37,6 @@ describe('TagSuggestInput suggestions', () => {
     expect(optionNames()).toEqual(['ridership7', 'Create "ri"'])
   })
 
-  // Reserved tags are hub membership, not labels. Offering one would invite a
-  // write the backend answers 422 to.
   it('never offers a reserved tag', async () => {
     const { user, input } = setup()
     await user.type(input, 'domai')
@@ -50,12 +48,9 @@ describe('TagSuggestInput suggestions', () => {
     const { user, input } = setup({ existing: ['rail'] })
     await user.type(input, 'r')
 
-    // Everything else matching "r" is still offered; only `rail` is gone.
     expect(optionNames()).toEqual(['ridership7', 'bike-share4', 'Create "r"'])
   })
 
-  // Compared normalized, so a legacy `Rail` in the vocabulary is recognised as
-  // the `rail` the object already carries rather than offered as a second tag.
   it('does not offer a vocabulary tag the object carries under another casing', async () => {
     const { user, input } = setup({
       existing: ['rail'],
@@ -73,7 +68,6 @@ describe('TagSuggestInput suggestions', () => {
     expect(screen.getByRole('option', { name: /create "ferry"/i })).toBeInTheDocument()
   })
 
-  // Otherwise the person is asked to choose between two rows that read the same.
   it('does not offer create when the typed value already is a known tag', async () => {
     const { user, input } = setup()
     await user.type(input, 'rail')
@@ -88,13 +82,10 @@ describe('TagSuggestInput keyboard operability', () => {
     const { user, onSubmit } = setup()
     await user.keyboard('r{ArrowDown}{ArrowDown}{Enter}')
 
-    // rail, ridership, bike-share all contain "r"; the second one is picked.
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(onSubmit).toHaveBeenCalledWith({ source: 'vocabulary', value: 'ridership' })
   })
 
-  // Typed text that exactly matches one entry, so no create row joins the list
-  // and the last option is unambiguously the third suggestion.
   it('wraps to the last option when arrowing up from the top', async () => {
     const { user, onSubmit } = setup({
       suggestions: [
@@ -124,10 +115,6 @@ describe('TagSuggestInput keyboard operability', () => {
     expect(onSubmit).toHaveBeenCalledWith({ source: 'typed', value: 'ferry' })
   })
 
-  // This control picks a candidate, it does not decide what gets stored. Owning
-  // normalization here would make the owner's rule untestable, because the
-  // owner would never see a raw value. What it does own is the provenance: the
-  // owner cannot tell a pick from free text after the fact.
   it('hands back the vocabulary spelling of a picked tag, unnormalized', async () => {
     const { user, onSubmit } = setup({ suggestions: [{ name: 'Rail', count: 2 }] })
     await user.keyboard('rai{ArrowDown}{Enter}')
@@ -142,9 +129,6 @@ describe('TagSuggestInput keyboard operability', () => {
     expect(onSubmit).toHaveBeenCalledWith({ source: 'typed', value: '  Ferry  ' })
   })
 
-  // The create row is activated from the same listbox as a real suggestion, but
-  // it is text nobody has stored yet. Calling it a vocabulary pick because of
-  // where it was activated would defeat normalization from the other side.
   it('marks the create row as typed even though it comes from the listbox', async () => {
     const { user, onSubmit } = setup()
     await user.keyboard('  Ferry  {ArrowDown}{Enter}')

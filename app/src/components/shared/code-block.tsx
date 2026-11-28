@@ -11,15 +11,6 @@ interface CodeBlockProps {
   className?: string
 }
 
-/**
- * A block of code with a copy button that is actually visible.
- *
- * The button used to be `opacity-0` until hover. Both callers are Connect pages
- * whose entire job is handing over strings to copy, and a control nobody can
- * see is not one: the pages read as offering no way to copy anything. Keyboard
- * users were covered by a `focus-visible` override, which is the tell that the
- * hiding was a style rather than a decision about the affordance.
- */
 export function CodeBlock({ code, language = 'sql', className }: CodeBlockProps) {
   const { status, copy } = useCopyToClipboard()
 

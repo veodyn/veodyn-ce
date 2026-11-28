@@ -1,9 +1,3 @@
-// Editing a widget's visualization from the dashboard.
-//
-// The whole point of the control is that it writes to the VISUALIZATION, not to
-// the widget, so the assertions here are about the store the query owns rather
-// than about the dialog closing. A pencil that opens a modal whose Save does
-// nothing is the failure mode worth a test.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -46,9 +40,6 @@ function seed() {
     can_edit: true,
     user: OWNER,
     last_modified_by: OWNER,
-    // The mock update path rewrites this list, so the visualization has to be
-    // on it: a widget pointing at one the query does not list is a fixture that
-    // could not exist against Redash.
     visualizations: [COUNTER],
     latest_query_data_id: DATA_ID,
     options: { parameters: [] },
@@ -110,16 +101,11 @@ describe('editing a visualization from its widget', () => {
 
     renderWithProviders(<VisualizationWidget widget={widget(OWNER)} isEditing={false} />)
 
-    // Only once the result has loaded: the dialog it opens is built from the
-    // columns, so a pencil beside a widget that is still loading would open a
-    // type picker with nothing to configure.
     const pencil = await screen.findByRole('button', { name: 'Edit visualization' })
     expect(pencil).toBeInTheDocument()
   })
 
   it('does not offer it to a reader who does not own the query', async () => {
-    // The gate is admin-or-owner, the same rule as the query editor's. A reader
-    // holding the org-wide edit_query permission still does not own this one.
     signIn({ id: 42, name: 'Reader', email: 'reader@example.com' }, ['edit_query'])
 
     renderWithProviders(<VisualizationWidget widget={widget(OWNER)} isEditing={false} />)
@@ -129,8 +115,6 @@ describe('editing a visualization from its widget', () => {
   })
 
   it('does not offer it when the widget does not say who owns the query', async () => {
-    // An absent owner reads as "not mine". The alternative, showing the control
-    // and finding out on Save, spends the reader's edit to learn it.
     signIn({ id: 42, name: 'Reader', email: 'reader@example.com' }, ['edit_query'])
 
     renderWithProviders(<VisualizationWidget widget={widget()} isEditing={false} />)

@@ -1,9 +1,3 @@
-// ---------------------------------------------------------------------------
-// Shared Redash user/group types. Extracted out of admin-user-detail.tsx so
-// that shared components (ApiKeyPanel, ChangePasswordDialog, and the profile
-// page) can depend on the types without depending on the admin container.
-// ---------------------------------------------------------------------------
-
 export interface RedashUserDetail {
   id: number
   name: string

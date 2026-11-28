@@ -8,8 +8,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import QueryViewPage from '@/app/queries/[queryId]/page'
 
-// QuerySourceMenu calls useRouter at the top of its render, and there is no App
-// Router mounted under a component test.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -23,7 +21,6 @@ function seedQuery(overrides: Partial<MockQuery>) {
     id: QUERY_ID,
     name: 'Platform Dwell Time',
     can_edit: true,
-    // Nothing here is about results, and a result would only add async work.
     latest_query_data_id: null,
     schedule: null,
     ...overrides,
@@ -31,9 +28,6 @@ function seedQuery(overrides: Partial<MockQuery>) {
   useMockDataStore.setState({ queries: [query] })
 }
 
-// The route reads its params with `use()`, which suspends, and the query loads
-// in a microtask after that. Both are flushed here so every assertion below
-// runs against the settled page.
 async function renderPage() {
   await act(async () => {
     renderWithProviders(<QueryViewPage params={Promise.resolve({ queryId: String(QUERY_ID) })} />)
@@ -55,8 +49,6 @@ describe('the refresh schedule in the query header', () => {
     seedQuery({ schedule: { interval: 900, time: null, day_of_week: null, until: null } })
     await renderPage()
 
-    // The full phrase, not a substring: "Refreshes" alone would also match the
-    // Refresh button that sits a few nodes away.
     expect(await screen.findByText('Refreshes every 15 minutes')).toBeInTheDocument()
   })
 
@@ -90,7 +82,6 @@ describe('the refresh schedule in the query header', () => {
     seedQuery({ schedule: null, can_edit: false })
     await renderPage()
 
-    // The header itself rendered, so the absence below is a real absence.
     expect(await screen.findByText('Platform Dwell Time')).toBeInTheDocument()
     expect(screen.queryByText('No refresh schedule')).not.toBeInTheDocument()
   })
@@ -101,8 +92,6 @@ describe('the refresh schedule in the query header', () => {
     await renderPage()
 
     const control = await screen.findByRole('button', { name: 'Refreshes every hour' })
-    // Asserted before the click, so a dialog that was open all along cannot
-    // pass this as if the click had done it.
     expect(screen.queryByRole('dialog', { name: 'Schedule Query' })).not.toBeInTheDocument()
 
     await user.click(control)
@@ -117,7 +106,6 @@ describe('the refresh schedule in the query header', () => {
     })
     await renderPage()
 
-    // Still readable: knowing the query refreshes itself is not an edit right.
     expect(await screen.findByText('Refreshes every 15 minutes')).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: 'Refreshes every 15 minutes' })
@@ -125,11 +113,6 @@ describe('the refresh schedule in the query header', () => {
   })
 
   it('stays clickable for an admin, the way the overflow menu does', async () => {
-    // query-source-menu gates its own Schedule item on can_edit || isAdmin, and
-    // two doors to the same dialog that disagree is a bug report waiting.
-    // Built the way the session response builds it. A hand-rolled object cast
-    // to CurrentUser has no canEdit method, and query-source-menu calls it, so
-    // the cast used to take the whole header down rather than fail an assertion.
     useAuthStore.setState({
       currentUser: buildCurrentUser({
         id: 9,

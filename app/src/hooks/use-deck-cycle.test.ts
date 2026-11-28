@@ -28,8 +28,6 @@ describe('useDeckCycle', () => {
   })
 
   it('does not auto-advance when disabled, even with more than one slide', () => {
-    // count > 1 so only the `enabled` guard can stop the interval (count: 1
-    // would pass even if the enabled guard were removed).
     const { result } = renderHook(() => useDeckCycle({ count: 3, dwellMs: 1000, enabled: false }))
 
     act(() => {
@@ -117,9 +115,6 @@ describe('useDeckCycle', () => {
     rerender({ count: 2 })
     expect(result.current.index).toBeLessThanOrEqual(1)
 
-    // After the shrink, next() must actually move off the displayed slide: with
-    // a stale stored index of 4 and count 2, an unclamped (4 + 1) % 2 would
-    // land back on the same displayed slide instead of advancing.
     const displayed = result.current.index
     act(() => {
       result.current.next()

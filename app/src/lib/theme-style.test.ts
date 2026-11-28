@@ -10,12 +10,6 @@ import {
 } from '@/lib/config-schema'
 import { required } from '@/lib/required'
 
-// A short, hand-picked tenant palette. Deliberately not the default one, so
-// these tests exercise the derive-from-tenant path, not the built-in one.
-// The two hexes sit outside the dark lightness band (0.48-0.67 OKLCH L), one
-// above and one below, so deriveDarkColumn is guaranteed to move both: a
-// tenant color that happens to already sit inside the band would derive to
-// itself, which would make a "differs from light" assertion flaky.
 const tenantConfig = {
   theme: {
     ...NEUTRAL_CONFIG.theme,
@@ -41,7 +35,6 @@ describe('themeStyle', () => {
     const root = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'))
     expect(root).toContain('--chart-1: #A9C8FF;')
     expect(root).toContain('--chart-2: #0F1D3C;')
-    // 2-entry palette cycles: slot 3 repeats slot 1.
     expect(root).toContain('--chart-3: #A9C8FF;')
     expect(root).toContain('--chart-8:')
   })
@@ -57,13 +50,6 @@ describe('themeStyle', () => {
     expect(themeStyle(tenantConfig)).not.toContain('--chart-count')
   })
 
-  // This used to assert the opposite ("keeps the accent on the light scope
-  // only", --primary emitted exactly once), which encoded a bug as intent. This
-  // block is emitted after globals.css and `:root` ties `.dark` on specificity,
-  // so a light-only accent silently overrode the stylesheet's dark --primary:
-  // the dark scope painted #475569 at 2.55:1 on its own surface, against the
-  // 7.96:1 the hand-picked #7FA9E0 was chosen for. Invisible until the theme
-  // toggle made the dark scope reachable outside /wall and /present.
   it('emits the accent for both scopes, so the dark scope is not left with the light accent', () => {
     const css = themeStyle(tenantConfig)
     const root = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'))
@@ -77,8 +63,6 @@ describe('themeStyle', () => {
   })
 
   it('gives an unmodified build the hand-picked dark accent rather than a derived one', () => {
-    // tenantConfig keeps the default accent, so this is the selected-beats-
-    // derived path, matching how the default palette is treated.
     const dark = themeStyle(tenantConfig).slice(themeStyle(tenantConfig).indexOf('.dark {'))
     expect(dark).toContain(`--primary: ${DEFAULT_ACCENT_DARK};`)
   })
@@ -94,18 +78,11 @@ describe('themeStyle', () => {
     expect(emitted).toBeDefined()
     const accent = required(emitted, 'dark accent')
 
-    // Readable on the dark card, which the raw brand red is not (3.96:1).
     expect(contrast(accent, CHART_SURFACE_DARK)).toBeGreaterThanOrEqual(4.5)
-    // ...and still recognisably the brand colour, not the grey a
-    // chroma-first search collapses a saturated red into.
     const [, chroma] = oklch(accent)
     expect(chroma).toBeGreaterThan(0.15)
   })
 
-  // Finding 2: the emitter, the validator, and the fixed 8-slot renderer must
-  // agree on what actually ships. Before this fix, a palette longer than 8
-  // emitted --chart-9 and beyond, which chart-colors.ts's fixed PALETTE_SIZE
-  // never reads.
   it('caps emission at CHART_PALETTE_SIZE (8) rather than emitting a slot nothing reads', () => {
     const tooLong = {
       theme: {
@@ -119,10 +96,6 @@ describe('themeStyle', () => {
     expect(css).not.toContain('--chart-10')
   })
 
-  // The renderer's own slot count (chart-colors.ts's PALETTE_SIZE, which this
-  // phase treats as fixed) and this emitter's slot count must stay in sync,
-  // or the validator and the emitter can agree with each other while
-  // disagreeing with what the renderer actually reads.
   it('emits exactly as many slots as the renderer resolves', () => {
     expect(CHART_PALETTE_SIZE).toBe(getChartPalette().length)
   })

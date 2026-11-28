@@ -18,7 +18,6 @@ interface ParameterSettingsDialogProps {
   onSave: (parameter: MockQueryParameter) => void
 }
 
-/** Redash's own list and labels, so a query moved between the two reads the same. */
 const TYPES = [
   { value: 'text', label: 'Text' },
   { value: 'number', label: 'Number' },
@@ -32,14 +31,12 @@ const TYPES = [
   { value: 'datetime-range-with-seconds', label: 'Date and Time Range (with seconds)' },
 ]
 
-/** The quoting wrapped around each value before the backend joins the list. */
 const QUOTATIONS = [
   { value: 'none', label: 'None (default)', mark: '' },
   { value: 'single', label: 'Single quotation mark', mark: "'" },
   { value: 'double', label: 'Double quotation mark', mark: '"' },
 ]
 
-/** Only these two can hold several values, matching Redash. */
 const MULTI_CAPABLE = ['enum', 'query']
 
 function quotationKeyOf(parameter: MockQueryParameter): string {
@@ -76,9 +73,6 @@ export function ParameterSettingsDialog({
 
   const handleSave = () => {
     const mark = QUOTATIONS.find((q) => q.value === quotation)?.mark ?? ''
-    // Rebuilt from the current type rather than spread over the old parameter,
-    // so settings a type cannot use do not survive a type change. The name is
-    // the one thing that never changes here: it is what the SQL references.
     const next: MockQueryParameter = {
       name: parameter.name,
       title: title.trim() || parameter.name,
@@ -104,9 +98,6 @@ export function ParameterSettingsDialog({
 
         <div className="space-y-4">
           <div>
-            {/* Not editable: the SQL references this name, and renaming it here
-                without rewriting the query would drop the parameter on the next
-                sync and quietly create a fresh one under the new name. */}
             <div className="mb-1 text-sm font-medium">Keyword</div>
             <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{parameter.name}</code>
             <p className="mt-1 text-xs text-muted-foreground">

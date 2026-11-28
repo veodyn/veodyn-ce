@@ -1,11 +1,3 @@
-/**
- * Alerts against the real Redash backend.
- * GET /api/alerts returns a bare array. Real alerts carry the full query
- * inline (no flat query_id, no destinations field — destinations come from
- * the subscriptions sub-resource). Mute is POST/DELETE /alerts/:id/mute,
- * not an options flag.
- */
-
 import { redashApi, ApiError } from '@/services/api-client'
 import type { MockAlert } from '@/lib/mock-data'
 
@@ -42,11 +34,6 @@ function normalizeAlert(raw: RedashAlert): MockAlert {
     rearm: raw.rearm ?? null,
     created_at: raw.created_at,
     updated_at: raw.updated_at,
-    // Stays empty on purpose. There is no destinations field on the wire (see
-    // the header), and filling it would need one subscriptions request per
-    // alert in list(). MockAlert still declares the field for the fixtures,
-    // which seed mock mode from it; every real consumer reads the attached set
-    // off useAlertSubscriptions instead.
     destinations: [],
   }
 }

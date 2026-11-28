@@ -12,9 +12,6 @@ afterEach(() => resetStores())
 
 const JANE = userRow({ id: 2, name: 'Jane Analyst' })
 
-// The failure mode this pins is the one nobody files: a refused fetch that
-// renders as a calm "No users found", which reads as "there are none" and
-// sends the reader looking for a missing account instead of a broken backend.
 describe('AdminUserList load failure', () => {
   it('reports the failure in the words the backend used, not as an empty table', async () => {
     signInAsAdmin()
@@ -25,8 +22,6 @@ describe('AdminUserList load failure', () => {
     expect(screen.getByText('data source is unreachable')).toBeInTheDocument()
 
     expect(screen.queryByText('No users found')).not.toBeInTheDocument()
-    // No count either. "0 users" beside a failure is a claim about the data
-    // that the app is in no position to make.
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
@@ -42,7 +37,6 @@ describe('AdminUserList load failure', () => {
     await user.click(screen.getByRole('button', { name: /try again/i }))
 
     expect(await screen.findByRole('link', { name: 'Jane Analyst' })).toBeInTheDocument()
-    // The panel is replaced by the table, not left stacked above it.
     await waitFor(() => expect(screen.queryByText('Could not load users')).not.toBeInTheDocument())
     expect(screen.getByRole('status')).toHaveTextContent('1 user')
   })

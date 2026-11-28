@@ -18,12 +18,6 @@ import {
   mockUsers,
 } from './index'
 
-// Shape only, with literal expectations rather than derived ones, so a dropped
-// fixture, key, or block type fails here. Cross-fixture wiring (widget queries,
-// report {{ref}}s) lives in neutral.wiring.test.ts.
-//
-// KPI and report fixtures come from FeatureDescriptor.mockData, so a community
-// build lacks them: they are covered by ./kpis.test.ts and ./reports.test.ts.
 describe('neutral demo pack, shape', () => {
   it('has non-empty key fixture arrays', () => {
     expect(mockUsers.length).toBeGreaterThan(0)
@@ -43,25 +37,15 @@ describe('neutral demo pack, shape', () => {
     expect(mockAnnotations.length).toBeGreaterThan(0)
   })
 
-  // De-branding checks (publication safety) live in
-  // neutral.debranding.test.ts.
-
   it('has the expected top-level fixture shape (array lengths and ids)', () => {
     expect(mockUsers.map((u) => u.id)).toEqual([1, 2, 3, 4, 5, 6])
-    // 11-21 are one query per visualization type that had no fixture at all,
-    // in viz-fixtures-c/d/e/f.
     expect(mockQueries.map((q) => q.id)).toEqual([
       1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
     ])
-    // 4 is archived, so the Archive tab is walkable without a backend. 5 is
-    // the visualization gallery, one widget per type that had no fixture.
     expect(mockDashboards.map((d) => d.id)).toEqual([1, 2, 3, 4, 5])
   })
 
   it('has the expected data source types, connector family included', () => {
-    // The last two entries reach this array from
-    // data-source-types.connectors.ts through a spread, and a dropped spread
-    // leaves every other check here green.
     expect(mockDataSourceTypes.map((t) => t.type)).toEqual([
       'pg',
       'mysql',
@@ -76,16 +60,11 @@ describe('neutral demo pack, shape', () => {
       'ntcip_dms',
       'tmdd',
     ])
-    // A required field not marked required saves an empty data source; a
-    // secret not marked secret renders the password in clear text.
     const tmdd = mockDataSourceTypes.find((t) => t.type === 'tmdd')
     expect(tmdd?.configuration_schema.required).toEqual(['endpoint_url', 'organization_id'])
     expect(tmdd?.configuration_schema.secret).toEqual(['password'])
   })
 
-  // The four fields connector_base.build_configuration_schema appends to every
-  // runner in the family. Asserted against `order` too: a field in
-  // `properties` but absent from `order` is one the form never draws.
   const COMMON = ['request_timeout', 'redis_url', 'enable_historical_capture', 'historical_retention_days']
 
   it.each([

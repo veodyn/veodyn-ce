@@ -6,14 +6,8 @@ import ProfilePage from './page'
 
 afterEach(() => resetStores())
 
-// These run in mock mode, which is what the suite and a fresh clone both use:
-// NEXT_PUBLIC_REDASH_URL is unset, so USE_REAL_API is false and the page reads
-// the mock store rather than the proxy. That is deliberate. Stubbing the proxy
-// with msw instead would prove the page works in a mode these tests never run
-// in, while the mode it ships in went unexercised.
 const MOCK_ADMIN = { id: 1, name: 'Admin User', apiKey: 'mock-api-key-admin-001' }
 
-/** renderWithProviders sets isAuthenticated and isLoading but never currentUser. */
 function signIn(id = MOCK_ADMIN.id) {
   useAuthStore.setState({ currentUser: { id, name: 'Whoever' } as CurrentUser })
 }
@@ -58,8 +52,6 @@ describe('ProfilePage', () => {
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: MOCK_ADMIN.name })).toBeInTheDocument()
     )
-    // The one h1 is the PageHeader every other route uses, not the user's name:
-    // /profile used to have no page title at all.
     const h1s = screen.getAllByRole('heading', { level: 1 })
     expect(h1s).toHaveLength(1)
     expect(h1s[0]).toHaveTextContent('Profile')
@@ -114,9 +106,6 @@ describe('ProfilePage', () => {
     await user.type(email, 'moved@veodyn.com')
     await user.click(screen.getByRole('button', { name: /save/i }))
 
-    // Not just the query cache: the email is the sign-in identity, so leaving
-    // useAuthStore on the old one means the next sign-in rejects the address
-    // the page just said it saved.
     await waitFor(() =>
       expect(useAuthStore.getState().currentUser?.email).toBe('moved@veodyn.com')
     )

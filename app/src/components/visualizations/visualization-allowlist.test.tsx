@@ -1,6 +1,3 @@
-// The instance allowlist (visualizations.enabled) is a rule about CREATION.
-// These cover the two ends of that: what the type selector offers, and the fact
-// that a visualization already saved with a disabled type still draws.
 import { afterEach, describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -26,8 +23,6 @@ function renderDialog(enabled: string[] | null, visualization?: MockVisualizatio
       onSave={() => {}}
       visualization={visualization}
     />,
-    // The whole visualizations section, because renderWithProviders merges one
-    // level deep: a partial here would drop the fields it does not name.
     { config: { visualizations: { enabled, audience: {} } } }
   )
 }
@@ -58,17 +53,12 @@ describe('the type selector under an instance allowlist', () => {
     expect(names).toContain('Word Cloud')
   })
 
-  // The dialog used to open on a hardcoded TABLE, which an instance that turned
-  // the table off would then create anyway from an untouched Save.
   it('starts a new visualization on a type the instance actually offers', () => {
     renderDialog(['COUNTER', 'MAP'])
 
     expect(screen.getByRole('combobox', { name: 'Type' })).toHaveTextContent('Counter')
   })
 
-  // Disabling a type controls what can be created, not what can be read. The
-  // select is disabled for an existing visualization, so dropping its type from
-  // the list would leave the trigger blank for something drawing fine beside it.
   it('keeps the type of a visualization saved before it was disabled', () => {
     renderDialog(['COUNTER'], {
       id: 12,
@@ -85,9 +75,6 @@ describe('the type selector under an instance allowlist', () => {
 })
 
 describe('a saved visualization of a disabled type', () => {
-  // The invariant. The renderer resolves through getVisualization, which is
-  // deliberately unfiltered: filtering it would blank every dashboard widget of
-  // a type an operator turned off, silently and long after the change.
   it('still renders', async () => {
     renderWithProviders(
       <VisualizationRenderer
@@ -105,8 +92,6 @@ describe('a saved visualization of a disabled type', () => {
       { config: { visualizations: { enabled: ['COUNTER'], audience: {} } } }
     )
 
-    // findBy: the table renderer is loaded on demand. The point of the test is
-    // unchanged, that a disabled type still draws rather than being refused.
     expect(await screen.findByRole('table')).toBeInTheDocument()
     expect(screen.getByText('Union')).toBeInTheDocument()
     expect(screen.queryByText(/unsupported visualization type/i)).not.toBeInTheDocument()

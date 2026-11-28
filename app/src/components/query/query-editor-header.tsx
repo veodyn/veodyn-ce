@@ -38,25 +38,16 @@ export function QueryEditorHeader({
   const updateQuery = useUpdateQuery()
   const draftsEnabled = useConfig().features.query_drafts
   const currentUser = useAuthStore((s) => s.currentUser)
-  // Always an array and never rejecting, so the vocabulary being down degrades
-  // the add input to free text rather than taking tagging out.
   const tagSuggestions = useTagVocabulary().data
-  // The array arrives whole from TagsControl, `domain:*` included, so a save
-  // built from it cannot drop a domain hub.
   const saveTags = useOptimisticTags(['query', queryId], (tags, options) => {
     if (queryId) updateQuery.mutate({ id: queryId, tags }, options)
   })
 
-  // The same rule the query detail page applies, so the two surfaces agree
-  // about who may tag. An unsaved query has no id to write to, so its tags stay
-  // read-only rather than offering an add that would go nowhere.
   const canEdit = Boolean((existingQuery?.can_edit || currentUser?.isAdmin) && queryId)
 
   return (
     <div className="flex items-center justify-between px-4 py-2 border-b bg-card">
       <div className="flex items-center gap-3">
-        {/* The page's primary heading. The title stays editable in place; the
-            h1 gives the editor a semantic heading it otherwise lacked. */}
         <h1 className="font-display text-lg font-medium m-0">
           <EditInPlace
             value={existingQuery?.name ?? 'New Query'}
@@ -66,15 +57,7 @@ export function QueryEditorHeader({
             className={SECTION_HEADING}
           />
         </h1>
-        {/* Beside the title, because the only signal that a query was still a
-            draft used to be which word the overflow menu happened to show, and
-            you had to open the menu to find out. Gone with the draft workflow
-            off, where every saved query is already shared and a badge saying
-            otherwise would name a state nothing can produce. */}
         {draftsEnabled && existingQuery?.is_draft && <QueryDraftBadge />}
-        {/* The list pages carry a star per row, but this is where you are when
-            you decide a query is worth keeping, and until now the only way to
-            favorite it was to navigate back to the list. */}
         {existingQuery && queryId && (
           <FavoritesControl
             type="queries"

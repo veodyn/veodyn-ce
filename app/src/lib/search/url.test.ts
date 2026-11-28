@@ -3,13 +3,6 @@ import { Boxes } from 'lucide-react'
 import type { FeatureSearchType } from '@/features'
 import { firstTag, normalizeTab, searchHref, searchTabs, tagHref } from './url'
 
-/**
- * A stand-in for whatever a feature package contributes, handed to searchTabs
- * through the parameter it takes for exactly this. Same fixture and same reason
- * as grouping.test.ts's WIDGET: the cases below are about the assembly rule,
- * which is true of every build, rather than about which packages this one
- * happens to install.
- */
 const WIDGET: FeatureSearchType = {
   type: 'widget',
   label: 'Widgets',
@@ -18,19 +11,10 @@ const WIDGET: FeatureSearchType = {
 }
 
 describe('searchTabs', () => {
-  // The answer for a build with no feature packages installed: All, then the
-  // three core types. Stated as an empty contribution list rather than read off
-  // the shipped SEARCH_TABS, because this file runs in a composed build too and
-  // that list is longer there. url.enterprise.test.ts asserts the shipped one
-  // against the real descriptors.
   it('puts All first and then every core source type in order', () => {
     expect(searchTabs([])).toEqual(['all', 'query', 'dashboard', 'catalog'])
   })
 
-  // The ordering rule the enterprise half rests on and cannot isolate: a
-  // contributed type lands after all three core types, never among them, in the
-  // order it arrives. grouping.ts orders result headings the same way, so a tab
-  // out of place is a bar that disagrees with the results under it.
   it('appends contributed types after the core ones, in the order given', () => {
     expect(searchTabs([WIDGET, { ...WIDGET, type: 'gauge' }])).toEqual([
       'all',
@@ -74,9 +58,6 @@ describe('normalizeTab', () => {
     expect(normalizeTab(undefined)).toBe('all')
   })
 
-  // Driven by core types, so the case proves the rule (take the first value,
-  // then apply the same recognition test to it) on any build rather than
-  // depending on a tab a feature package happens to contribute.
   it('takes the first value of a repeated param', () => {
     expect(normalizeTab(['dashboard', 'query'])).toBe('dashboard')
     expect(normalizeTab(['bogus', 'dashboard'])).toBe('all')
@@ -85,8 +66,6 @@ describe('normalizeTab', () => {
 
 describe('tag facet in the URL', () => {
   it('builds a tag href with no search term', () => {
-    // A tag is a facet, not a term: ?q=rail would also match everything that
-    // merely mentions the word and miss anything tagged but not named for it.
     expect(tagHref('rail-history')).toBe('/search?tag=rail-history')
   })
 
@@ -110,8 +89,6 @@ describe('tag facet in the URL', () => {
 })
 
 describe('tag survives navigation', () => {
-  // Switching type from a tag search used to drop the facet, and with no term
-  // the page then had nothing to search for and fell back to recents.
   it('keeps the tag when only the type changes', () => {
     expect(searchHref('', 'query', 'rail')).toBe('/search?type=query&tag=rail')
   })

@@ -38,14 +38,10 @@ export function PermissionsEditorDialog({
   const allUsers = usersData?.results ?? []
   const searchId = useId()
 
-  // Only fetched while the dialog is open: an ACL request on every query page
-  // would be a request nobody asked for.
   const { data: grants, isLoading, isError } = useObjectPermissions(objectType, objectId, open)
   const grant = useGrantAccess(objectType, objectId)
   const revoke = useRevokeAccess(objectType, objectId)
 
-  // Grantees are rendered from the ACL itself, so someone past the /users page
-  // limit still appears and can still be revoked.
   const granted = (grants ?? []).filter((g) => g.user.id !== authorId)
   const grantedIds = granted.map((g) => g.user.id)
   const author = allUsers.find((u) => u.id === authorId)
@@ -57,9 +53,6 @@ export function PermissionsEditorDialog({
       (!needle || u.name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle))
   )
 
-  // Both writes report their failure. Granting access is exactly where a silent
-  // failure is worst: the dialog closes and someone believes a colleague can
-  // reach the query when they cannot.
   const addUser = (userId: number, name: string) => {
     grant.mutate(userId, {
       onSuccess: () => {
@@ -87,12 +80,7 @@ export function PermissionsEditorDialog({
         </DialogHeader>
         <div className="max-h-[70vh] space-y-4 overflow-y-auto">
           <div>
-            {/* A heading over the whole list below, not a control of its own, so
-                it becomes a div rather than a label with a fabricated htmlFor. */}
             <div className="text-sm font-medium block mb-1">Permitted Users</div>
-            {/* Redash grants one level from here, `modify`, so saying it once
-                beats a per-row badge that would read the same on every row. The
-                list used to state no access level at all. */}
             <p className="mb-2 text-xs text-muted-foreground">
               Everyone listed can view and edit this query. The author always can, and cannot be
               removed.
@@ -101,8 +89,6 @@ export function PermissionsEditorDialog({
               {isLoading ? (
                 <div className="px-3 py-4 text-sm text-muted-foreground">Loading permissions…</div>
               ) : isError ? (
-                // Not an empty list. "Nobody else has access" and "we could not
-                // find out" are different answers, and only one is safe to act on.
                 <div className="px-3 py-4 text-sm text-destructive">
                   Could not load who has access. Close and reopen to try again.
                 </div>

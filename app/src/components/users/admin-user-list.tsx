@@ -21,10 +21,6 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { InviteDialog } from './invite-dialog'
 import { UserRowActions } from './user-row-actions'
 
-// ---------------------------------------------------------------------------
-// Redash user list response
-// ---------------------------------------------------------------------------
-
 interface RedashUserListResponse {
   count: number
   page: number
@@ -84,8 +80,6 @@ export function AdminUserList() {
       setTotalCount(json.count)
       setLoadError(null)
     } catch (error) {
-      // Keep the failure on the panel too. Toasting alone leaves the table
-      // showing a calm "No users found", which reads as "there are none".
       const message = error instanceof Error ? error.message : 'Failed to load users'
       setUsers([])
       setTotalCount(0)
@@ -143,12 +137,6 @@ export function AdminUserList() {
     {
       key: 'name',
       title: 'Name',
-      // The name is a real link, the way it is on /queries and /dashboards.
-      // It used to be a plain span, and the row navigated from an onClick on
-      // the <tr>. That left "Disable" as the ONLY focusable control in the row:
-      // a keyboard user could reach the destructive action but could not open
-      // the person's page at all, and nobody could middle-click it into a new
-      // tab. onRowClick stays for the mouse-anywhere-on-the-row habit.
       render: (u) => (
         <div className="flex items-center gap-2.5">
           <UserAvatar id={u.id} name={u.name} email={u.email} imageUrl={u.profile_image_url} />
@@ -223,11 +211,6 @@ export function AdminUserList() {
 
   return (
     <div className="space-y-4">
-      {/* Filter strip. The Tabs primitive drives `filter` directly, the same
-          controlled value that decides which query params `load` sends, so an
-          arrow-key or click move on a tab changes the request, not only the
-          underline. There is no TabsContent: the table below is the single
-          panel every tab shares, not a per-tab pane. */}
       <Tabs
         value={filter}
         onValueChange={(v) => {
@@ -244,11 +227,6 @@ export function AdminUserList() {
         </TabsList>
       </Tabs>
 
-      {/* The shared toolbar, not a local w-[300px]: that arbitrary width was the
-          only one in the app that matched neither the shared w-64 nor anything
-          else, and this list was showing no result count while every other one
-          did. totalCount is the server-side total for the current filter, which
-          is what the reader wants, not the size of the visible page. */}
       <div className="flex items-start justify-between gap-3">
         <ListToolbar
           search={search}
@@ -258,10 +236,6 @@ export function AdminUserList() {
           }}
           searchLabel="Search users"
           placeholder="Search users..."
-          // No count while the load is failing. 0 is a claim about the data,
-          // and beside "Could not load users" it reads as "there are none" --
-          // the same confusion the catch block above already guards against by
-          // keeping the error on the panel rather than only in a toast.
           count={loadError ? undefined : totalCount}
           noun="user"
         />

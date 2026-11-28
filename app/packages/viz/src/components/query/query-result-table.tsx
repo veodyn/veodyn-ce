@@ -30,9 +30,6 @@ interface QueryResultTableProps {
 }
 
 export function applyColumnConfig(data: QueryResultData, columnConfig?: RedashTableColumnOptions[]): QueryResultData {
-  // Before anything else, because a `route_id::filter` column would otherwise
-  // print its suffix as the header. The raw name is left alone: it keys the
-  // rows, and the per-column config below is written against it too.
   data = { ...data, columns: displayColumns(data.columns) }
 
   if (!columnConfig || columnConfig.length === 0) return data
@@ -64,17 +61,10 @@ export function QueryResultTable({
     onColumnsChange &&
       ((moved, target) => onColumnsChange(reorderColumns(rawData.columns, columnConfig, moved, target)))
   )
-  // Keyed for the cells below, which each draw themselves the way their own
-  // column says to. applyColumnConfig above only reshapes the header row.
   const configByName = useMemo(
     () => new Map((columnConfig ?? []).map((c) => [c.name, c])),
     [columnConfig]
   )
-  // Hides the sanctioned way out of the product for a group carrying
-  // no_export_data. It does not stop the data leaving: every row is already in
-  // this component's props, so a reader with a console, or with the query's own
-  // results.csv at the Redash origin, is unaffected. Removing the control is a
-  // policy signal, not a boundary, and it is the whole of what was asked for.
   const contextDownloads = useResultDownloads()
   const downloads = downloadsProp ?? contextDownloads
   const canDownload = !!downloads && (downloads.csv || downloads.tsv || !!downloads.xlsxHref)
@@ -156,20 +146,6 @@ export function QueryResultTable({
           </DropdownMenu>
         )}
       </div>
-      {/* Flex row (not overflow-auto) with min-h-0: the Table primitive wraps
-          itself in its own overflow-x-auto div, so this used to be a second,
-          nested scroll container stacked on top of that one. A div that only
-          sets overflow-x also computes overflow-y as auto (the CSS overflow
-          spec ties the two together once either one leaves "visible"), so
-          that inner div silently became a scroll container too, and the
-          sticky header, whose "nearest scrolling ancestor" is now that inner
-          div instead of this one, stopped sticking the moment this div did
-          the actual scrolling. Making this a flex row lets the inner div
-          stretch to fill the available height (flex's default cross-axis
-          stretch), so it becomes the one true scroll container for both axes
-          and the sticky thead sticks to it correctly. Verified with an
-          isolated repro (playwright + a scroll-then-measure check) before
-          landing this. */}
       <div className="flex flex-1 min-h-0">
         <Table>
           <TableHeader className="sticky top-0 bg-card z-10">
@@ -224,4 +200,3 @@ export function QueryResultTable({
     </div>
   )
 }
-

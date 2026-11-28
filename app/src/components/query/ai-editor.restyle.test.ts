@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { findRedashEraChrome, readAppSource } from '@/test/redash-era-chrome'
 
-// The AI authoring surfaces in the query editor. Task owners append their own
-// files here as they land (the prompt bar in Task 3, the editor page in Task 5).
 const files = [
   'components/query/ai-prompt-bar.tsx',
   'components/query/visual-builder.tsx',

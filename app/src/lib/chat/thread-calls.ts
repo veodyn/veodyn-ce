@@ -90,4 +90,3 @@ export function storedCall(
   if (open.success) return settledView(call, open.data)
   return { ...call, error: typeof content.error === 'string' ? content.error : null }
 }
-

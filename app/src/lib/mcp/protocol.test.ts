@@ -27,8 +27,6 @@ describe('parseMessage', () => {
     if (!notification || !nullId) throw new Error('both messages are well formed')
 
     expect(isNotification(notification)).toBe(true)
-    // A null id is a request that happens to be identified as null, not a
-    // notification, and answering one of them wrongly breaks the client.
     expect(isNotification(nullId)).toBe(false)
   })
 

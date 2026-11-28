@@ -1,16 +1,7 @@
-// Neutral counterpart of packs/la/viz-fixtures-d.ts: gallery fixtures for the
-// three visualization types that shipped with a renderer and an editor but no
-// demo data at all (PIVOT, DETAILS, FUNNEL).
-//
-// Same ids, column names, column types and row counts as the LA file, because
-// neutral.test.ts cross-checks the packs. Only the human-facing values differ.
 import type { MockDashboardWidget } from '../types/dashboard-types'
 import type { MockQuery } from '../types/query-types'
 import type { MockQueryResult } from '../types/query-results'
 
-// Four row keys against three column keys: the smallest grid that is actually a
-// pivot rather than a list, so every header and every cell has something to
-// prove. Written as a matrix because 12 hand-typed rows hide a transposition.
 const PIVOT_LINES = ['Line 1', 'Line 2', 'Line 3', 'Line 4']
 const PIVOT_DAYPARTS = ['AM Peak', 'Midday', 'PM Peak']
 const PIVOT_BOARDINGS = [
@@ -81,9 +72,6 @@ LIMIT 3;`,
     user: DEVELOPER,
     last_modified_by: DEVELOPER,
     visualizations: [
-      // `columns` names the columns to show, in the renderer's own order. It
-      // deliberately omits station_id, so the option is exercised rather than
-      // being an expensive way of writing "show everything".
       { id: 57, type: 'DETAILS', name: 'Station Record', description: '', options: { columns: ['station_name', 'city', 'platform_count', 'daily_boardings', 'opened_on', 'accessibility', 'notes'] }, created_at: '2026-04-09T11:00:00Z', updated_at: '2026-04-09T11:00:00Z' },
     ],
     latest_query_data_id: 116,
@@ -164,8 +152,6 @@ export const vizQueryResultsD: Record<number, MockQueryResult> = {
         { name: 'accessibility', friendly_name: 'Accessibility', type: 'string' },
         { name: 'notes', friendly_name: 'Notes', type: 'string' },
       ],
-      // Three rows so the renderer's prev/next pager is reachable, and one null
-      // so its "null" branch has a fixture behind it.
       rows: [
         { station_id: 'STN-0071', station_name: 'Central Station', city: 'City A', platform_count: 8, daily_boardings: 41200, opened_on: '1939-05-07', accessibility: 'Full', notes: 'Shared with regional and intercity rail; bus plaza on the north side.' },
         { station_id: 'STN-0114', station_name: 'Financial District', city: 'City A', platform_count: 4, daily_boardings: 33800, opened_on: '1990-07-14', accessibility: 'Full', notes: null },
@@ -187,9 +173,6 @@ export const vizQueryResultsD: Record<number, MockQueryResult> = {
         { name: 'sessions', friendly_name: 'Sessions', type: 'integer' },
         { name: 'conversion_pct', friendly_name: 'Conversion %', type: 'float' },
       ],
-      // Strictly decreasing, or it is not a funnel. conversion_pct is each step
-      // over the first, which is what the renderer prints beside the bar, so a
-      // mismatch here would be visible on screen.
       rows: [
         { step: 'Opened planner', sessions: 48200, conversion_pct: 100 },
         { step: 'Entered origin and destination', sessions: 39100, conversion_pct: 81.1 },

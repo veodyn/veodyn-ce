@@ -24,7 +24,6 @@ const data: QueryResultData = {
 }
 
 const options = { keyColumn: 'code', valueColumn: 'v', targetField: 'iso_a2' }
-// Deterministic scale: low endpoint at min, high endpoint at max.
 const colors = {
   makeScale: (min: number, max: number) => (value: number) => (value === max ? 'HIGH' : value === min ? 'LOW' : 'MID'),
   noValue: 'NONE',
@@ -107,16 +106,11 @@ describe('buildChoroplethModel', () => {
     const model = buildChoroplethModel(options, data, emptyGeo, colors)
     expect(model.featureCollection.features).toHaveLength(0)
     expect(model.matchedCount).toBe(0)
-    // The domain is derived from values that join to a feature. With no
-    // features at all, nothing joins, so the domain collapses to 0/0 rather
-    // than reflecting values that never rendered anywhere.
     expect(model.min).toBe(0)
     expect(model.max).toBe(0)
   })
 
   it('does not let an unmatched outlier widen the matched domain', () => {
-    // ZZ has no matching feature in the geojson (only US/CA/MX exist), so its
-    // huge value must not stretch the scale and compress US/CA's real spread.
     const withOutlier: QueryResultData = {
       columns: data.columns,
       rows: [...data.rows, { code: 'ZZ', v: 1000000 }],
@@ -148,7 +142,6 @@ describe('buildChoroplethModel', () => {
     )
     expect(byKey.MX?.__value).toBe(null)
     expect(byKey.MX?.fillColor).toBe('NONE')
-    // Genuine 0 is a real value and must still be accepted.
     expect(byKey.CA?.__value).toBe(0)
     expect(byKey.CA?.fillColor).toBe('LOW')
 
@@ -183,9 +176,6 @@ describe('buildChoroplethModel', () => {
     expect(model.featureCollection.features).toHaveLength(0)
   })
 
-  // The saved-options guarantee for the geometry-column mode: absent means the
-  // bundled map, so a choropleth authored before that mode existed keeps the
-  // shape it had.
   it('joins by targetField when boundarySource is absent, even with a geometryColumn set', () => {
     const model = buildChoroplethModel({ ...options, geometryColumn: 'code' }, data, geojson, colors)
     expect(model.matchedCount).toBe(2)
@@ -198,8 +188,6 @@ describe('buildChoroplethModel', () => {
     expect(byKey.MX).toBe('NONE')
   })
 
-  // The tooltip labels a region from __key in both modes, so map mode has to
-  // write one too, taken from the property the join matched on.
   it('carries the matched map property onto __key', () => {
     const model = buildChoroplethModel(options, data, geojson, colors)
     const byKey = Object.fromEntries(

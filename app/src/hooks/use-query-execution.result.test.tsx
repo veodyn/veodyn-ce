@@ -1,10 +1,3 @@
-// Reading a stored result, and formatting SQL, against a real backend.
-//
-// useQueryResult is the read behind "here are the rows from the last run". It
-// is fetched by id, and the id is frequently absent: a query that has never
-// run, or a page rendering before the execution answered. Absent has to stay
-// distinct from failed, because the two want opposite things on screen ("run
-// this to see rows" versus "the backend refused").
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -62,9 +55,6 @@ describe('reading a stored result', () => {
     expect(result.current.data?.data.rows).toEqual([{ route: '720' }])
   })
 
-  // The bug this rejects: a refused read rendering the same "no rows yet" panel
-  // as a query that has never been run, so a backend that is down reads as a
-  // query that returned nothing.
   it('surfaces a refused read as an error, not as an absent result', async () => {
     vi.mocked(execution.getResult).mockRejectedValue(new Error('403 no access to this result'))
     const { result } = renderResult(RESULT_ID)
@@ -73,9 +63,6 @@ describe('reading a stored result', () => {
     expect(result.current.data).toBeUndefined()
   })
 
-  // Disabled, not resolved-with-null: a settled query carrying null is a cache
-  // entry that says "this ran and there is nothing", which is the answer the
-  // hook must not give for a query nobody has run.
   it('does not fetch anything for a query that has never run', async () => {
     const { result } = renderResult(null)
 
@@ -93,8 +80,6 @@ describe('reading a stored result', () => {
     expect(vi.mocked(execution.getResult)).not.toHaveBeenCalled()
   })
 
-  // Result ids are per-run: two runs of the same query hold different rows, so
-  // one cache entry for both would show the previous run's data.
   it('keeps one cache entry per result id', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const { result } = renderHook(
@@ -125,8 +110,6 @@ describe('formatting SQL', () => {
     expect(formatted).toBe('SELECT\n  1')
   })
 
-  // Redash answers 400 on SQL it cannot parse. Swallowing that and returning
-  // the original text would look like a formatter that silently does nothing.
   it('reports a refusal instead of quietly returning the original text', async () => {
     vi.mocked(execution.formatQuery).mockRejectedValue(new Error('400 could not parse'))
     const { result } = renderHook(() => useFormatQuery(), { wrapper })

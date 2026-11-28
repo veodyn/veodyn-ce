@@ -1,10 +1,3 @@
-// Saving from Visual mode, end to end through the page, plus what a save is
-// allowed to change about a query that is not its SQL.
-//
-// The builder's Save carries its own SQL rather than letting the page read the
-// buffer, for the same reason Run does: the buffer is a render behind, and in
-// Visual mode it is usually empty, so a page-side save would have created an
-// empty query or overwritten a real one with nothing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -20,9 +13,6 @@ const { push, updatePayloads } = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 
-// Records what the page actually sends. "The query is still a draft" is true of
-// a payload that carries is_draft and of one that does not, and only the second
-// is correct: publication state is not the save button's to touch.
 vi.mock('@/hooks/use-queries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/use-queries')>()
   function useUpdateQuery() {
@@ -94,13 +84,10 @@ describe('saving a query composed in Visual mode', () => {
 
     await waitFor(() => expect(queries().find((q) => q.id === target.id)?.query).toBe(TRIPS_SQL))
     expect(queries()).toHaveLength(before)
-    // An update stays put: nothing to navigate to, the analyst is already here.
     expect(push).not.toHaveBeenCalled()
   })
 
   it('leaves the saved SQL in the PRO buffer, not the empty one Visual mode left', async () => {
-    // Whatever was saved is what PRO must show on the way back, and it must
-    // read as saved rather than as an unsaved edit.
     const target = queries()[0]
     const user = await saveFromVisualMode(target.id)
 
@@ -118,8 +105,6 @@ async function saveFromPro(queryId: number, sql: string, queryDrafts: boolean) {
   const user = userEvent.setup()
   renderQueryEditorPage({ aiEnabled: false, queryId, queryDrafts })
   const editor = await screen.findByLabelText('SQL editor')
-  // The query arrives async and seeds the buffer. Typing before that lands
-  // gets overwritten by the seed, so wait for the stored SQL to show up.
   await waitFor(() => expect(editor).toHaveValue(stored(queryId)?.query ?? ''))
   await user.clear(editor)
   await user.type(editor, sql)
@@ -133,9 +118,6 @@ async function createFromPro(sql: string, queryDrafts: boolean) {
   await user.click(screen.getByRole('button', { name: 'Save *' }))
 }
 
-// Save used to send is_draft: false with every update unconditionally, so the
-// first Save listed the query for the whole org and the next one silently undid
-// Unpublish. With the draft workflow ON that is still the wrong thing to do.
 describe('with the draft workflow on, saving does not change who can find a query', () => {
   it('sends no is_draft at all, and leaves a draft a draft', async () => {
     const target = queries()[0]
@@ -150,8 +132,6 @@ describe('with the draft workflow on, saving does not change who can find a quer
   })
 
   it('leaves a shared query shared', async () => {
-    // The other direction, so a save that hardcoded is_draft: true would fail
-    // here rather than pass both tests by flipping the coupling around.
     const target = queries()[0]
     useMockDataStore.getState().updateQuery(target.id, { is_draft: false })
 
@@ -162,9 +142,6 @@ describe('with the draft workflow on, saving does not change who can find a quer
   })
 
   it('creates a new query as a draft, so sharing it stays a decision', async () => {
-    // Redash's is_draft defaults to true and nothing here overrides it. A first
-    // save that shared would put a scratch query in front of the whole org
-    // before its author had a chance to name it.
     const before = queries().length
 
     await createFromPro('SELECT 42', true)
@@ -174,10 +151,6 @@ describe('with the draft workflow on, saving does not change who can find a quer
   })
 })
 
-// The default. There is no control anywhere that shares a query, so Save is the
-// moment it has to reach the team, on update and on create alike. A save that
-// left the query a draft would leave it findable by nobody but its author with
-// no way in the product to change that.
 describe('with the draft workflow off, saving shares the query', () => {
   it('sends is_draft: false on update, and shares a query that was a draft', async () => {
     const target = queries()[0]

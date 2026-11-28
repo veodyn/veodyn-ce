@@ -1,22 +1,9 @@
-// Demo fixture for KPI_HISTORY, the type registered after viz-fixtures-e's
-// three. Query 21, visualization 62, result 121, gallery widget 62 on
-// dashboard 5. The de-branded mirror of packs/la/viz-fixtures-f.ts: same ids,
-// same query name, same columns and the same readings, with only the labels a
-// reader sees changed.
 import type { MockQuery } from '../types/query-types'
 import type { MockQueryResult } from '../types/query-results'
 import type { MockDashboardWidget } from '../types/dashboard-types'
 
 const ANALYST = { id: 2, name: 'Jane Analyst', email: 'jane@example.com' }
 
-// Read by both the query's saved visualization and its gallery widget: the two
-// are the same picture, and a widget drawn from different options than the
-// query page uses is the drift this pair of copies would otherwise invite.
-//
-// The target and the thresholds are constants rather than columns because they
-// are properties of the measure, not of any one reading. Both are present:
-// setting one without the other is the misconfiguration this type's `validate`
-// reports, so a demo fixture must not model it.
 const KPI_HISTORY_OPTIONS = {
   timeColumn: 'measured_at',
   valueColumn: 'on_time_pct',
@@ -25,15 +12,10 @@ const KPI_HISTORY_OPTIONS = {
   thresholds: { atRisk: 88, breached: 82 },
 }
 
-// Fourteen daily readings that start on-track, fall through both thresholds and
-// climb back over the target. A monotonic series would draw one band and prove
-// nothing; this one crosses every band the options define, so all three shades
-// and both dashed rules have something to sit against.
 const ON_TIME_READINGS = [
   91.4, 90.8, 89.6, 87.9, 85.2, 81.4, 79.8, 82.6, 85.9, 88.1, 89.4, 90.2, 91.1, 92.3,
 ]
 
-// 2026-03-05 through 2026-03-18, one reading a day at the 06:00 UTC rollup.
 const FIRST_READING_DAY = 5
 
 function readingAt(day: number): string {

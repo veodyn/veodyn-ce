@@ -13,8 +13,6 @@ const columns: QueryResultColumn[] = [
   { name: 'hits', friendly_name: 'Hits', type: 'integer' },
 ]
 
-// Keeps the editor's options controlled so a selection is reflected before the
-// next interaction, like the real edit dialog does.
 function ControlledWordCloudEditor({
   initial = {},
   onChange,
@@ -45,8 +43,6 @@ describe('WordCloudEditor', () => {
       />
     )
 
-    // Both triggers read their own key, so a swapped or ignored key shows the
-    // placeholder text here instead of the column name.
     const [columnTrigger, frequenciesTrigger] = screen.getAllByRole('combobox')
     expect(columnTrigger).toHaveTextContent('tweet')
     expect(frequenciesTrigger).toHaveTextContent('hits')
@@ -55,8 +51,6 @@ describe('WordCloudEditor', () => {
     expect(screen.getByLabelText('Max characters')).toHaveValue(null)
   })
 
-  // The option names are Redash's own (RedashWordCloudOptions), so a word cloud
-  // saved in Redash renders here and one saved here renders there.
   it('writes the picked text column as `column`', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -84,9 +78,6 @@ describe('WordCloudEditor', () => {
     await user.click(frequenciesTrigger)
     await user.click(await screen.findByRole('option', { name: 'None (count words in the text)' }))
 
-    // toStrictEqual, not toEqual: toEqual treats `frequenciesColumn: undefined`
-    // as absent, and this is exactly the difference the model cares about, since
-    // buildWordCloudModel switches counting mode on the key being truthy.
     expect(onChange).toHaveBeenLastCalledWith({ column: 'tweet' })
     const cleared = onChange.mock.calls.at(-1)?.[0] as Record<string, unknown>
     expect(cleared).toStrictEqual({ column: 'tweet' })
@@ -103,8 +94,6 @@ describe('WordCloudEditor', () => {
     await user.type(minCharacters, '3')
     expect(onChange).toHaveBeenLastCalledWith({ wordLengthLimit: { min: 3 } })
 
-    // Emptying the only bound must not leave `{ min: 0 }` behind: Number('') is
-    // 0, and 0 would filter nothing while still looking like a real setting.
     await user.clear(minCharacters)
     const cleared = onChange.mock.calls.at(-1)?.[0] as Record<string, unknown>
     expect(cleared).toStrictEqual({})

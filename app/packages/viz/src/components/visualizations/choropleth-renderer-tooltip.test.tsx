@@ -5,8 +5,6 @@ import { server } from '@/test/msw/server'
 import { renderWithProviders } from '@/test/utils'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
 
-// The hover handlers and the interactive layer list are props on Map, not
-// markup, so the mock captures them for the tests to drive.
 const captured = vi.hoisted(() => ({ map: {} as Record<string, unknown> }))
 
 vi.mock('react-map-gl/maplibre', () => ({
@@ -54,9 +52,6 @@ function renderedFeatures(): { properties: Record<string, unknown> }[] {
   return JSON.parse(screen.getByTestId('source').getAttribute('data-features') as string).features
 }
 
-// Drives the handler the real map calls on pointer move. There is no MapLibre
-// here to hit-test, so the feature under the cursor is supplied the way MapLibre
-// supplies it: already picked, on event.features.
 function hoverFeature(feature: unknown, lng = 11, lat = 1) {
   const onMouseMove = captured.map.onMouseMove as (event: unknown) => void
   act(() => onMouseMove({ features: feature ? [feature] : [], lngLat: { lng, lat } }))
@@ -79,9 +74,6 @@ async function renderColumnMode(data: QueryResultData = twoDistricts) {
   await waitFor(() => expect(screen.getByTestId('source')).toBeInTheDocument())
 }
 
-// keyColumn is meant to label a region, and until this tooltip existed it
-// labelled nothing: the key sat in the feature properties and no component read
-// it.
 describe('ChoroplethRenderer hover tooltip', () => {
   it('shows nothing until something is hovered', async () => {
     await renderColumnMode()
@@ -133,9 +125,6 @@ describe('ChoroplethRenderer hover tooltip', () => {
     expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
   })
 
-  // Without the fill layer named as interactive, MapLibre hit-tests nothing and
-  // event.features is always empty, so the handler above never fires in a real
-  // map however correct it is.
   it('marks the fill layer as the one to hit-test', async () => {
     await renderColumnMode()
 
@@ -143,8 +132,6 @@ describe('ChoroplethRenderer hover tooltip', () => {
     expect(screen.getByTestId('layer')).toHaveAttribute('data-id', 'choropleth-fills')
   })
 
-  // A region name is a value out of the query result. It reaches the DOM as a
-  // React text child, so nothing interprets it.
   it('renders a region name containing markup as text', async () => {
     await renderColumnMode(result([{ district: '<b>North</b>', trips: 5, geom: square(10) }]))
 
@@ -155,8 +142,6 @@ describe('ChoroplethRenderer hover tooltip', () => {
     expect(popup.querySelector('b')).toBeNull()
   })
 
-  // Same code path, same tooltip: the bundled map gains the label it never had,
-  // taken from the property the join matched on.
   describe('on the bundled map', () => {
     const mapOptions = {
       keyColumn: 'district',

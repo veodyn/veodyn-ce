@@ -11,7 +11,6 @@ async function adminGet<T>(path: string): Promise<T> {
   return res.json()
 }
 
-/** Redash /status.json — flat metric map plus per-queue/database breakdowns. */
 export interface AdminStatus {
   dashboards_count?: number
   queries_count?: number

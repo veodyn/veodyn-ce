@@ -4,9 +4,6 @@ import { computeAxisTicks, computeBoxPlotDomain, computeBoxStats, describeBox } 
 const box = (category: string, values: number[]) => computeBoxStats(category, values)
 
 describe('computeBoxPlotDomain', () => {
-  // The defect this replaced was Math.min(...values, 0): a measure that lives
-  // far from zero got an axis starting at zero and every box was squeezed into
-  // the top of the plot.
   it('brackets the data rather than reaching down to zero', () => {
     const { domainMin, domainMax } = computeBoxPlotDomain([box('corridor', [22, 30, 40, 55, 93])])
 

@@ -10,8 +10,6 @@ import {
 } from './tags'
 
 describe('normalizeTag', () => {
-  // Matching is exact and case sensitive downstream, so without all three of
-  // these `rail`, `Rail` and `rail ` become three unrelated tags.
   it('trims, collapses inner whitespace and lowercases', () => {
     expect(normalizeTag('  Rail  ')).toBe('rail')
     expect(normalizeTag('Air   Quality')).toBe('air quality')
@@ -33,7 +31,6 @@ describe('isReserved', () => {
     expect(isReserved('domain:rail')).toBe(true)
     expect(isReserved('domain:')).toBe(true)
     expect(isReserved('rail')).toBe(false)
-    // Not a substring test: a tag that merely mentions the word is a real tag.
     expect(isReserved('my-domain:rail')).toBe(false)
     expect(isReserved('subdomain:rail')).toBe(false)
   })
@@ -60,16 +57,11 @@ describe('visibleTags', () => {
 })
 
 describe('resolveTagCandidate', () => {
-  // The defect this function exists to prevent: normalizing a picked tag wrote
-  // `rail` beside the `Rail` that was on screen, and neither chip then found
-  // the other's objects. Matching downstream is exact and case sensitive.
   it('stores a vocabulary pick exactly as the vocabulary spells it', () => {
     expect(resolveTagCandidate({ source: 'vocabulary', value: 'Rail' })).toBe('Rail')
     expect(resolveTagCandidate({ source: 'vocabulary', value: 'Air Quality' })).toBe('Air Quality')
   })
 
-  // Spec decision 3. Without this, `rail`, `Rail` and `rail ` typed fresh
-  // become three unrelated tags going forward.
   it('normalizes typed text', () => {
     expect(resolveTagCandidate({ source: 'typed', value: '  Rail  ' })).toBe('rail')
     expect(resolveTagCandidate({ source: 'typed', value: 'Air   Quality' })).toBe('air quality')
@@ -82,8 +74,6 @@ describe('resolveTagCandidate', () => {
 })
 
 describe('mergeTagCounts', () => {
-  // The whole point of the merge: one tag used across two backends is one
-  // suggestion with the summed count, not two entries or the larger of the two.
   it('sums the count when a name appears in more than one source', () => {
     const merged = mergeTagCounts([
       [{ name: 'rail', count: 8 }],
@@ -132,8 +122,6 @@ describe('countTags', () => {
     ])
   })
 
-  // KPIs and reports do not carry tags yet on every deployment, and a fixture
-  // can be missing the field entirely. Neither may take the suggestion list out.
   it('ignores objects with no tags field and non-string entries', () => {
     expect(countTags([{}, { tags: null }, { tags: [1, '', 'rail'] }])).toEqual([
       { name: 'rail', count: 1 },

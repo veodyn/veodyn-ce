@@ -1,8 +1,3 @@
-// The community counter row: the grid, and the counters this build renders on
-// its own. A counter naming a kpiId goes through the catalog.hubCounters slot,
-// and what the KPI feature puts in it is covered in
-// components/kpi/hub-counter-tile.test.tsx, which is also where the composed
-// behaviour (a real registry, a real loader) is asserted.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders, resetStores } from '@/test/utils'
@@ -56,10 +51,6 @@ describe('HubCounterRow', () => {
     expect(screen.getByText(/142\s*ms/)).toBeInTheDocument()
   })
 
-  // Asserted synchronously, before any slot could have loaded, which is the
-  // fallback path and also exactly what a community build renders forever: a
-  // counter that names a KPI still shows the number written on it. A blank tile
-  // here is the whole failure this fallback exists to prevent.
   it('shows the static counter for a kpi-backed counter until, or without, a feature tile', () => {
     const counters: HubCounter[] = [
       { label: 'On-time performance', value: 82, unit: '%', kpiId: 'on-time-performance' },

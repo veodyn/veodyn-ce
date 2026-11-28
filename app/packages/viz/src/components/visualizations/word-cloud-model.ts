@@ -6,11 +6,6 @@ export interface WordDatum {
   count: number
   fontSize: number
   angle: number
-  // Stable rank in the full count-desc ranking, assigned BEFORE the length
-  // and count limits below choose which words survive. The renderer keys
-  // both the size scale and the color palette off this, not the survivors'
-  // post-filter array index, so dropping a high-ranked word never re-colors
-  // or re-rotates the words that remain.
   rank: number
 }
 
@@ -18,8 +13,6 @@ export interface WordCloudModel {
   words: WordDatum[]
 }
 
-// Matches Redash's word-cloud font scale (viz-lib's word-cloud Renderer.tsx,
-// prepareWords: d3.scale.linear().domain([min, max]).range([10, 100])).
 const MIN_FONT = 10
 const MAX_FONT = 100
 
@@ -66,9 +59,6 @@ export function buildWordCloudModel(options: RedashWordCloudOptions, data: Query
   const min = Math.min(...values)
   const max = Math.max(...values)
 
-  // Assign size, angle, and rank from the FULL ranking first, then filter.
-  // A word removed by wordLengthLimit/wordCountLimit below must not shift
-  // the rank (and therefore the size/angle/color) of the words that remain.
   const ranked: WordDatum[] = entries.map(({ text, count }, rank) => {
     const t = max === min ? 1 : (count - min) / (max - min)
     return {

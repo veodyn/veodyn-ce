@@ -68,17 +68,9 @@ describe('ParametersBar', () => {
     expect(screen.getByText('Region')).toBeInTheDocument()
     expect(screen.getByText('Status')).toBeInTheDocument()
 
-    // Both a real `htmlFor` association: Status through the shared Select, and
-    // Region through QueryBasedDropdown, which forwards its `id` onto the same
-    // SelectTrigger the other branches use.
     expect(screen.getByLabelText('Status')).toBeInTheDocument()
     expect(screen.getByLabelText('Region')).toBeInTheDocument()
 
-    // Editorial Light renders parameter pickers as base-ui Select comboboxes:
-    // options only mount in the DOM once their trigger is opened, and the
-    // trigger itself carries role="combobox" rather than a native <select>'s
-    // value attribute, so selection is verified by opening + clicking an
-    // option rather than by `.value` and `selectOptions`.
     const [regionTrigger, statusTrigger] = screen.getAllByRole('combobox')
     expect(screen.getAllByRole('combobox')).toHaveLength(parameters.length)
     expect(await within(regionTrigger).findByText('North District')).toBeInTheDocument()

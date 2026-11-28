@@ -1,10 +1,5 @@
 'use client'
 
-// The sign-in card, on its own route. It used to render in place of whatever
-// protected page you were on, which left the address bar pointing at a page you
-// could no longer see and gave the middleware nowhere to send an unauthenticated
-// request.
-
 import { useId, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -17,15 +12,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { DemoPersona } from '@/lib/config-schema'
 
-// Only a same-origin path is followed. `next` arrives in a query string that
-// anyone can write, so it is resolved against a fixed base and the result is
-// kept only if the origin did not move.
-//
-// Character checks were not enough. `//evil.example` is protocol-relative, and
-// `/\evil.example` is too once the URL parser normalises the backslash, so a
-// startsWith('/') && !startsWith('//') test accepted it and the browser then
-// navigated off-site. Letting the URL parser decide means anything it would
-// treat as another origin is refused, including forms not thought of here.
 const SAFE_BASE = 'https://veodyn.invalid'
 
 export function safeNextPath(next: string | null | undefined): string {
@@ -34,8 +20,6 @@ export function safeNextPath(next: string | null | undefined): string {
     const resolved = new URL(next, SAFE_BASE)
     if (resolved.origin !== SAFE_BASE) return LANDING_PATH
     if (resolved.pathname === ROOT_PATH) return `${LANDING_PATH}${resolved.search}${resolved.hash}`
-    // Rebuilt from the parsed parts rather than passed through, so what the
-    // router receives is exactly what was validated.
     return `${resolved.pathname}${resolved.search}${resolved.hash}`
   } catch {
     return LANDING_PATH
@@ -46,17 +30,11 @@ export function LoginScreen({ next }: { next?: string | null }) {
   const login = useAuthStore((s) => s.login)
   const loginAsDemo = useAuthStore((s) => s.loginAsDemo)
   const useRealApi = useAuthStore((s) => s.useRealApi)
-  // Whoever refused the sign-in said why, and the store keeps that. The card
-  // repeats it rather than assuming a bad password, which is what it used to
-  // report for a Redash that was down, rate limited, or not set up yet.
   const loginError = useAuthStore((s) => s.loginError)
   const { brand, demo } = useConfig()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [pendingPersonaId, setPendingPersonaId] = useState<string | null>(null)
-  // Both fields carry a real label association. Without htmlFor/id the visible
-  // text sits next to the control rather than naming it, which leaves the sign
-  // in form unlabelled for assistive tech and for any name-based query.
   const emailFieldId = useId()
   const passwordFieldId = useId()
   const demoHeadingId = useId()
@@ -74,12 +52,6 @@ export function LoginScreen({ next }: { next?: string | null }) {
     const success = await login(email, password)
 
     if (success) {
-      // `loading` is deliberately left set, and there is no state update after
-      // this line. Between here and the destination rendering, the router is
-      // still fetching a page; on stage that runs to seconds. Releasing the
-      // button in that window puts an armed "Sign In" in front of someone who
-      // is already signed in, which reads as a click that did nothing, so they
-      // click again. This component goes away when the navigation lands.
       router.replace(safeNextPath(next))
       return
     }

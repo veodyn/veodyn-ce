@@ -1,9 +1,3 @@
-/**
- * How one table cell draws itself. Redash's table lets a column say it is a
- * link, an image, a boolean and so on (`displayAs`); veodyn drew every column
- * as text, so a camera id could not link to its feed and a snapshot URL was a
- * string of characters.
- */
 import { describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'
@@ -57,8 +51,6 @@ describe('a link column', () => {
     expect(screen.getByRole('link')).toHaveTextContent('North gate')
   })
 
-  // A column marked as a link but never given a template is not a link. Falling
-  // back to text beats rendering an anchor that goes nowhere.
   it('falls back to text when no url template was set', () => {
     renderCell({ name: 'camera_id', displayAs: 'link' })
 

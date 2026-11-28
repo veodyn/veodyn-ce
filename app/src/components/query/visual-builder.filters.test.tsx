@@ -1,7 +1,3 @@
-// A filter row is added empty, so the picker has to tell "not filled in yet"
-// apart from "wrong". It used to treat both as wrong: adding a row on a numeric
-// column raised 'The filter on "trips" needs a numeric value' under an empty
-// box and switched Run off before anything had been typed.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -37,7 +33,6 @@ describe('a filter that has not been filled in', () => {
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Run' })).toBeEnabled()
-    // Nothing in the WHERE clause, because the row does not say anything yet.
     expect(await composedSql(user, onCompile)).toBe(TRIPS_SQL)
   })
 

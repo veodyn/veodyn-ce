@@ -12,18 +12,8 @@ interface SunburstEditorProps {
   onChange: (options: Record<string, unknown>) => void
 }
 
-// Mirrors SEQUENCE_FIELDS in sunburst-model.ts. A result carrying all four of
-// these column names is read as Redash's edge-list sequence format, which
-// builds its own hierarchy and ignores every option below. Kept as a local
-// copy rather than exported from the model so the editor does not pull the
-// renderer's module graph into the options panel.
 const SEQUENCE_FIELDS = ['sequence', 'stage', 'node', 'value']
 
-// The select needs a concrete value for the "Automatic" row, but that value
-// must never reach the saved options: buildTableEntries resolves the value
-// column with `??`, so a stored '' is a real answer that beats both fallbacks
-// (a column literally named 'value', then the last column) and sizes every
-// slice 0. Picking Automatic deletes the key instead of writing this sentinel.
 const AUTOMATIC = ''
 
 export function SunburstEditor({ options: rawOptions, columns, onChange }: SunburstEditorProps) {
@@ -38,9 +28,6 @@ export function SunburstEditor({ options: rawOptions, columns, onChange }: Sunbu
     onChange({ ...rawOptions, [key]: value })
   }
 
-  // Absence of the key is what re-enables the model's own resolution, so unset
-  // has to delete rather than write undefined: an explicit `valueColumn: undefined`
-  // survives a spread and reads as a configured field everywhere else.
   const unset = (key: keyof RedashSunburstOptions) => {
     const next = { ...rawOptions }
     delete next[key]
@@ -77,9 +64,6 @@ export function SunburstEditor({ options: rawOptions, columns, onChange }: Sunbu
         </p>
       </div>
       {isSequenceFormat && (
-        // Without this the picker looks broken: the result already has
-        // sequence, stage, node and value, so the renderer takes the edge-list
-        // path and no choice here changes the chart.
         <p className="text-xs text-muted-foreground">
           This result is already in sequence format (sequence, stage, node, value), so the hierarchy comes from those columns and the value column above is ignored.
         </p>

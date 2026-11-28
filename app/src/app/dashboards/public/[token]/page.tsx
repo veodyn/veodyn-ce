@@ -19,9 +19,6 @@ export default function PublicDashboardPage({ params }: { params: Promise<{ toke
     return () => redashApi.setApiKey(null)
   }, [token])
 
-  // Every branch titles itself. This route used to render a heading only once a
-  // real backend returned a dashboard, so the mock and revoked-link states were
-  // pages with no h1 at all.
   if (!USE_REAL_API) {
     return (
       <PageContainer>
@@ -34,8 +31,6 @@ export default function PublicDashboardPage({ params }: { params: Promise<{ toke
     )
   }
 
-  // A shared link is often the first thing a recipient sees of this product, and
-  // a line of grey text on a white page is what a broken link looks like.
   if (isLoading) {
     return <PageLoading rows={4} label="Loading shared dashboard" />
   }
@@ -51,8 +46,6 @@ export default function PublicDashboardPage({ params }: { params: Promise<{ toke
 
   return (
     <PageContainer>
-      {/* PageHeader, not a hand-rolled h1: this was text-2xl font-semibold
-          against the font-display font-medium every other page title uses. */}
       <PageHeader title={dashboard.name} />
       <DashboardGrid
         widgets={dashboard.widgets}

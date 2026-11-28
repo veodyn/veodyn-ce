@@ -3,9 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useApplyTheme, useThemePreference } from '@/hooks/use-theme-preference'
 import { THEME_STORAGE_KEY } from '@/lib/theme-preference'
 
-// A matchMedia stand-in that can actually change its mind, which is the point:
-// "follow the system setting" is not really implemented if the app only reads
-// the OS once at mount and never hears about a change.
 function installMatchMedia(prefersDark: boolean) {
   const listeners = new Set<(event: MediaQueryListEvent) => void>()
   let matches = prefersDark
@@ -94,9 +91,6 @@ describe('useThemePreference', () => {
     expect(result.current.preference).toBe('system')
   })
 
-  // The behaviour the feature is named after. Without a live subscription the
-  // app would keep the theme it resolved at mount, so a reader whose OS flips
-  // to dark at sunset would sit in a light app until they reloaded.
   it('follows the OS live while the preference is system', () => {
     const media = installMatchMedia(false)
     const { result } = renderHook(() => useThemePreference())
@@ -127,8 +121,6 @@ describe('useThemePreference', () => {
     expect(media.listenerCount()).toBe(0)
   })
 
-  // localStorage does not notify the tab that wrote it, so the `storage` event
-  // is exactly the case the in-tab listener set cannot cover.
   it('picks up a change made in another tab', () => {
     installMatchMedia(false)
     const { result } = renderHook(() => useThemePreference())
@@ -142,8 +134,7 @@ describe('useThemePreference', () => {
   })
 
   it('survives a browser with no matchMedia at all', () => {
-    // @ts-expect-error modelling a browser without media query support.
-    delete window.matchMedia
+    Reflect.deleteProperty(window, 'matchMedia')
     const { result } = renderHook(() => useThemePreference())
     expect(result.current.resolved).toBe('light')
   })
@@ -168,8 +159,6 @@ describe('useApplyTheme', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('light')
   })
 
-  // A cleanup that stripped the class would flash light on every navigation,
-  // because React runs the cleanup before the next effect.
   it('leaves the class in place when the component unmounts', () => {
     const { unmount } = renderHook(() => useApplyTheme('dark'))
     unmount()

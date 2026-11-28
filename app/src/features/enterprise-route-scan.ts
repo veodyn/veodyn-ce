@@ -1,10 +1,3 @@
-// The scanning logic behind enterprise-route-links.test.ts, split out for file
-// size only. See that file for what this exists to prove.
-//
-// The route list is DERIVED from scripts/enterprise-paths.mjs, the one written
-// definition of what the enterprise pack owns, never re-listed: a hand-written
-// list of URL prefixes would drift the first time a route directory is renamed,
-// and drift is the failure mode the guard exists for.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { ENTERPRISE_PATHS } from '../../scripts/enterprise-paths.mjs'
@@ -12,18 +5,8 @@ import { ENTERPRISE_PATHS } from '../../scripts/enterprise-paths.mjs'
 export const SRC_ROOT = join(process.cwd(), 'src')
 const PACKAGE_SRC_ROOTS = [join(process.cwd(), 'packages', 'viz', 'src')]
 
-/** Every enterprise path, normalised to this platform's separator. */
 const ENTERPRISE_TREE_PATHS: string[] = (ENTERPRISE_PATHS as string[]).map((path) => path.split('/').join(sep))
 
-/**
- * A route directory the enterprise pack takes with it, as the URL prefix a
- * browser would ask for.
- *
- * `src/app/kpis` -> `/kpis`, `src/app/admin/shared-links` -> `/admin/shared-links`.
- * Only `src/app/` entries, and only directories: an entry with a file
- * extension is a module, not a route, and the feature packages, components,
- * hooks and lib modules on that list have no URL at all.
- */
 export function routePrefixes(paths: string[] = ENTERPRISE_PATHS as string[]): string[] {
   return paths
     .filter((path) => path.startsWith('src/app/') && !/\.[a-z]+$/.test(path))
@@ -33,7 +16,6 @@ export function routePrefixes(paths: string[] = ENTERPRISE_PATHS as string[]): s
 
 export const PREFIXES = routePrefixes()
 
-/** Where a literal sits and what it says. */
 export interface RouteLink {
   file: string
   line: number
@@ -42,20 +24,6 @@ export interface RouteLink {
 
 type Scan = { line: number; text: string }
 
-/**
- * Every string and template literal in `source`, with the line it opens on and
- * with comments removed first.
- *
- * Comments ARE stripped here, unlike feature-boundary-scan.ts: the thing being
- * looked for is a URL, and a URL named in a sentence is how a comment explains
- * what a component is for (heatmap-grid-chrome.ts names `/present` in prose).
- * Flagging one would fail closed on correct code.
- *
- * Two known limits, both accepted. A regular expression containing a literal
- * `//` reads as the start of a line comment, so the rest of that line is
- * skipped; a backtick inside a template literal's `${}` expression ends the
- * literal early. Both fail by reporting LESS rather than something untrue.
- */
 export function literalsIn(source: string): Scan[] {
   const found: Scan[] = []
   let line = 1
@@ -94,8 +62,6 @@ export function literalsIn(source: string): Scan[] {
           i += 2
           continue
         }
-        // A newline inside a single- or double-quoted string means the literal
-        // was never closed; stop rather than swallowing the rest of the file.
         if (source[i] === '\n') {
           if (closer !== '`') break
           line += 1
@@ -113,12 +79,6 @@ export function literalsIn(source: string): Scan[] {
   return found
 }
 
-/**
- * Whether a literal addresses one of the enterprise routes.
- *
- * Boundary-matched, not a bare startsWith, for the reason middleware.ts gives
- * about its own allowlist: `/reports` must not claim `/reportsomething`.
- */
 function addressesPrefix(text: string, prefix: string): boolean {
   if (!text.startsWith(prefix)) return false
   const rest = text.slice(prefix.length)
@@ -134,14 +94,7 @@ export function routeLinksIn(file: string, source: string, prefixes: string[] = 
 const SOURCE_EXTENSIONS = /\.tsx?$/
 
 export function isSkipped(rel: string): boolean {
-  // Inside a directory the enterprise pack owns, or the owned module itself.
-  // Nothing is present in this tree for this branch to skip; it is what an
-  // overlay build needs, where the guard must stay about COMMUNITY modules
-  // naming an enterprise route rather than about the feature naming its own.
   if (ENTERPRISE_TREE_PATHS.some((path) => rel === path || rel.startsWith(`${path}${sep}`))) return true
-  // Test files and the shared harness. A link written in a suite is not a link
-  // a reader can click, and the suites that exercise an enterprise page are
-  // owned by the pack along with the page.
   if (rel.includes('.test.') || rel.startsWith(`src${sep}test${sep}`)) return true
   if (rel.endsWith('-test-harness.ts') || rel.endsWith('.test-helpers.tsx')) return true
   return false
@@ -157,14 +110,12 @@ function walk(dir: string): string[] {
   })
 }
 
-/** Every production module under src/ this guard is responsible for. */
 export const FILES = [SRC_ROOT, ...PACKAGE_SRC_ROOTS.filter((root) => existsSync(root))].flatMap(walk).sort()
 
 export function code(file: string): string {
   return readFileSync(join(process.cwd(), file), 'utf8')
 }
 
-/** Every enterprise-route literal in the community tree, file order. */
 export function scanTree(files: string[] = FILES): RouteLink[] {
   return files.flatMap((file) => routeLinksIn(file, code(file)))
 }

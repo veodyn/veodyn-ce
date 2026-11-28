@@ -1,14 +1,3 @@
-// Widget writes against a real backend.
-//
-// Two things are pinned. First what reaches the service: Redash replaces a
-// widget's `options` wholesale, and requires `visualization_id` to be present
-// even when it is null, so a payload that drops either is a data loss the UI
-// cannot see. Second which cached reads each write repairs: a widget lives
-// inside its dashboard, so a write that heals only the list leaves the board
-// the widget was just dropped onto showing the old grid.
-//
-// The dashboard reads are the app's own hooks, not hand-written query keys, so
-// a mutation invalidating a key nobody reads fails here.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -51,11 +40,6 @@ function widget(id: number, overrides: Partial<MockDashboardWidget> = {}): MockD
   } as MockDashboardWidget
 }
 
-/**
- * Both dashboard reads mounted alongside the writes, plus a second dashboard's
- * detail entry so "invalidated everything" is distinguishable from
- * "invalidated the right entry".
- */
 function harness() {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -106,9 +90,6 @@ beforeEach(() => {
 })
 
 describe('what a widget write puts on the wire', () => {
-  // Redash requires the key to be present; a text widget sends it as null. An
-  // omitted key is refused, which reads to the user as "adding a text box is
-  // broken".
   it('sends a null visualization id for a text widget rather than omitting it', async () => {
     const { result } = await settled()
 
@@ -147,9 +128,6 @@ describe('what a widget write puts on the wire', () => {
     expect(payload.width).toBe(1)
   })
 
-  // The guard exists because Redash REPLACES options: a partial object silently
-  // drops parameterMappings and isHidden. Refusing the call is the only outcome
-  // that does not lose the widget's parameter wiring.
   it('refuses an update that would replace options with nothing', async () => {
     const { result } = await settled()
 
@@ -184,8 +162,6 @@ describe('what a widget write puts on the wire', () => {
     })
   })
 
-  // A drag moves more than the widget under the cursor: everything that
-  // reflowed has to be written, or the next read snaps them back.
   it('writes every widget in the layout, each with its own options', async () => {
     const { result } = await settled()
     const widgets = [widget(1), widget(2), widget(3)]
@@ -245,7 +221,6 @@ describe('which dashboard reads a widget write repairs', () => {
     })
     await waitFor(() => expect(counts().detail).toBe(before.detail + 1))
     expect(counts().list).toBe(before.list + 1)
-    // A sibling board that did not change must not be refetched.
     expect(counts().other).toBe(before.other)
   }
 

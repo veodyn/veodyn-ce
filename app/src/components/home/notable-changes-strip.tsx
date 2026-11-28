@@ -1,16 +1,5 @@
 'use client'
 
-// Home's non-AI insight surface (demo scenario a). The `home.notableChanges`
-// slot renders the full strip when the KPI feature is installed; this file is
-// the fallback, showing what the community can compute alone, which is freshness.
-//
-// The whole section is the slot, not one column of it: composing a community
-// movers group with an enterprise one would show the same metric twice with two
-// different numbers.
-//
-// Datasets, not captures: these cards come from useCatalog and link to
-// /data/dataset/:id. A capture is a separate resource behind useCaptures,
-// which is what /captures reports on.
 import Link from 'next/link'
 import { useCatalog } from '@/hooks/use-catalog'
 import { Slot } from '@/features/slots'
@@ -20,14 +9,8 @@ import { MICRO_LABEL, MICRO_SUBLABEL } from '@/lib/section-heading'
 
 const CARD_LINK_CLASS =
   'block rounded-lg border bg-card p-3 transition-colors hover:bg-muted/50'
-// The strip's own label is MICRO_LABEL; these are the rungs nested inside it,
-// and the weight is what separates the two. See lib/section-heading.ts.
 const SUB_HEADING_CLASS = `mb-2 ${MICRO_SUBLABEL}`
 
-/**
- * Freshness on its own: one group, so no evenGridColumns call. Renders nothing
- * when the catalog is empty, so Home never shows an empty shell.
- */
 function CommunityNotableChanges() {
   const { data: datasets } = useCatalog()
   const { freshest, stalest } = computeFreshestStalest(datasets ?? [])

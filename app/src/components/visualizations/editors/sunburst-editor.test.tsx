@@ -14,8 +14,6 @@ const columns: QueryResultColumn[] = [
   { name: 'amount', friendly_name: 'Amount', type: 'integer' },
 ]
 
-// The four column names sunburst-model.ts detects as Redash's edge-list
-// sequence format.
 const sequenceColumns: QueryResultColumn[] = [
   { name: 'sequence', friendly_name: 'Sequence', type: 'integer' },
   { name: 'stage', friendly_name: 'Stage', type: 'integer' },
@@ -23,8 +21,6 @@ const sequenceColumns: QueryResultColumn[] = [
   { name: 'value', friendly_name: 'Value', type: 'integer' },
 ]
 
-// Keeps the editor's options controlled so a real column selection is
-// reflected before the select is reopened, like the actual edit dialog does.
 function ControlledSunburstEditor({
   initial = {},
   editorColumns = columns,
@@ -75,10 +71,6 @@ describe('SunburstEditor', () => {
     expect(lastOptions(onChange)).toStrictEqual({ colorScheme: 'category10', valueColumn: 'amount' })
   })
 
-  // The behaviour this whole editor exists to get right. buildTableEntries
-  // resolves the value column with `??`, so a stored '' is a real answer: it
-  // beats both fallbacks and sizes every slice 0. Automatic has to leave the
-  // key absent, not blank, and not present-but-undefined either.
   it('removes valueColumn when Automatic is picked instead of writing an empty string', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
@@ -94,12 +86,8 @@ describe('SunburstEditor', () => {
     await user.click(await screen.findByRole('option', { name: 'Automatic' }))
 
     const next = lastOptions(onChange)
-    // hasOwn, not a truthiness check: '' and undefined both read as "unset"
-    // to `!next.valueColumn`, and only one of them actually is.
     expect(Object.hasOwn(next, 'valueColumn')).toBe(false)
     expect(next.valueColumn).not.toBe('')
-    // toStrictEqual rather than toEqual, which treats a key holding undefined
-    // as absent and would pass on `{ valueColumn: undefined }`.
     expect(next).toStrictEqual({ colorScheme: 'category10' })
   })
 
@@ -114,8 +102,6 @@ describe('SunburstEditor', () => {
   it('does not claim sequence format when only some of the four columns are present', () => {
     renderWithProviders(
       <ControlledSunburstEditor
-        // sequence, stage and node without value: the model takes the table
-        // path here, so the picker is live and the notice would be a lie.
         editorColumns={sequenceColumns.slice(0, 3)}
         onChange={vi.fn()}
       />

@@ -9,9 +9,6 @@ export function useAiEnabled(): boolean {
   return useConfig().ai.enabled
 }
 
-// Variables may carry an AbortSignal so a caller can cancel a superseded or
-// unmounted generation. It is optional and stripped before the request body, so
-// a plain-request caller keeps working unchanged.
 export type GenerateSqlVariables = GenerateSqlRequest & { signal?: AbortSignal }
 
 export function useGenerateSql() {

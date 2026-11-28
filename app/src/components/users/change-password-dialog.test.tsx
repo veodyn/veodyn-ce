@@ -60,7 +60,6 @@ describe('ChangePasswordDialog', () => {
     await fill(user, 'oldpass', 'newpass', 'newpass')
     await user.click(screen.getByRole('button', { name: /^change password$/i }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    // Reopening must not present the previous attempt's passwords.
     expect(screen.getByLabelText(/current password/i)).toHaveValue('')
   })
 })

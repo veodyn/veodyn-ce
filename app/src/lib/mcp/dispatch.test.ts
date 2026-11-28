@@ -1,9 +1,4 @@
 // @vitest-environment node
-//
-// The contract that matters here: a tool that fails comes back as a SUCCESSFUL
-// JSON-RPC result carrying isError, not as a transport error. MCP works that
-// way so the model sees what went wrong and can adjust; a -32603 hides the
-// reason and the model just retries the same broken call.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const REDASH = 'http://redash.test'
@@ -35,7 +30,6 @@ function call(name: string, args: Record<string, unknown> = {}) {
   }
 }
 
-/** The text of the single content block a tool result carries. */
 function resultText(response: unknown): string {
   const result = (response as { result: { content: { text: string }[] } }).result
   return result.content[0].text
@@ -94,10 +88,6 @@ describe('tools/call', () => {
   })
 
   it('does not mistake an unrecognised API key for a missing object', async () => {
-    // Redash answers a bad key with 404 and this body rather than 401, so that
-    // an unauthenticated caller cannot probe for what exists. Reporting it as
-    // "no such object" sent someone with a typo hunting for a query that was
-    // sitting right there. Verified against a live instance.
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ message: "Couldn't find resource. Please login and try again." }), {
         status: 404,

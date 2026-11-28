@@ -22,8 +22,6 @@ const GBFS_FEED: PublishedFeed = {
     timezone: 'America/Los_Angeles',
   },
   sourceColumn: null,
-  // Every required stations field, or the form refuses on the mapping before it
-  // ever reaches the system rules these tests are about.
   columnMap: {
     station_id: 'sid',
     name: 'nm',
@@ -56,10 +54,6 @@ const VEHICLES_FEED: PublishedFeed = {
   },
 }
 
-// Query 3 points at result 103, whose columns are real enough to map against:
-// station_name / lat / lon / bikes / docks / total_capacity / pct_full. The six
-// required fields are prefilled from them and current_range_meters is left for
-// the test to map, which is the only way its row gets rendered at all.
 const MAPPABLE_VEHICLES_FEED: PublishedFeed = {
   ...VEHICLES_FEED,
   queryId: 3,
@@ -102,7 +96,6 @@ describe('editing a gbfs binding', () => {
     expect(screen.getByText('System')).toBeInTheDocument()
     expect(screen.getByText('system_id')).toBeInTheDocument()
     expect(screen.getByDisplayValue('City Bikes')).toBeInTheDocument()
-    // The gtfs-rt half must be absent, not blank.
     expect(screen.queryByLabelText(/static gtfs reference/i)).not.toBeInTheDocument()
     expect(screen.queryByText('vehicle_id')).not.toBeInTheDocument()
   })
@@ -117,9 +110,6 @@ describe('editing a gbfs binding', () => {
   })
 
   it('submits a vehicles binding under its own column map', async () => {
-    // Both feeds are gbfs at 2.3, so the standard cannot be what picks the
-    // vocabulary: read as stations, none of these fields would survive the
-    // round trip and the form would refuse on the mapping instead.
     const user = userEvent.setup()
     const onSubmit = renderEdit(vi.fn(), VEHICLES_FEED)
 
@@ -131,13 +121,9 @@ describe('editing a gbfs binding', () => {
   })
 
   it('offers current_range_meters as an optional field and submits what it is mapped to', async () => {
-    // The one optional field of the dockless shape. Dropped from the
-    // vocabulary, this row would not render and nothing else here would notice.
     const user = userEvent.setup()
     const onSubmit = renderEdit(vi.fn(), MAPPABLE_VEHICLES_FEED)
 
-    // Awaited: the mapping table is a row of prose until the bound query's
-    // columns land, so there is nothing to map against on the first render.
     expect(await screen.findByText('current_range_meters')).toBeInTheDocument()
     await mapField(user, 'current_range_meters', 'total_capacity')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -150,9 +136,6 @@ describe('editing a gbfs binding', () => {
   })
 
   it('never offers to convert the binding, which would destroy its system info', () => {
-    // The edit route hands every binding to this one form. Before the form knew
-    // about standards it submitted gtfs-rt with systemInfo null, and the API
-    // takes a whole-binding PUT: the system declaration would simply be gone.
     renderEdit()
 
     expect(screen.queryByRole('combobox', { name: /standard/i })).not.toBeInTheDocument()
@@ -201,13 +184,9 @@ describe('editing a gbfs binding', () => {
   })
 
   it('offers the timezone names this deployment reported rather than asking for one', async () => {
-    // GBFS spells timezone as an enum, so the names come from the capabilities
-    // read, which serves the enum out of the schema a publish is judged against.
     const user = userEvent.setup()
     renderEdit()
 
-    // Awaited, not read straight off: the field is a plain text input until the
-    // capabilities read lands and gives it a vocabulary to offer.
     const timezone = await screen.findByRole('combobox', { name: 'timezone' })
     await user.clear(timezone)
     await user.type(timezone, 'berl')

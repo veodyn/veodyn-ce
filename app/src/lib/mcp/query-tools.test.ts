@@ -71,8 +71,6 @@ describe('list_queries', () => {
 
 describe('get_query', () => {
   it('says the SQL is not visible rather than showing an empty query', async () => {
-    // Redash omits `query` when the caller lacks view_source. An empty string
-    // would read as "this query has no SQL", which is a different claim.
     mockFetchSequence([json({ id: 7, name: 'Rail', description: null, options: {} })])
     const { getQuery } = await loadQueryTools()
 
@@ -131,8 +129,6 @@ describe('run_query', () => {
   })
 
   it('gives up on a query that never finishes, instead of holding the request open', async () => {
-    // A fresh Response per call: a body can only be read once, and reusing one
-    // object fails with "Body has already been read" long before the timeout.
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
       json({ job: { id: 'j1', status: 1 } })
     )
@@ -165,8 +161,6 @@ describe('run_query', () => {
   })
 
   it('caps the rows it returns, and says the answer is partial', async () => {
-    // A saved query can return a million rows; the whole result would be
-    // serialised into one JSON-RPC response for a model that cannot read it.
     const { MAX_RESULT_ROWS } = await loadQueryTools()
     const rows = Array.from({ length: MAX_RESULT_ROWS + 500 }, (_, i) => ({ n: i }))
     mockFetchSequence([json({ query_result: { ...finished, data: { ...finished.data, rows } } })])

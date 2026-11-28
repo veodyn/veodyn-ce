@@ -58,8 +58,6 @@ describe('rankDiscover', () => {
   })
 
   it('keeps favorites first even for an extreme-past favorite date', () => {
-    // A finite favorite bonus could be beaten by a very negative epoch; the hard
-    // favorites-first tier must hold regardless of the date.
     const ranked = rankDiscover(
       [
         dash({ id: 1, name: 'AncientFav', is_favorite: true, updated_at: '-271821-04-20T00:00:00.000Z' }),

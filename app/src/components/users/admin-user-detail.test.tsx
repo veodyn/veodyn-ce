@@ -59,11 +59,6 @@ function signInAsAdmin() {
   useAuthStore.setState({ currentUser: admin })
 }
 
-/**
- * Serves the detail route with a POST that stays in flight until the returned
- * `release` is called, and records every save body so a double submit is
- * visible rather than inferred.
- */
 function serveUser() {
   let stored = detail()
   const saves: Record<string, unknown>[] = []
@@ -95,8 +90,6 @@ describe('AdminUserDetail', () => {
     serveUser()
     renderWithProviders(<AdminUserDetail userId={String(USER_ID)} />)
 
-    // Queried by label rather than by role: a <label> that names nothing looks
-    // identical on screen and is unreachable here.
     expect(await screen.findByLabelText('Name')).toHaveValue('Ada Lovelace')
     expect(screen.getByLabelText('Email')).toHaveValue('ada@example.com')
   })
@@ -119,24 +112,17 @@ describe('AdminUserDetail', () => {
     const save = await screen.findByRole('button', { name: /save changes/i })
     await user.click(save)
 
-    // Held by the gate: the request is still open at this point, so a second
-    // press must not reach the backend.
     await waitFor(() => expect(saves).toHaveLength(1))
     await user.click(save)
     expect(saves).toHaveLength(1)
     expect(save).toBeDisabled()
 
     release()
-    // Scoped to sonner's own data-type="success" attribute rather than a bare
-    // text query: the text reaching the DOM proves the message was shown, not
-    // that it arrived as a confirmation rather than a refusal.
     await waitFor(() =>
       expect(document.querySelector('[data-sonner-toast][data-type="success"]')).toHaveTextContent(
         /user updated/i
       )
     )
-    // Saved values are reloaded, so the unsaved-changes bar has nothing left to
-    // report and the button goes with it.
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument()
     )

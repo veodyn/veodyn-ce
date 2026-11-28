@@ -48,8 +48,6 @@ describe('AdminUserList row actions', () => {
       })
     )
     await waitFor(() => expect(toastOfType('success')).toHaveTextContent(/jane analyst.*disabled/i))
-    // The list refetches, so the row leaves the Active filter it no longer
-    // belongs to. Asserting only the request would not notice a stale table.
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Jane Analyst' })).not.toBeInTheDocument()
     )
@@ -66,8 +64,6 @@ describe('AdminUserList row actions', () => {
     await user.click(screen.getByRole('button', { name: 'Disable' }))
 
     await waitFor(() => expect(toastOfType('error')).toHaveTextContent(/failed to disable user/i))
-    // Removing the row on a refused disable would tell the admin the account
-    // was locked while it is still signing in.
     expect(screen.getByRole('link', { name: 'Jane Analyst' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Disable' })).toBeInTheDocument()
   })
@@ -136,8 +132,6 @@ describe('AdminUserList row actions', () => {
         body: null,
       })
     )
-    // Enabled, so the account leaves the Disabled filter the same way it left
-    // Active when it was disabled.
     await waitFor(() =>
       expect(screen.queryByRole('link', { name: 'Jane Analyst' })).not.toBeInTheDocument()
     )

@@ -28,16 +28,10 @@ describe('ConnectApisPage', () => {
 
   it('uses this instance origin in the examples, not a placeholder', () => {
     const { container } = renderPage(null)
-    // After mount the origin replaces the first-paint placeholder, so the
-    // copyable examples carry real connection info.
     expect(container.textContent).not.toContain('your-instance.example')
     expect(container.textContent).toContain(window.location.origin)
   })
 
-  // The page used to document `curl --cookie "session=<your-session>"` and say
-  // requests authenticate with your signed-in session. There is nowhere in the
-  // product to obtain that cookie, while the profile page issues a personal API
-  // key and the MCP page next door already pointed at it.
   it('documents the credential the product actually issues, and where to get it', () => {
     const { container } = renderPage(null)
 
@@ -48,8 +42,6 @@ describe('ConnectApisPage', () => {
   })
 
   it('offers a copy button on every string it exists to hand over', () => {
-    // They were opacity-0 until hover, so a page whose only job is handing over
-    // strings read as offering no way to copy any of them.
     renderPage(null)
     expect(screen.getAllByRole('button', { name: 'Copy code' })).toHaveLength(2)
   })

@@ -8,7 +8,6 @@ testsForInternalKeyRoute({
   routeUrl: 'http://localhost/api/admin/queries/rq-status',
   upstreamBody: { queues: [{ name: 'queries', started: [], queued: 3 }], workers: [] },
   loadRoute: async () => {
-    // Fresh modules per case so src/lib/env.ts re-reads the env this sets.
     vi.resetModules()
     return import('./route')
   },

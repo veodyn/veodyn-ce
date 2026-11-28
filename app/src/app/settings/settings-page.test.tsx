@@ -21,9 +21,6 @@ describe('SettingsPage', () => {
     expect(screen.queryByText('Organization')).not.toBeInTheDocument()
   })
 
-  // General used to be a disabled text box holding the literal string "My
-  // Organization" over a disabled Save button: three controls saying one fact,
-  // and not the true one.
   it('reports the organization the session belongs to, and offers nothing to edit', () => {
     useAuthStore.setState({ orgName: 'Metro Transit Analytics', orgSlug: 'metro' })
     renderWithProviders(<SettingsPage />)

@@ -16,21 +16,12 @@ afterEach(() => {
 
 const params = Promise.resolve({ slug: 'vehicles-live' })
 
-// vehicles-live binds query 1, whose fixture `latest_query_data_id` (101) sits
-// well below the currently-serving attempt's `queryResultId` (501). The stale-
-// result guard reads that as "nothing new" and withholds the publish control,
-// so any test that wants the control present has to give the query a result
-// id newer than 501 first.
 function seedFreshQueryResult(latestId: number) {
   useMockDataStore.setState({
     queries: mockQueries.map((q) => (q.id === 1 ? { ...q, latest_query_data_id: latestId } : q)),
   })
 }
 
-// The route reads `params` via use(), which suspends on mount even for an
-// already-resolved promise, so the render is wrapped in an awaited act() to
-// flush that microtask (same idiom as the destinations and data-sources
-// detail-page tests).
 async function renderPage() {
   let result!: ReturnType<typeof renderWithProviders>
   await act(async () => {
@@ -47,12 +38,6 @@ describe('the published feed detail page', () => {
   })
 
   it('never claims mapping validity on a read', async () => {
-    // Pinned to the value that would actually leak. Both read endpoints
-    // hard-code bindingState to `unknown`, so `unknown` is the literal this
-    // page would print the moment anything rendered the field, and it is the
-    // only string that can catch that. An earlier spelling of this test looked
-    // for "mapping ok", which no implementation of this page would ever emit,
-    // so it passed whatever BindingSummary did.
     const feed = useMockDataStore.getState().publishedFeeds.find((f) => f.slug === 'vehicles-live')
     expect(feed?.bindingState).toBe('unknown')
 
@@ -63,9 +48,6 @@ describe('the published feed detail page', () => {
   })
 
   it('calls a published attempt that is no longer current "Not serving", not "Failed"', async () => {
-    // What an edit or a delete leaves behind: the attempt published, and then
-    // take_the_feed_off_the_air cleared the pointer under it. That is not a
-    // failure, and the history three lines below still says "Published".
     useMockDataStore.setState({
       publishAttempts: {
         'vehicles-live': [
@@ -94,7 +76,6 @@ describe('the published feed detail page', () => {
     await renderPage()
 
     expect(await screen.findByText(/GTFS-rt trip_id does not exist/)).toBeInTheDocument()
-    // Two occurrences of one rule collapse into one row, not two.
     expect(screen.getAllByText(/GTFS-rt trip_id does not exist/)).toHaveLength(1)
     expect(screen.getByText(/2 occurrences/i)).toBeInTheDocument()
   })
@@ -150,15 +131,10 @@ describe('the published feed detail page', () => {
 
   it('withholds the publish control when the query has produced nothing new', async () => {
     signInAsAdmin()
-    // Matches the isCurrent attempt's own queryResultId (501) exactly: the
-    // engine's rule is "not newer than", and equal is the clearest case of that.
     seedFreshQueryResult(501)
     await renderPage()
 
     await screen.findByText('Serving')
-    // useQueryResultColumns resolves after mount, on its own render pass, so
-    // the explanatory line replaces the button asynchronously rather than
-    // being there from the first paint.
     expect(await screen.findByText(/produced nothing new/i)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /publish now/i })).not.toBeInTheDocument()
   })

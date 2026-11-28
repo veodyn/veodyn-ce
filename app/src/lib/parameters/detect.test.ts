@@ -1,10 +1,3 @@
-/**
- * Parameters are authored by writing `{{ name }}` in the SQL, which is how
- * Redash does it (services/query.js `parseQuery` / `updateParameters`). A name
- * in the text and not in options.parameters becomes a new text parameter; a
- * parameter whose name has left the text is dropped; everything else keeps the
- * settings it already had.
- */
 import { describe, expect, it } from 'vitest'
 import type { MockQueryParameter } from '@/lib/mock-data'
 import { detectParameterNames, syncParameters } from './detect'
@@ -20,8 +13,6 @@ describe('detectParameterNames', () => {
     expect(detectParameterNames('{{route}} {{  other  }}')).toEqual(['route', 'other'])
   })
 
-  // A range parameter is referenced as two fields of one parameter, so both
-  // mentions describe the same thing to configure.
   it('collapses a dotted reference to the parameter it belongs to', () => {
     expect(
       detectParameterNames('WHERE t BETWEEN {{ window.start }} AND {{ window.end }}')
@@ -36,15 +27,10 @@ describe('detectParameterNames', () => {
     expect(detectParameterNames('{{& raw_thing }}')).toEqual(['raw_thing'])
   })
 
-  // Mustache control tags are not parameters. A closing tag especially: pairing
-  // it with its opener would offer the same parameter twice.
   it('ignores comments, partials and section closers', () => {
     expect(detectParameterNames('{{! a note }} {{> partial }} {{/ section }}')).toEqual([])
   })
 
-  // The backend counts a section key as a parameter it requires
-  // (_collect_key_names in models/parameterized_query.py), so the UI has to
-  // offer it or the query is refused for a value nothing can supply.
   it('treats a section opener as a parameter, the way the backend does', () => {
     expect(detectParameterNames('{{# has_route }} AND route = 1 {{/ has_route }}')).toEqual([
       'has_route',
@@ -69,8 +55,6 @@ describe('syncParameters', () => {
     expect(syncParameters(existing, ['route_id'])).toEqual(existing)
   })
 
-  // The settings are the whole point of the dialog. Rebuilding the parameter
-  // from the name alone on every keystroke would throw them away.
   it('does not reset settings when other parameters change around it', () => {
     const next = syncParameters(existing, ['route_id', 'day'])
 
@@ -87,16 +71,12 @@ describe('syncParameters', () => {
     expect(syncParameters(existing, [])).toEqual([])
   })
 
-  // New ones go last rather than in SQL order, so configuring a parameter does
-  // not reshuffle the bar every time the query above it is edited.
   it('appends new parameters after the ones already there', () => {
     const next = syncParameters(existing, ['day', 'route_id'])
 
     expect(next.map((p) => p.name)).toEqual(['route_id', 'day'])
   })
 
-  // Referential stability matters: the editor compares this against what was
-  // saved to decide whether there is anything to write.
   it('returns the same array contents when nothing changed', () => {
     expect(syncParameters(existing, ['route_id'])).toEqual(existing)
     expect(syncParameters([], [])).toEqual([])

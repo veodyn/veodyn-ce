@@ -55,35 +55,19 @@ export function usePublicDashboard(token: string | undefined) {
   })
 }
 
-/**
- * The My / Favorites / Archive tabs all take the same optional `search`, for
- * the reason spelled out over `useMyQueries`: the box used to do nothing on
- * three of four tabs.
- *
- * Dashboards match on name alone, which is what `useAllDashboards` already does
- * server-side. Matching more fields here than the All tab matches there would
- * make the same term mean different things on different tabs.
- */
 export function useMyDashboards(params?: { search?: string }) {
   const search = params?.search
   const store = useMockDataStore()
-  // Whoever the identity switcher currently points at, not a hardcoded 1.
-  // "My dashboards" labelled with another user's rows is worse than an empty
-  // list, and the switcher exists precisely to view the app as someone else.
   const currentUserId = useAuthStore((s) => s.currentUser?.id)
   return useQuery({
     queryKey: ['dashboards', 'my', currentUserId],
     queryFn: () => {
-      // Every page, for the same reason as queries: rendered in full, never
-      // paged.
       if (USE_REAL_API) {
         return dashboardsService.listAllMy()
       }
       const results = store.dashboards.filter(
         (d) => d.user.id === currentUserId && !d.is_archived
       )
-      // truncated is part of the shape in both modes, so a caller can ask
-      // without narrowing a union that only sometimes carries the field.
       return { count: results.length, results, truncated: false }
     },
     select: (page) => narrowPage(page, search, (d) => [d.name]),
@@ -96,7 +80,6 @@ export function useFavoriteDashboards(params?: { search?: string }) {
   return useQuery({
     queryKey: ['dashboards', 'favorites', 'all'],
     queryFn: () => {
-      // Every page: the Favorites screen shows a complete set, not a page.
       if (USE_REAL_API) {
         return dashboardsService.listAllFavorites()
       }
@@ -107,14 +90,6 @@ export function useFavoriteDashboards(params?: { search?: string }) {
   })
 }
 
-/**
- * Every dashboard, not just the first server page.
- *
- * What the library list uses, so that sorting and the row count describe the
- * whole set: ItemsTable sorts before it slices, and handing it 25 of 300 rows
- * would make "sort by name" quietly mean "sort this page by name". `search` and
- * `tags` still narrow server-side, so a specific search stays one request.
- */
 export function useAllDashboards(params?: { search?: string; tags?: string[] }) {
   const store = useMockDataStore()
   const search = params?.search
@@ -196,9 +171,6 @@ export function useUpdateDashboard() {
   })
 }
 
-// Archive, the archived listing and restore live next door so this file stays
-// under the size limit. Re-exported here because '@/hooks/use-dashboards' is
-// the import path every dashboard call site already uses.
 export {
   useArchiveDashboard,
   useArchivedDashboards,
@@ -210,9 +182,6 @@ export function useShareDashboard() {
   const store = useMockDataStore()
   return useMutation({
     mutationKey: ['dashboard-share'],
-    // An object rather than a bare id, because sharing now carries a second
-    // answer (how long for) and a positional second argument would be the kind
-    // of call nobody can read at the site.
     mutationFn: async ({ id, expiresAt }: { id: number; expiresAt?: string | null }) => {
       if (USE_REAL_API) {
         return dashboardsService.share(id, expiresAt)
@@ -255,8 +224,6 @@ export function useForkDashboard() {
     mutationKey: ['dashboard-fork'],
     mutationFn: async (id: number) => {
       if (USE_REAL_API) {
-        // node has no dashboard-fork endpoint; composing one client-side
-        // (create + re-POST widgets) is a follow-up if the UI ever needs it.
         throw new Error('Dashboard fork is not supported with a real query service')
       }
       const original = store.dashboards.find((d) => d.id === id)

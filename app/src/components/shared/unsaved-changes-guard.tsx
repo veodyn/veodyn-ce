@@ -6,10 +6,8 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 
 interface UnsavedChangesGuardProps {
   isDirty: boolean
-  /** What is at stake, in this screen's own words. */
   title?: string
   description?: string
-  /** The verb for leaving anyway. */
   confirmLabel?: string
 }
 
@@ -25,9 +23,7 @@ export function UnsavedChangesGuard({
   useEffect(() => {
     if (!isDirty) return
     const onClick = (event: MouseEvent) => {
-      // Something closer to the target has already handled it.
       if (event.defaultPrevented) return
-      // A middle click or any modifier opens elsewhere and leaves this page.
       if (event.button !== 0) return
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const target = event.target
@@ -40,8 +36,6 @@ export function UnsavedChangesGuard({
       if (anchor.target !== '' && anchor.target !== '_self') return
       const url = new URL(href, window.location.href)
       if (url.origin !== window.location.origin) return
-      // An in-page anchor, or a link back to where we already are, changes
-      // nothing.
       const here = `${window.location.pathname}${window.location.search}`
       const there = `${url.pathname}${url.search}`
       if (there === here) return
@@ -66,8 +60,6 @@ export function UnsavedChangesGuard({
       cancelLabel="Keep editing"
       onConfirm={() => {
         const href = pendingHref
-        // Cleared first: the guard unmounts with the navigation, and a dialog
-        // still holding an href would flash back if it does not.
         setPendingHref(null)
         if (href !== null) router.push(href)
       }}

@@ -3,9 +3,6 @@ import { redactUrl } from './redactPath'
 const REDACTED = '[redacted]'
 const MESSAGE_CAP = 200
 
-// The only property keys allowed to carry a raw value; everything else is
-// redacted, because a property derived from a tenant's query result must never
-// leave the browser. An allow-list, so an unlisted new property is redacted.
 export const SAFE_KEYS: ReadonlySet<string> = new Set([
   'app',
   'release',
@@ -33,7 +30,6 @@ export function scrubProperties(props: Record<string, unknown>): Record<string, 
       out[key] = value
       continue
     }
-    // App copy, but it can interpolate an object name, so cap it.
     if (key === 'message' && typeof value === 'string') {
       out[key] = value.slice(0, MESSAGE_CAP)
       continue

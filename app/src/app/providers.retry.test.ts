@@ -1,8 +1,3 @@
-// Four requests went out per Feed Health load (142ms, 115ms, 104ms, 103ms) for
-// a 404 that was never going to become a 200. The cost is not the requests: it
-// is that the page holds a skeleton through all of them before it can say
-// anything, so the slowest thing on screen is a failure the first response
-// already settled.
 import { describe, expect, it } from 'vitest'
 import { AppError, ErrorIds } from '@/lib/errorIds'
 import { shouldRetry } from './providers'
@@ -21,7 +16,6 @@ describe('shouldRetry', () => {
   it('retries the two 4xx that mean "not now" rather than "not ever"', () => {
     expect(shouldRetry(0, withStatus(408))).toBe(true)
     expect(shouldRetry(0, withStatus(429))).toBe(true)
-    // Still bounded.
     expect(shouldRetry(3, withStatus(429))).toBe(false)
   })
 
@@ -32,8 +26,6 @@ describe('shouldRetry', () => {
   })
 
   it('retries an error carrying no status at all', () => {
-    // A network failure or a parse error has no verdict attached, so it gets
-    // the benefit of the doubt the default gave everything.
     expect(shouldRetry(0, new TypeError('Failed to fetch'))).toBe(true)
     expect(shouldRetry(0, new AppError(ErrorIds.CATALOG_FETCH_FAILED, 'no status'))).toBe(true)
     expect(shouldRetry(3, new TypeError('Failed to fetch'))).toBe(false)

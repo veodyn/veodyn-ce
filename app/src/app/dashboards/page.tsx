@@ -51,18 +51,9 @@ function DashboardsContent() {
   const newNameId = useId()
   const fieldErrors = useFieldErrors()
 
-  // useAllDashboards, not useDashboards: the table sorts and counts the set it
-  // is given, so a single 25-row server page would have made "sort by name"
-  // mean "sort these 25 by name". Paging happens in the table, over the whole
-  // library.
-  // Every tab gets the term. Passing it only to the first one left the box
-  // dead on the other three while still showing a clear button and an
-  // unfiltered count.
   const allDashboards = useAllDashboards({ search })
   const myDashboards = useMyDashboards({ search })
   const favoriteDashboards = useFavoriteDashboards({ search })
-  // Archived dashboards appear in no other listing: Dashboard.all filters them
-  // out, so this tab is the only route back to one.
   const archivedDashboards = useArchivedDashboards({ search })
   const createDashboard = useCreateDashboard()
 
@@ -73,9 +64,6 @@ function DashboardsContent() {
     archive: archivedDashboards.data,
   }
 
-  // The error branch has to follow the ACTIVE tab, not any single hook: each
-  // tab has its own, and reading isError off `allDashboards` would report the
-  // wrong tab's health while the reader looks at another.
   const statusMap = {
     all: allDashboards,
     my: myDashboards,
@@ -86,9 +74,6 @@ function DashboardsContent() {
 
   const active = dataMap[tab as keyof typeof dataMap]
   const items = active?.results ?? []
-  // The read gives up at a page cap, and a list that silently stops is the bug
-  // this page is fixing, so say so rather than let the last page look like the
-  // end of the library.
   const truncated = active?.truncated === true
 
   const closeCreate = () => {
@@ -146,10 +131,6 @@ function DashboardsContent() {
       sortValue: (d) => d.created_at,
       render: (d) => <TimeAgo date={d.created_at} className="text-muted-foreground" />,
     },
-    // One trailing column on every tab, so the action never moves. What it
-    // offers is the only thing that changes: Restore on the Archive tab,
-    // Archive everywhere else, and nothing at all for a dashboard this person
-    // may not modify.
     {
       key: 'actions',
       title: '',
@@ -165,11 +146,6 @@ function DashboardsContent() {
 
   return (
     <PageContainer>
-      {/* PageHeader's action slot is already `flex items-center gap-2`, so the
-          two header buttons need no flex wrapper of their own: a fragment leaves
-          the AI-off DOM byte-identical, since CreateWithAiButton renders null.
-          The AI button sits first so New Dashboard keeps the position users
-          reach for. */}
       <PageHeader
         title="Dashboards"
         description="Query results arranged on a grid, for watching rather than authoring."
@@ -218,8 +194,6 @@ function DashboardsContent() {
             onRowClick={(d) => router.push(`/dashboards/${d.id}`)}
             emptyMessage="No dashboards found"
             pageSize={LIST_PAGE_SIZE}
-            // A different tab or a different search is a different list, so it
-            // opens at page 1 rather than wherever the reader was in the old one.
             pageKey={`${tab}|${search}`}
           />
         )}

@@ -12,14 +12,9 @@ import type { MockQuery } from '@/lib/mock-data'
 
 interface QueryRowActionsProps {
   query: MockQuery
-  /** The Archive tab offers Restore; every other tab offers Archive, never both. */
   archived?: boolean
 }
 
-/**
- * The per-row overflow menu on `/queries`: who may act, which mutation runs,
- * what the confirmation says and what the toast reports.
- */
 export function QueryRowActions({ query, archived = false }: QueryRowActionsProps) {
   const currentUser = useAuthStore((s) => s.currentUser)
   const archive = useArchiveQuery()
@@ -27,12 +22,6 @@ export function QueryRowActions({ query, archived = false }: QueryRowActionsProp
   const toast = useToast()
   const [confirming, setConfirming] = useState(false)
 
-  // Owner or admin, NOT can_edit, for two reasons. can_edit is absent from list
-  // payloads: Redash attaches it in QueryResource.get only
-  // (handlers/queries.py:402). And it is the wrong rule, since it includes an
-  // ACL MODIFY arm the archive endpoint does not
-  // (`require_admin_or_owner(query.user_id)`, handlers/queries.py:431).
-  // currentUser.canEdit is that guard (stores/auth-identity.ts:84).
   const canModify = currentUser?.canEdit(query) === true
   const copy = removalCopy('query', query.name)
 
@@ -57,7 +46,6 @@ export function QueryRowActions({ query, archived = false }: QueryRowActionsProp
     })
   }
 
-  // Restore asks for no confirmation: it is undoable from the tab it came from.
   const actions: RowAction[] = !canModify
     ? []
     : archived

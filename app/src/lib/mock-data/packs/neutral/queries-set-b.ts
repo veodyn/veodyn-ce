@@ -1,8 +1,5 @@
 import type { MockQuery } from '../types/query-types'
 
-// Second half of the neutral query fixtures (ids 6-10), split out of
-// queries.ts to stay under the repo's file-size hook. queries.ts recombines
-// this with queries-set-a.ts into the single mockQueries export.
 export const mockQueriesSetB: MockQuery[] = [
   {
     id: 6,
@@ -105,27 +102,14 @@ ORDER BY hour;`,
     visualizations: [
       { id: 13, type: 'TABLE', name: 'Table', description: '', options: {}, created_at: '2025-07-22T10:00:00Z', updated_at: '2025-07-22T10:00:00Z' },
       { id: 18, type: 'CHART', name: 'Temperature Chart', description: '', options: { globalSeriesType: 'line', columnMapping: { hour: 'x', temp_f: 'y', humidity: 'yRight' } }, created_at: '2025-07-22T10:30:00Z', updated_at: '2025-07-22T10:30:00Z' },
-      // A chart exactly as Redash's own editor saves one. 'column' is Redash's
-      // spelling for a vertical bar chart and the value it writes when nobody
-      // touches the type dropdown, so it is the most common shape arriving from
-      // a real backend. It drew as a line here until 2026-07-31, and no fixture
-      // stored it, which is why nothing could show that.
       { id: 50, type: 'CHART', name: 'Temperature (node column chart)', description: '', options: { globalSeriesType: 'column', columnMapping: { hour: 'x', temp_f: 'y' } }, created_at: '2025-07-22T10:35:00Z', updated_at: '2025-07-22T10:35:00Z' },
-      // A combo chart: Redash lets each series carry its own type. The bars drew
-      // as a second line, so this rendered as two lines and nothing said so.
       { id: 51, type: 'CHART', name: 'Humidity bars over temperature line', description: '', options: { globalSeriesType: 'line', columnMapping: { hour: 'x', temp_f: 'y', humidity: 'y' }, seriesOptions: { humidity: { type: 'column' }, temp_f: { type: 'line' } } }, created_at: '2025-07-22T10:40:00Z', updated_at: '2025-07-22T10:40:00Z' },
     ],
     latest_query_data_id: 108,
     options: {
       parameters: [
         { name: 'days', title: 'Last N Days', type: 'number', value: 7 },
-        // Stored as the dynamic sentinel, the way Redash stores a preset: the
-        // window is resolved to dates at execution, not here. This is also the
-        // only fixture exercising a range parameter in mock mode.
         { name: 'window', title: 'Service window', type: 'date-range', value: 'd_last_30_days' },
-        // multiValuesOptions is how Redash marks "allow multiple values", and
-        // the quoting it carries is applied by the backend from the schema, not
-        // here. The only fixture exercising a multi-value parameter.
         {
           name: 'statuses',
           title: 'Statuses',

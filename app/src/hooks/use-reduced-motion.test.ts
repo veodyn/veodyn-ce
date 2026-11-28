@@ -18,9 +18,6 @@ function stubMatchMedia(matches: boolean) {
   )
 }
 
-// Stubs matchMedia with a single persistent MediaQueryList whose `matches`
-// can be flipped after the fact and whose `change` listener is captured, so
-// a test can simulate the browser firing a real change event.
 function stubMatchMediaWithListener(initialMatches: boolean) {
   let currentMatches = initialMatches
   let changeListener: (() => void) | null = null

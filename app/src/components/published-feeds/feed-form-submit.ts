@@ -1,9 +1,3 @@
-// What the binding form sends, and everything it can refuse before it posts.
-//
-// Pure and split from feed-form.tsx, which is at the file-size limit. Keeping
-// it pure is also what lets the per-standard rules be tested without rendering:
-// the two standards disagree about which half of the binding is required, and
-// getting that wrong is a 422 at best and a destroyed field at worst.
 import { fieldsFor, systemFieldsFor } from '@/lib/gbfs-fields'
 import { missingRequired, toColumnMap } from '@/lib/gtfs-fields'
 import type { EntityNeeds, FeedStandard, PublishedFeed, PublishedFeedInput } from '@/types/published-feed'
@@ -24,12 +18,8 @@ export interface FormValues {
   visibility: PublishedFeedInput['visibility']
 }
 
-// What the GBFS schema constrains `system_information.language` with. A
-// pattern, not an enum, which is why the field stays free entry and the picker
-// beside it only suggests.
 const LANGUAGE_PATTERN = /^[a-z]{2,3}(-[A-Z]{2})?$/
 
-/** The system fields a gbfs binding is missing, empty for gtfs-rt. */
 export function missingSystemFields(values: FormValues): string[] {
   if (values.standard !== 'gbfs') return []
   return systemFieldsFor(values.version).filter((field) => !values.systemInfo[field]?.trim())
@@ -40,7 +30,6 @@ function malformedLanguage(values: FormValues): boolean {
   return values.standard === 'gbfs' && Boolean(language) && !LANGUAGE_PATTERN.test(language as string)
 }
 
-/** Every system field problem this form can name, per field. */
 export function systemFieldErrors(values: FormValues): Record<string, string> {
   const errors: Record<string, string> = {}
   for (const field of missingSystemFields(values)) errors[field] = 'This field is required.'
@@ -48,10 +37,6 @@ export function systemFieldErrors(values: FormValues): Record<string, string> {
   return errors
 }
 
-/**
- * The one problem worth showing, or null. Ordered so the reader fixes the thing
- * furthest up the form first rather than being sent back and forth.
- */
 export function submitError(values: FormValues): string | null {
   if (values.needs.query && values.queryId == null) {
     return 'Pick a source query before publishing.'
@@ -88,14 +73,6 @@ function wouldServeARetainedArtifact(values: FormValues): boolean {
   return values.onError !== 'block' || !values.retireOnFailure
 }
 
-/**
- *
- * Each standard carries exactly one of `staticGtfsRef` and `systemInfo` and
- * NULLS the other, because the API refuses a binding carrying both and the
- * database has a CHECK for each. `sourceColumn` is carried through rather than
- * re-sent as null: the endpoint is a whole-binding PUT, so a hardcoded null
- * here silently throws away a field this form offers no editor for.
- */
 export function buildInput(values: FormValues, initial: PublishedFeed | undefined): PublishedFeedInput {
   const isGbfs = values.standard === 'gbfs'
   const systemInfo: Record<string, string> = {}

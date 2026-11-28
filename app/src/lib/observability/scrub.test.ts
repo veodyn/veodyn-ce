@@ -34,10 +34,6 @@ describe('scrubProperties', () => {
     expect(out.$current_url).toBe('https://x.test/a')
   })
 
-  // `token` carries the project api_key and has no `$` prefix, so the allow-list
-  // redacted it and every event was dropped server-side while capture still
-  // answered 200. Nothing else in the suite would have caught that: the payload
-  // stayed well-formed and the loss happened after ingestion accepted it.
   it('keeps the ingestion token, which is not $-prefixed and is not optional', () => {
     const out = scrubProperties({ token: 'phc_realprojecttoken', customerName: 'Acme' })
     expect(out.token).toBe('phc_realprojecttoken')
@@ -77,8 +73,6 @@ describe('scrubEvent', () => {
     expect(scrubEvent({})).toEqual({})
   })
 
-  // The end-to-end shape of the bug: a real $pageleave went out with
-  // `api_key: "[redacted]"`, was answered 200, and was never stored.
   it('leaves an event still ingestable, token intact, after scrubbing', () => {
     const event = { properties: { token: 'phc_realprojecttoken', $host: 'app.test', rows: 500 } }
     expect(scrubEvent(event)?.properties).toEqual({

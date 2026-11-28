@@ -22,16 +22,10 @@ import { WORLD_VIEW, viewForFeatureCollection } from './choropleth-view'
 import { FILLABLE_PANEL_HEIGHT } from '../../lib/chart-marks'
 
 const LIGHT_STYLE = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
-// This map used to have no dark basemap at all, so a dark app got white
-// countries on a white page. useThemeTokenVersion below already re-bakes the
-// fill colours when the theme changes; the basemap under them was the one part
-// that never moved.
 const DARK_STYLE = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
 
 const NO_GEOJSON: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
-// The fill layer has to be named for MapLibre to hit-test it; without this the
-// hover event carries no features and the tooltip never opens.
 const INTERACTIVE_LAYERS = ['choropleth-fills']
 
 interface HoveredRegion {
@@ -51,13 +45,8 @@ export function ChoroplethRenderer({ visualization, data }: ChoroplethRendererPr
     [visualization.options]
   )
   const mapType = options.mapType ?? 'world-countries'
-  // Absent means the bundled map, so every choropleth saved before this option
-  // existed keeps its geometry source.
   const fromColumn = options.boundarySource === 'column'
   const hasColumns = Boolean(options.keyColumn && options.valueColumn)
-  // Gate the fetch on a valid config so the early degradation path never fires
-  // an unhandled request, and skip it entirely when the regions come from the
-  // result: there is no asset to load.
   const { data: geojson, isLoading, isError } = useVizGeoJson(mapType, { enabled: hasColumns && !fromColumn })
   const { root } = useVizEnvironment()
   const themeVersion = useThemeTokenVersion(root)
@@ -70,8 +59,6 @@ export function ChoroplethRenderer({ visualization, data }: ChoroplethRendererPr
       makeScale: (min, max) => getSequentialScaleHex(min, max, root),
       noValue: readCssVarHex('--muted', MUTED_FALLBACK_HEX, root),
     })
-    // themeVersion is not read in the body: it is the signal that the CSS
-    // custom properties this model resolved have changed underneath it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geojson, options, data, themeVersion, fromColumn, root])
 
@@ -111,8 +98,6 @@ export function ChoroplethRenderer({ visualization, data }: ChoroplethRendererPr
     return <div data-veodyn-part="empty" className="p-4 text-sm text-muted-foreground">Loading map geometry...</div>
   }
   if (fromColumn) {
-    // Regions with no value still say where the districts are, so only an empty
-    // set of them is an empty state here.
     if (model.featureCollection.features.length === 0) {
       return (
         <div data-veodyn-part="empty" className="p-4 text-sm text-muted-foreground">
@@ -156,8 +141,6 @@ export function ChoroplethRenderer({ visualization, data }: ChoroplethRendererPr
               closeOnClick={false}
               offset={8}
             >
-              {/* A text child, so a region name out of the result is shown and
-                  not interpreted. */}
               {hovered.text}
             </Popup>
           ) : null}

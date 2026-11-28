@@ -1,10 +1,5 @@
 'use client'
 
-// The Schedules nav item 404'd, while the data behind it was already there:
-// every query carries a Redash schedule, and /admin/outdated was reading it.
-// That page is admin-only and shows only what is late. This is the whole
-// picture, for everyone: what runs, how often, and whether it is keeping up.
-
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { CalendarClock } from 'lucide-react'
@@ -44,8 +39,6 @@ export default function SchedulesPage() {
   })
 
   const nothingScheduled = !isLoading && allScheduled.length === 0
-  // The reader gives up at a page cap. Saying so beats a monitoring screen that
-  // quietly leaves out the schedule someone came here to find.
   const truncated = data?.truncated === true
 
   return (
@@ -55,9 +48,6 @@ export default function SchedulesPage() {
         description="Every query with a refresh schedule, and whether it is keeping up."
       />
 
-      {/* Outside the branch below: the emptier the page looks, the more this
-          matters. "Nothing is scheduled" is the one claim an unread page must
-          not make on its own. */}
       {truncated && (
         <p role="status" className="mb-3 text-sm text-muted-foreground">
           This instance has more queries than this page reads, so some schedules may not be shown.

@@ -4,6 +4,5 @@ export interface NewQueryProposal {
   sql: string
   datasetTable?: string
   vizChoiceId: string
-  // As QueryProposal.vizOptions, and required for the same reason.
   vizOptions: Record<string, unknown>
 }

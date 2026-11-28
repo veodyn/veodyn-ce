@@ -1,14 +1,5 @@
 'use client'
 
-// The Data half of the Visual builder: the SELECT list (dimensions, measures),
-// the clause rows it delegates to visual-builder-clauses, and the row limit.
-// Presentational, so the owning VisualBuilder keeps the spec and the lock state
-// and this file stays a layout over them.
-//
-// How the answer is drawn is the other half, and it lives in
-// visual-builder-viz-picker. Row limit belongs here because it is how much data
-// to fetch; it used to share a row with the chart select, which is what made the
-// right-hand side of the card read as an empty panel with one control in it.
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -41,9 +32,6 @@ export interface VisualBuilderFieldsProps {
   filters: VisualFilter[]
   sort: VisualSort[]
   limit: string
-  /** Renders every control read-only. Nothing in the query editor sets it now
-   *  that Visual and PRO switch freely; it stays for a caller that needs a
-   *  frozen picker (a preview, a permissions-limited view). */
   disabled?: boolean
   onDimensionsChange: (next: string[]) => void
   onAggregatesChange: (next: VisualAggregate[]) => void
@@ -87,14 +75,6 @@ export function VisualBuilderFields(props: VisualBuilderFieldsProps) {
       >
         <div className="flex flex-wrap gap-2">
           {dimensionOptions.map((column) => {
-            // These chips are the SELECT list, so which ones are on is the
-            // single most important thing this section shows. `secondary` made
-            // that nearly invisible: #F0EDE6 on a #F7F5F0 background is a ~3%
-            // step, and it dropped the chip's border rather than adding
-            // anything. `--muted` is that same #F0EDE6, so hovering an
-            // unselected chip rendered it exactly like a selected one.
-            // `default` inverts the chip, which survives grayscale and any
-            // colour vision.
             const selected = dimensions.includes(column.name)
             return (
               <Button

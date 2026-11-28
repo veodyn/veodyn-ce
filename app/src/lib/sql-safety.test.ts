@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { AppError } from '@/lib/errorIds'
 import { assertSafeSqlIdentifier, isNumericSqlType, isSafeSqlIdentifier, quoteSqlLiteral } from './sql-safety'
 
-// Every one of these has to be refused as an identifier. They are the shapes a
-// field name would have to take to break out of its syntactic position.
 const ATTACK_IDENTIFIERS: Array<[label: string, value: string]> = [
   ['single quote', "route_id'"],
   ['doubled quote', "route_id''"],
@@ -67,8 +65,6 @@ describe('assertSafeSqlIdentifier', () => {
   })
 })
 
-// Reverses the escaping quoteSqlLiteral applies, so a test can assert the
-// literal still means exactly what the user typed.
 function unquote(literal: string): string {
   expect(literal.startsWith("'")).toBe(true)
   expect(literal.endsWith("'")).toBe(true)
@@ -94,7 +90,6 @@ describe('quoteSqlLiteral', () => {
   it.each(VALUES)('wraps %j in exactly one literal that round-trips', (value) => {
     const literal = quoteSqlLiteral(value)
     expect(unquote(literal)).toBe(value)
-    // No unescaped quote and no unescaped backslash can survive inside.
     expect(literal.slice(1, -1).replace(/''/g, '').replace(/\\\\/g, '')).not.toMatch(/['\\]/)
   })
 
@@ -128,8 +123,6 @@ describe('isNumericSqlType', () => {
   })
 
   it('does not treat an array of a numeric element as a numeric column', () => {
-    // Array(Int32) is not a number: aggregating it with sum() is a type error.
-    // Only nullability / cardinality wrappers are transparent; arrays are not.
     expect(isNumericSqlType('Array(Int32)')).toBe(false)
     expect(isNumericSqlType('Array(Float64)')).toBe(false)
     expect(isNumericSqlType('Nullable(Array(Int32))')).toBe(false)

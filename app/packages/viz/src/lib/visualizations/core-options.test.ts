@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { CORE_PUBLIC_OPTIONS, NAMED_COLUMNS } from './core-options'
 import { sanitizeOptions } from './option-schema'
 
-// An option the schema does not name is stripped from a public or embedded
-// report, so the reader gets a visualization missing the half of its
-// configuration that decides what it draws.
 describe('CHOROPLETH public options', () => {
   it('keeps a geometry-column choropleth intact through the public round-trip', () => {
     const saved = {
@@ -34,9 +31,6 @@ describe('CHOROPLETH public options', () => {
     })
   })
 
-  // geometryColumn holds a column name, so it belongs with the other named
-  // columns: a name the query stopped returning has to be reported, not drawn
-  // as an empty map.
   it('validates geometryColumn as a named column', () => {
     expect(NAMED_COLUMNS.CHOROPLETH.map((entry) => entry.key)).toContain('geometryColumn')
   })

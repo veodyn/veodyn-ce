@@ -19,10 +19,6 @@ afterEach(() => {
 
 describe('list_dashboards', () => {
   it('filters by name here rather than trusting Redash search', async () => {
-    // The dashboard `q` parameter is backed by a search index that a working
-    // instance can have empty: on the local stack it returns nothing even for
-    // an exact dashboard name, while query search works. Filtering over the
-    // pages costs a request or two and answers the same on every instance.
     const spy = mockFetchSequence([
       json({
         count: 3,
@@ -115,9 +111,6 @@ describe('get_dashboard', () => {
   })
 
   it('resolves a slug to an id first, because the endpoint takes only ids', async () => {
-    // Handing the slug straight to Redash puts it into WHERE dashboards.id =
-    // 'network' and the request dies as a Postgres cast error behind an HTML
-    // 500. Verified against a live instance.
     const spy = mockFetchSequence([
       json({ count: 1, results: [{ id: 4, name: 'Network', slug: 'network' }] }),
       json({ id: 4, name: 'Network', slug: 'network' }),
@@ -126,9 +119,6 @@ describe('get_dashboard', () => {
 
     const result = await getDashboard({ dashboard: 'network' }, CREDENTIAL)
 
-    // Read from the list rather than searched: Redash's dashboard `q` is backed
-    // by an index that a working instance can have empty, and it returns
-    // nothing there even for an exact name. Verified against a live instance.
     expect(String(spy.mock.calls[0][0])).toContain('/api/dashboards?page=1')
     expect(String(spy.mock.calls[0][0])).not.toContain('q=')
     expect(String(spy.mock.calls[1][0])).toBe(`${REDASH}/api/dashboards/4`)
@@ -145,8 +135,6 @@ describe('get_dashboard', () => {
   })
 
   it('never puts a caller string into the dashboard path', async () => {
-    // Only a value that is all digits reaches /api/dashboards/<id>; anything
-    // else is matched against the list first, so a path cannot be traversed.
     const spy = mockFetchSequence([json({ count: 0, results: [] })])
     const { getDashboard } = await loadDashboardTools()
 

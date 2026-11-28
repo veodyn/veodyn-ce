@@ -29,7 +29,6 @@ describe('VisualBuilder', () => {
     const user = userEvent.setup()
     const { onCompile } = renderBuilder()
 
-    // Non-numeric columns are the dimensions; numeric ones are not offered there.
     expect(await screen.findByRole('button', { name: 'line' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'service_date' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'trips' })).not.toBeInTheDocument()
@@ -39,35 +38,24 @@ describe('VisualBuilder', () => {
     expect(screen.getByRole('button', { name: 'Add sort' })).toBeEnabled()
     expect(screen.getByLabelText('Row limit')).toHaveValue(100)
 
-    // How to draw the answer is a group of picture tiles rather than a select of
-    // type names, and it starts on the plainest of them.
     expect(screen.getByRole('radiogroup', { name: 'Visualization type' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Table' })).toBeChecked()
     expect(await composedSql(user, onCompile)).toBe('SELECT *\nFROM trips_daily\nLIMIT 100')
   })
 
-  // The card asks two questions, and it used to run them together in one column
-  // with the visualization choice as a select at the bottom.
   it('separates what to fetch from how to show it', async () => {
     renderBuilder()
 
     const data = await screen.findByRole('region', { name: 'Data' })
     const visualization = screen.getByRole('region', { name: 'Visualization' })
 
-    // Row limit is how much to fetch, so it belongs with the fields, not beside
-    // the picker where it used to sit.
     expect(data).toContainElement(screen.getByLabelText('Row limit'))
     expect(data).toContainElement(screen.getByRole('button', { name: 'Add measure' }))
     expect(visualization).toContainElement(screen.getByRole('radio', { name: 'Table' }))
 
-    // The composed SQL is no longer shown: Run and the SQL editor are where the
-    // query leaves, and a read-only copy of it was furniture in between.
     expect(screen.queryByRole('region', { name: 'Generated SQL' })).not.toBeInTheDocument()
   })
 
-  // A draft can outlive the build that wrote it. The run already answers a
-  // stale visualization id with the table; the picker has to say the same thing
-  // rather than showing nothing checked at all.
   it('falls back to the table when the draft names a visualization it no longer offers', async () => {
     renderWithProviders(
       <VisualBuilder
@@ -83,11 +71,6 @@ describe('VisualBuilder', () => {
   })
 
   it('shows a picked dimension as picked, in more than a tint', async () => {
-    // The chips ARE the SELECT list, so which are on is the main thing this
-    // section says. The on state used to be `secondary`: #F0EDE6 against a
-    // #F7F5F0 background, a step small enough to read as "nothing is
-    // selected" next to compiled SQL that said otherwise. `--muted` is that
-    // same #F0EDE6, so an unselected chip under the cursor looked selected.
     const user = userEvent.setup()
     renderBuilder()
 
@@ -98,8 +81,6 @@ describe('VisualBuilder', () => {
     await user.click(chip)
 
     expect(chip).toHaveAttribute('aria-pressed', 'true')
-    // Inverted, not tinted: the fill is the primary token and the text flips
-    // with it, which survives grayscale and any colour vision.
     expect(chip).toHaveClass('bg-primary', 'text-primary-foreground')
     expect(chip.className).not.toBe(unpicked)
     expect(chip).not.toHaveClass('bg-secondary')
@@ -165,7 +146,6 @@ describe('VisualBuilder', () => {
       'SELECT line, sum(trips) AS sum_trips\nFROM trips_daily\nGROUP BY line\nORDER BY sum_trips desc\nLIMIT 25'
 
     await user.click(screen.getByRole('button', { name: 'Run' }))
-    // Bar is a CHART carrying the shape as an option, not a type of its own.
     expect(onCompile).toHaveBeenCalledWith(expected, {
       type: 'CHART',
       name: 'Bar',

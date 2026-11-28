@@ -1,11 +1,5 @@
 import type { Capture } from '@/types/capture'
 
-// Capture ids match the freshness.captureId values on this pack's catalog
-// datasets. Order, cadences, receipt timestamps and the status sequence are
-// independent of the private tenant pack's capture list on purpose: this file
-// used to carry the same order, the same cadences and the same timestamps down
-// to the minute, which let the two packs be diffed against each other row by
-// row.
 export const mockCaptures: Capture[] = [
   {
     id: 'bikeshare-gbfs',

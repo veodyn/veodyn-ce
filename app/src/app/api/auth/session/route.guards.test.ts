@@ -1,9 +1,4 @@
 // @vitest-environment node
-//
-// The refusal paths of the session check, plus the one rule the route's own
-// header states: it must NEVER authenticate with an API key, because this
-// round-trip is how the app decides who the caller is. A key would make every
-// caller look like the key's owner.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -27,7 +22,6 @@ function sessionRequest(cookie?: string) {
   )
 }
 
-/** Headers of the nth outbound fetch, as a plain lowercased-key record. */
 function outboundHeaders(mock: ReturnType<typeof vi.fn>, index = 0): Record<string, string> {
   const call = mock.mock.calls[index] as [string, RequestInit] | undefined
   if (!call) throw new Error(`Expected an outbound fetch at index ${index}`)
@@ -45,7 +39,6 @@ describe('session route refusals', () => {
 
     expect(res.status).toBe(503)
     expect(await res.json()).toEqual({ message: 'REDASH_URL not configured.' })
-    // A blank base URL would otherwise make this a relative fetch.
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -54,8 +47,6 @@ describe('session route refusals', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const { GET } = await loadRoute('https://redash.example')
-    // A `redash_api_key` cookie on its own must not stand in for a session:
-    // that is exactly the substitution this route may not make.
     const res = await GET(sessionRequest('redash_api_key=key-456'))
 
     expect(res.status).toBe(401)
@@ -106,7 +97,6 @@ describe('session route refusals', () => {
     expect(fetchMock.mock.calls[0]?.[0]).toBe('https://redash.example/api/session')
     const headers = outboundHeaders(fetchMock)
     expect(headers['cookie']).toBe('session=session-123')
-    // The whole point of this route: identity comes from the caller's cookie.
     expect(headers['authorization']).toBeUndefined()
   })
 })

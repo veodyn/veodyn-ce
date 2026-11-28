@@ -3,18 +3,6 @@ import { describe, expect, it } from 'vitest'
 import type { MockVisualization, QueryResultData } from '../../types/viz-data'
 import { HeatmapRenderer } from './heatmap-renderer'
 
-// Task 5 fix round 2, important finding 1: role="grid" requires its owned
-// children to be row (or rowgroup), and role="row" requires its owned
-// children to be gridcell/columnheader/rowheader. The first round's fix
-// added role="grid" and role="gridcell" but stopped one level short: the
-// column-header band was never wrapped in its own role="row", the column
-// headers carried no role at all, and the y-axis labels were plain,
-// role-less divs where the ARIA grid pattern calls for role="rowheader".
-// Nothing in the suite asserted role="row" at all, so none of that gap was
-// caught. This file tests the STRUCTURE (row/columnheader/rowheader counts),
-// not just that a value-bearing cell can be found by its label, which is
-// heatmap-renderer-interaction.test.tsx's concern instead.
-
 const visualization: MockVisualization = {
   id: 1,
   type: 'HEATMAP',
@@ -48,18 +36,10 @@ describe('HeatmapRenderer grid structure', () => {
     render(<HeatmapRenderer visualization={visualization} data={data} />)
 
     const grid = screen.getByRole('grid')
-    // 2 distinct periods (Morning, Evening) plus the column-header band.
     expect(within(grid).getAllByRole('row')).toHaveLength(3)
   })
 
   it('has ONLY role="row" elements as the direct children of role="grid"', () => {
-    // within(grid).getAllByRole('row') above counts DESCENDANTS, so it never
-    // asserts the grid's OWN children are only rows: a bare, role-less
-    // <div/> re-added as a direct child of the grid (the exact original
-    // defect this whole file exists to catch) still passes that count,
-    // since the bug does not remove or duplicate any row, it just adds an
-    // extra, unrelated child alongside them. Checking element.children
-    // directly is the only way to see that.
     render(<HeatmapRenderer visualization={visualization} data={data} />)
 
     const grid = screen.getByRole('grid')
@@ -71,12 +51,6 @@ describe('HeatmapRenderer grid structure', () => {
   })
 
   it('has ONLY gridcell/columnheader/rowheader elements as the direct children of each row', () => {
-    // The mirror of the grid-children test above, one level down, and now the
-    // likelier regression of the two: the header band is itself a role="row",
-    // so a bare <div/> re-added inside a row (a spacer, a wrapper around the
-    // labels) is invalid ARIA in exactly the way the original defect was. The
-    // count-based tests below cannot see it: getAllByRole('gridcell') and
-    // friends count what IS there, never what else is.
     render(<HeatmapRenderer visualization={visualization} data={data} />)
 
     const grid = screen.getByRole('grid')
@@ -92,12 +66,6 @@ describe('HeatmapRenderer grid structure', () => {
   })
 
   it('never nests one role="row" inside another', () => {
-    // The count-based tests above locate "the row" via
-    // element.closest('[role="row"]'), which finds the NEAREST ancestor row
-    // regardless of whether a second, outer role="row" also wraps it; a
-    // future regression that wrapped a row in another row-role element could
-    // still report plausible counts from those tests alone. Asserting no
-    // row contains another row directly rules that shape out.
     render(<HeatmapRenderer visualization={visualization} data={data} />)
 
     const grid = screen.getByRole('grid')
@@ -112,7 +80,6 @@ describe('HeatmapRenderer grid structure', () => {
 
     const headerRow = screen.getByRole('columnheader', { name: 'Monday' }).closest('[role="row"]')
     expect(headerRow).not.toBeNull()
-    // The blank corner cell (no accessible name) plus Monday and Tuesday.
     expect(within(headerRow as HTMLElement).getAllByRole('columnheader')).toHaveLength(3)
   })
 

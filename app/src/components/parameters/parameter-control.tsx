@@ -15,20 +15,13 @@ import { QueryBasedDropdown } from './query-based-dropdown'
 
 interface ParameterControlProps {
   parameter: MockQueryParameter
-  /** Id for the control the parameter's label points at. */
   id: string
   value: unknown
   onChange: (value: unknown) => void
 }
 
-/** Sentinel for the "not a preset, pick the dates yourself" option. */
 const CUSTOM = 'custom'
 
-/**
- * The `<input type>` and step for a date-ish parameter. `datetime-local` covers
- * both datetime types; only the step differs, since a control without one
- * silently drops the seconds the query asked for.
- */
 function dateInputProps(type: string): { type: string; step?: string } {
   if (type === 'date' || type === 'date-range') return { type: 'date' }
   if (type === 'datetime-with-seconds' || type === 'datetime-range-with-seconds') {
@@ -56,9 +49,6 @@ function RangeControl({ parameter, value, onChange }: Omit<ParameterControlProps
   }
 
   return (
-    // A group rather than a single labelled control: there are up to three
-    // inputs here, so the title names the set and each input carries its own
-    // accessible name. A <Label htmlFor> could only ever point at one of them.
     <div role="group" aria-label={title} className="flex flex-col gap-1">
       <span className="text-xs text-muted-foreground">{title}</span>
       <div className="flex items-center gap-2">
@@ -78,9 +68,6 @@ function RangeControl({ parameter, value, onChange }: Omit<ParameterControlProps
             ))}
           </SelectContent>
         </Select>
-        {/* Hidden rather than disabled while a preset is active: a preset has no
-            fixed dates to show, so filled-in boxes would be a guess and empty
-            ones would read as a range that failed to load. */}
         {!presetKey && (
           <>
             <Input
@@ -114,21 +101,11 @@ export function ParameterControl({ parameter, id, value, onChange }: ParameterCo
 
   const isQueryWidget = parameter.type === 'query' && parameter.queryId
   const isDate = parameter.type === 'date' || parameter.type.startsWith('datetime')
-  // Redash offers "allow multiple values" on enum and query parameters only,
-  // and marks it by giving the definition a multiValuesOptions object. The
-  // prefix/suffix/separator it carries are applied by the backend from the
-  // query's schema, so this control collects a list and joins nothing.
   const isMulti = Boolean(parameter.multiValuesOptions)
   const selected = Array.isArray(value) ? value : []
 
   return (
     <div className="flex flex-col gap-1">
-      {/* Every branch below sets `id={id}` on its own real control
-          (QueryBasedDropdown forwards it onto its SelectTrigger, the same
-          mechanism the Select/Input branches use), so the Label only ever needs
-          `htmlFor` here, never its own `id`. Giving the Label an id equal to
-          `id` too would collide with the control's and make `for` resolve back
-          to the label itself. */}
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {title}
       </Label>

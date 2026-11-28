@@ -8,7 +8,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import { QueryEditorHeader } from './query-editor-header'
 
-// A saved query renders QuerySourceMenu, which calls useRouter.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => '/queries/7',
@@ -28,12 +27,10 @@ function seedQuery(overrides: Partial<MockQuery>): MockQuery {
     tags: [],
     ...overrides,
   }
-  // The header writes through the real useUpdateQuery, which lands here.
   useMockDataStore.setState({ queries: [query] })
   return query
 }
 
-/** What the write left behind, rather than what the component claims it sent. */
 function storedTags(): string[] | undefined {
   return useMockDataStore.getState().queries.find((q) => q.id === QUERY_ID)?.tags
 }
@@ -82,8 +79,6 @@ describe('tagging from the query editor header', () => {
     expect(storedTags()).toEqual(['rail', 'ridership'])
   })
 
-  // The same regression the detail page guards: the editor is the other surface
-  // that can write a query's tags, so a hub deleted from here is just as gone.
   it('keeps a domain tag through a round trip that adds an unrelated tag', async () => {
     const user = userEvent.setup()
     const query = seedQuery({ tags: ['domain:rail', 'ridership'] })
@@ -107,9 +102,6 @@ describe('tagging from the query editor header', () => {
   })
 
   it('stays editable for an admin', async () => {
-    // Built the way the session response builds it. A hand-rolled object cast
-    // to CurrentUser has no canEdit method, and the source menu in this header
-    // calls it, so the cast took the whole header down rather than fail here.
     useAuthStore.setState({
       currentUser: buildCurrentUser({
         id: 9,
@@ -124,8 +116,6 @@ describe('tagging from the query editor header', () => {
     expect(screen.getByRole('button', { name: 'Add Tag' })).toBeInTheDocument()
   })
 
-  // There is no id to POST to before the first save, so an add control here
-  // would be a button whose write goes nowhere.
   it('leaves tags read only on a query that has not been saved yet', () => {
     const query = seedQuery({ tags: ['rail'] })
     renderHeader(query, undefined)

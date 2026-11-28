@@ -15,7 +15,6 @@ interface EditorControlsProps {
   isDirty: boolean
   autoLimit: boolean
   onAutoLimitChange: (value: boolean) => void
-  /** Hidden for non-SQL data sources: LIMIT is not a thing their query text has. */
   showAutoLimit: boolean
 }
 
@@ -34,12 +33,6 @@ export function EditorControls({
 
   return (
     <div className="flex items-center gap-2 px-3 py-2 border-b bg-card">
-      {/* "Run", the same word the Visual builder's button uses, because it is
-          the same action: send the SQL to the data source and land the rows in
-          the pane below. This said "Execute" while Visual said "Run", so one
-          editor asked for two verbs depending on which half you were in. The
-          props and hooks around it stay `execute`: that is Redash's own word
-          for the API call, and it is not read by anyone using the product. */}
       <Button onClick={onExecute} disabled={isExecuting}>
         {isExecuting ? (
           <Loader2 className="h-4 w-4 animate-spin" />

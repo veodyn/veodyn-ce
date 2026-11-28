@@ -1,7 +1,3 @@
-// The page reader gives up at a cap, and the warning that says so was rendered
-// inside the "we found some" branch. So the one case where an unread page is
-// genuinely dangerous, finding nothing, was the case that showed no warning and
-// stated "no query has a refresh schedule yet" as fact.
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { renderWithProviders } from '@/test/utils'

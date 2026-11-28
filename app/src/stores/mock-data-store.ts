@@ -20,20 +20,6 @@ import { createConnectorSlice, type ConnectorSlice } from './connector-slice'
 import { createPublishedFeedSlice, type PublishedFeedSlice } from './published-feed-slice'
 import { createContributedSlices, type ContributedSlices } from './generated-mock-slices'
 
-/**
- * What this store holds in every build, with no feature installed. The capture
- * cadence writes in ./capture-slice.ts are part of it: captures are community,
- * and that file is a size split rather than a CE/EE one.
- *
- * Everything an installed feature adds is `ContributedSlices`, which is generated:
- * a descriptor names its slice module as a string (`mockSlices` in
- * src/features/types.ts) and the generator emits the static import, because a
- * slice carries ACTIONS and an action cannot arrive through a deferred loader in
- * time for a store built with `create()` at module scope. Rows still arrive
- * through `mockData` and `hydrateMockData` below. An intersection rather than an
- * interface with an extends clause, because a build with no feature has nothing to
- * name in one, so `state.kpis` does not compile without the KPI feature.
- */
 interface MockDataCore {
   queries: MockQuery[]
   dashboards: MockDashboard[]
@@ -44,72 +30,49 @@ interface MockDataCore {
   destinations: MockDestination[]
   querySnippets: MockQuerySnippet[]
   queryResults: Record<number, MockQueryResult>
-  // Redash-owned kinds are keyed by id, the sidecar-owned ones by slug. `sidecar`
-  // is an open map rather than a property per kind, because which kinds a build
-  // can star is a property of which features are installed. Its keys are the
-  // singular kinds the wire uses; see src/features/favorite-kinds.ts.
   favorites: { queries: number[]; dashboards: number[]; sidecar: Record<string, string[]> }
-  /**
-   * Who has been granted access to each object, by id. Mock mirror of Redash's
-   * /api/<type>/<id>/acl, so the permissions dialog has somewhere to write.
-   */
   accessGrants: { queries: Record<number, number[]>; dashboards: Record<number, number[]> }
-  // Data Catalog: read-only in the MVP, no CRUD actions below.
   datasets: Dataset[]
   domainHubs: DomainHub[]
   annotations: Annotation[]
 
-  // Queries
   addQuery: (query: MockQuery) => void
-  // No deleteQuery: Redash's DELETE archives, which is an is_archived update.
   updateQuery: (id: number, updates: Partial<MockQuery>) => void
 
-  // Dashboards
   addDashboard: (dashboard: MockDashboard) => void
   updateDashboard: (id: number, updates: Partial<MockDashboard>) => void
   deleteDashboard: (id: number) => void
 
-  // Data Sources
   addDataSource: (ds: MockDataSource) => void
   updateDataSource: (id: number, updates: Partial<MockDataSource>) => void
   deleteDataSource: (id: number) => void
 
-  // Alerts
   addAlert: (alert: MockAlert) => void
   updateAlert: (id: number, updates: Partial<MockAlert>) => void
   deleteAlert: (id: number) => void
 
-  // Users
   addUser: (user: MockUser) => void
   updateUser: (id: number, updates: Partial<MockUser>) => void
 
-  // Groups
   addGroup: (group: MockGroup) => void
   deleteGroup: (id: number) => void
 
-  // Destinations
   addDestination: (dest: MockDestination) => void
   updateDestination: (id: number, updates: Partial<MockDestination>) => void
   deleteDestination: (id: number) => void
 
-  // Query Snippets
   addQuerySnippet: (snippet: MockQuerySnippet) => void
   updateQuerySnippet: (id: number, updates: Partial<MockQuerySnippet>) => void
   deleteQuerySnippet: (id: number) => void
 
-  // Annotations
   addAnnotation: (annotation: Annotation) => void
   deleteAnnotation: (id: number) => void
 
-  // Favorites
   toggleFavorite: (type: 'queries' | 'dashboards', id: number) => void
-  // Separate from toggleFavorite rather than a widened signature: these ids are
-  // slugs, and the objects carry no is_favorite field to keep in step.
   toggleVeodynFavorite: (kind: string, id: string) => void
   grantAccess: (type: 'queries' | 'dashboards', id: number, userId: number) => void
   revokeAccess: (type: 'queries' | 'dashboards', id: number, userId: number) => void
 
-  // Next ID helper
   nextId: (collection: 'queries' | 'dashboards' | 'dataSources' | 'alerts' | 'users' | 'groups' | 'destinations' | 'querySnippets' | 'annotations') => number
 }
 
@@ -120,8 +83,6 @@ export type MockDataState = MockDataCore &
   ContributedSlices
 
 export const useMockDataStore = create<MockDataState>((set, get, store) => ({
-  // ORDER IS BEHAVIOUR: a key two slices both declare resolves to whichever is
-  // spread last. Contributed first, then community.
   ...createContributedSlices(set, get, store),
   ...createCaptureSlice(set, get, store),
   ...createConnectorSlice(set, get, store),
@@ -141,12 +102,8 @@ export const useMockDataStore = create<MockDataState>((set, get, store) => ({
   favorites: {
     queries: mockQueries.filter((q) => q.is_favorite).map((q) => q.id),
     dashboards: mockDashboards.filter((d) => d.is_favorite).map((d) => d.id),
-    // Nothing starred to begin with, and empty rather than a key per installed
-    // kind: every reader defaults a missing kind to no stars.
     sidecar: {},
   },
-  // Nothing is granted to begin with: an object starts owned by its author and
-  // shared with nobody.
   accessGrants: { queries: {}, dashboards: {} },
 
   addQuery: (query) => set((s) => ({ queries: [...s.queries, query] })),
@@ -248,8 +205,6 @@ export const useMockDataStore = create<MockDataState>((set, get, store) => ({
 
   toggleVeodynFavorite: (kind, id) =>
     set((s) => {
-      // Defaulted, because the map starts empty: the first star of a kind
-      // creates its list rather than finding one waiting.
       const current = s.favorites.sidecar[kind] ?? []
       const next = current.includes(id) ? current.filter((fid) => fid !== id) : [...current, id]
       return { favorites: { ...s.favorites, sidecar: { ...s.favorites.sidecar, [kind]: next } } }
@@ -284,6 +239,4 @@ export const useMockDataStore = create<MockDataState>((set, get, store) => ({
   },
 }))
 
-// Resolves once the installed features' fixtures are in. Every collection above
-// already reads as an array before it does; see mock-data-hydration.ts.
 export const mockDataReady = hydrateMockData(useMockDataStore)

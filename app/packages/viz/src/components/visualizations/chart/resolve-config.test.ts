@@ -22,8 +22,6 @@ function visualizationWithOptions(
   }
 }
 
-// Aliases used by the indexing-migration tests below, named after what each
-// constructs rather than reusing the generic helper name throughout.
 const vizWithOptions = visualizationWithOptions
 
 function vizWithSeriesOption(seriesOptions: RedashSeriesOptions): MockVisualization {
@@ -48,9 +46,6 @@ const dateData: QueryResultData = {
   ],
 }
 
-// The same inference, written out as a mapping the chart editor shows and saves.
-// It has to agree with resolveChartConfig above: two copies of this rule is how
-// the editor came to describe a chart as unconfigured while the preview drew it.
 describe('inferChartColumnMapping', () => {
   it('maps the inferred x and every inferred y, and nothing else', () => {
     expect(inferChartColumnMapping(dateData)).toEqual({ day: 'x', hits: 'y', rate: 'y' })
@@ -68,8 +63,6 @@ describe('inferChartColumnMapping', () => {
     expect(inferChartColumnMapping(data)).toEqual({ category: 'x', trips: 'y' })
   })
 
-  // Half a mapping takes the fallback away without standing in for it, so with
-  // nothing to plot this writes nothing and leaves resolveChartConfig in charge.
   it.each([
     { label: 'no numeric column', columns: [{ name: 'name', friendly_name: 'Name', type: 'string' }] },
     { label: 'no columns at all', columns: [] },
@@ -87,10 +80,6 @@ describe('resolveChartConfig', () => {
     expect(config.effectiveYCols).toEqual(['hits', 'rate'])
   })
 
-  // Taking the first column as x is only right while it leaves something to
-  // plot. A query whose aggregate comes first ('SELECT count(*), category')
-  // spent that one numeric column on the x axis, so the y set came out empty and
-  // the chart drew an axis pair over nothing.
   it('does not spend the only numeric column on the x axis', () => {
     const data: QueryResultData = {
       columns: [
@@ -105,8 +94,6 @@ describe('resolveChartConfig', () => {
     expect(config.effectiveYCols).toEqual(['trips'])
   })
 
-  // Nothing numeric at all: there is no arrangement that plots, so the first
-  // column stays the x rather than the rule reaching for a stand-in.
   it('keeps the first column as x when no column is numeric', () => {
     const data: QueryResultData = {
       columns: [
@@ -185,8 +172,6 @@ describe('resolveChartConfig', () => {
   )
 
   it('reads timestamps out of a column the runner typed as a string', () => {
-    // ClickHouse DateTime64(3) arrives as TYPE_STRING, so the declared type
-    // says nothing and the values have to answer for themselves.
     const data: QueryResultData = {
       columns: [
         { name: 'when', friendly_name: 'When', type: 'string' },
@@ -271,12 +256,6 @@ describe('resolveChartConfig', () => {
   })
 
   it('turns indexed off when stacking is on, even though the stored option or the migration says otherwise', () => {
-    // Two places used to compute "is this chart actually indexed" and
-    // disagree: buildChartData skipped indexing while stacking was on, but
-    // the renderers showed the indexed axis label from config.indexed alone.
-    // So indexed plus stack drew raw magnitudes under an indexed label.
-    // Resolving the effective value once, here, means config.indexed can be
-    // trusted everywhere else without rechecking stacking.
     const configFromExplicitOption = resolveChartConfig(
       vizWithOptions({ indexed: true, series: { stacking: 'stack' } }),
       dateData,
@@ -294,12 +273,6 @@ describe('resolveChartConfig', () => {
   })
 
   it('never indexes a scatter chart, since indexing to 100 is not implemented for scatter (see ScatterChart and the chart editor)', () => {
-    // A scatter's y values are not a series over an ordered x, so "indexed
-    // to its first value" has no clear meaning there, and ScatterChart plots
-    // data.rows directly rather than the indexed chartData. config.indexed
-    // must reflect that, or a saved chart carrying an explicit indexed
-    // option or a migration signal (a yRight mapping, a per-series right
-    // axis) would claim to be indexed while doing nothing about it.
     const configFromExplicitOption = resolveChartConfig(
       vizWithOptions({ globalSeriesType: 'scatter', indexed: true }),
       dateData,
@@ -314,14 +287,6 @@ describe('resolveChartConfig', () => {
   })
 
   it('never indexes a pie chart, since a pie has slices at one point in time, not a series over an ordered x (see PieChart and the chart editor)', () => {
-    // A pie chart has no series over an ordered x, so "indexed to its first
-    // nonzero value" has no clear meaning there, same as scatter. PieChart
-    // plots and tabulates data.rows directly rather than the indexed
-    // chartData ChartRenderer computes, so a config that claimed indexed
-    // would attach the "indexed to 100" caption and column suffix to raw
-    // values. Reachable through saved JSON: switching a stored line chart's
-    // type to pie preserves the other stored options, and pie hides the
-    // Index control, so nothing in the editor lets an author turn it back off.
     const configFromExplicitOption = resolveChartConfig(
       vizWithOptions({ globalSeriesType: 'pie', indexed: true }),
       dateData,
@@ -336,9 +301,6 @@ describe('resolveChartConfig', () => {
   })
 
   it('does not rewrite the stored options', () => {
-    // The migration reads old fields to infer a new one. Writing the inferred
-    // value back would mean a rollback of this phase could not restore the old
-    // rendering from the saved JSON.
     const viz = vizWithSeriesOption({ yAxis: 1 })
     const before = structuredClone(viz.options)
 

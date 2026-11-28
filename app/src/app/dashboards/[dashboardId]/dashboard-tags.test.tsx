@@ -7,8 +7,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import DashboardViewPage from '@/app/dashboards/[dashboardId]/page'
 
-// The page routes to the new report after "Promote to report", so it calls
-// useRouter on every render and needs an app router in the test environment.
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
@@ -22,8 +20,6 @@ function seedDashboard(overrides: Partial<MockDashboard>) {
     id: DASHBOARD_ID,
     name: 'Transit Overview',
     can_edit: true,
-    // No widgets: nothing here is about the grid, and each widget pulls a query
-    // result behind it.
     widgets: [],
     tags: [],
     ...overrides,
@@ -31,7 +27,6 @@ function seedDashboard(overrides: Partial<MockDashboard>) {
   useMockDataStore.setState({ dashboards: [dashboard] })
 }
 
-/** What the write left behind, rather than what the component claims it sent. */
 function storedTags(): string[] | undefined {
   return useMockDataStore.getState().dashboards.find((d) => d.id === DASHBOARD_ID)?.tags
 }
@@ -64,16 +59,10 @@ afterEach(() => {
 })
 
 describe('tagging a dashboard', () => {
-  // Tagging used to require entering Edit mode, which is a widget-arranging
-  // session. Labelling a dashboard is not part of its layout, and putting the
-  // one behind the other is why almost nothing carried tags.
   it('offers the add control without entering Edit mode', async () => {
     seedDashboard({ tags: ['rail'] })
     await renderPage()
 
-    // The Edit button being on screen is the proof that this is the view mode:
-    // in an edit session the toolbar shows "Done Editing" instead. Without this
-    // the test would pass against a page that had silently started in Edit.
     expect(await screen.findByRole('button', { name: /^Edit$/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Done Editing/ })).not.toBeInTheDocument()
 
@@ -91,9 +80,6 @@ describe('tagging a dashboard', () => {
     expect(storedTags()).toEqual(['rail', 'ridership'])
   })
 
-  // The regression that matters most: `domain:` tags build the domain hubs, so
-  // a save assembled from the visible chips alone deletes one every time
-  // somebody adds an unrelated label.
   it('keeps a domain tag through a round trip that adds an unrelated tag', async () => {
     const user = userEvent.setup()
     seedDashboard({ tags: ['domain:rail', 'ridership'] })

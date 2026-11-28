@@ -6,13 +6,7 @@ import { chatStreamUrl } from '@/services/ai/chat-client'
 
 export interface TurnStreamHandlers {
   onFrame: (turnId: string, frame: ChatFrame) => void
-  /** The server sent something the wire schema refuses. A real protocol failure: not worth reconnecting over. */
   onInvalid: (turnId: string) => void
-  /**
-   * The connection closed without a terminal frame. This is the common case for an
-   * idle long poll going quiet, not proof the turn is dead, so it is the caller's job
-   * to reconcile against the server before deciding whether to give up.
-   */
   onDisconnected: (turnId: string) => void
 }
 

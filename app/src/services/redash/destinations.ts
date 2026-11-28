@@ -1,14 +1,3 @@
-/**
- * Alert destinations against the real Redash backend.
- *
- * `created_at` is not part of the wire shape, and the list endpoint omits
- * `options` entirely: `NotificationDestination.to_dict()` only serialises them
- * under `all=True`, which just the single-destination read passes. Anything
- * that needs a destination's configuration (an edit form, a config summary)
- * has to call `get()`, never pick the item out of `list()`, whose `options` is
- * an empty object standing in for a field the backend never sent.
- */
-
 import { redashApi, ApiError } from '@/services/api-client'
 import type { MockDestination } from '@/lib/mock-data'
 
@@ -27,14 +16,6 @@ export interface RedashDestinationType {
   configuration_schema: Record<string, unknown>
 }
 
-/**
- * The body `POST /destinations/<id>` requires.
- *
- * All three fields are mandatory because the handler reads `req["type"]`,
- * `req["name"]` and `req["options"]` with no `require_fields` guard, so a
- * missing key is a KeyError, not a partial update. Optional fields here would
- * let a caller send `{name}` alone and get a 500 from the backend.
- */
 export interface DestinationUpdate {
   name: string
   type: string

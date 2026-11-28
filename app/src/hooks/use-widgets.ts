@@ -21,7 +21,6 @@ export function useCreateWidget() {
       if (USE_REAL_API) {
         return widgetsService.createWidget({
           dashboard_id: dashboardId,
-          // Must be present — null for text widgets
           visualization_id: widgetData.visualization?.id ?? null,
           text: widgetData.text,
           width: widgetData.width || 1,

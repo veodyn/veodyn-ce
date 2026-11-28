@@ -14,15 +14,12 @@ export function SearchResultGroups({
   tag,
   searchTypes = featureSearchTypes(),
 }: {
-  /** Already filtered to activeTab by the caller. */
   results: SearchResultItem[]
   query: string
   activeTab: SearchTab
-  /** Carried into "Show all", for the same reason the tabs carry it. */
   tag?: string
   searchTypes?: FeatureSearchType[]
 }) {
-  // A type tab is a single type already, so headings and caps would be noise.
   if (activeTab !== 'all') {
     return (
       <ul className="flex flex-col">
@@ -52,8 +49,6 @@ export function SearchResultGroups({
               </li>
             ))}
           </ul>
-          {/* Below the rows, not beside the heading: it continues the list it
-              expands rather than labelling the group. */}
           {group.truncated ? (
             <div className="flex justify-end px-3 pt-1.5">
               <Link

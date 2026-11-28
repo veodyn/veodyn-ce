@@ -1,14 +1,3 @@
-// Creating, renaming, sharing and forking a dashboard with no backend.
-//
-// Each of these is asserted through the app's own useDashboard read as well as
-// through the store, so the write and the invalidation that has to follow it
-// are covered together: a share token written into the store that the open
-// board never refetches leaves the dialog showing "not shared" for a link that
-// now works, which is the failure mode worth catching.
-//
-// The share link is built from this origin, never from a backend-supplied URL,
-// because Redash mints a public_url on its own in-cluster hostname that
-// resolves for nobody outside the cluster.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -194,8 +183,6 @@ describe('sharing a dashboard', () => {
     await waitFor(() => expect(result.current.board.data?.api_key).toBeTruthy())
   })
 
-  // Unsharing has to clear both fields: a public_url left behind renders a live
-  // looking link to a token the backend no longer honours.
   it('clears the link and the token together when the board is unshared', async () => {
     const result = await settled()
     await act(async () => {
@@ -224,9 +211,6 @@ describe('forking a dashboard', () => {
     expect(forked.tags).toEqual(['rail'])
   })
 
-  // The copy is a new object: inheriting the original's share token would hand
-  // out a live public link to a board nobody chose to publish, and inheriting
-  // the star would put a board the user has not seen into their favorites.
   it('does not inherit the share token or the star', async () => {
     useMockDataStore.setState({
       dashboards: [board({ public_url: 'https://example.test/dashboards/public/tok', api_key: 'tok' })],

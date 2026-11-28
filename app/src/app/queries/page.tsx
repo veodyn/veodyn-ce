@@ -42,13 +42,6 @@ function QueriesContent() {
   const tab = searchParams.get('tab') || 'all'
   const [search, setSearch] = useState('')
 
-  // useAllQueries, not useQueries: the table sorts and counts the set it is
-  // given, so a single 25-row server page would have made "sort by name" mean
-  // "sort these 25 by name" and "300 queries" read as "25 queries". Paging
-  // happens in the table, below, over the whole library.
-  // Every tab gets the term. Passing it only to the first one left the box
-  // dead on the other three while still showing a clear button and an
-  // unfiltered count.
   const allQueries = useAllQueries({ search })
   const myQueries = useMyQueries({ search })
   const favoriteQueries = useFavoriteQueries({ search })
@@ -61,9 +54,6 @@ function QueriesContent() {
     archive: archivedQueries.data,
   }
 
-  // The branch has to follow the ACTIVE tab, not any single hook: each tab has
-  // its own, and reading isError off `allQueries` would report the wrong tab's
-  // health while the reader looks at another.
   const statusMap = {
     all: allQueries,
     my: myQueries,
@@ -74,9 +64,6 @@ function QueriesContent() {
 
   const active = dataMap[tab as keyof typeof dataMap]
   const items = active?.results ?? []
-  // The read gives up at a page cap, and a library list that silently stops is
-  // the bug this page is fixing, so say so rather than let the last page look
-  // like the end of the library.
   const truncated = active?.truncated === true
 
   const columns: Column<MockQuery>[] = [
@@ -135,11 +122,6 @@ function QueriesContent() {
         </span>
       ),
     },
-    // One column on every tab, holding whatever this person may do to this row:
-    // Restore on the Archive tab, Archive everywhere else, and nothing at all
-    // for someone the backend would refuse. It used to be a Restore button in a
-    // column that only existed on one tab, which left Archive reachable only
-    // from the query's own page and unconfirmed when you got there.
     {
       key: 'actions',
       title: '',
@@ -150,11 +132,6 @@ function QueriesContent() {
 
   return (
     <PageContainer>
-      {/* PageHeader's action slot is already `flex items-center gap-2`, so the
-          two header buttons need no flex wrapper of their own: a fragment leaves
-          the AI-off DOM byte-identical, since CreateWithAiButton renders null.
-          The AI button sits first so New Query keeps the position users reach
-          for. */}
       <PageHeader
         title="Queries"
         description="Saved SQL you can run, schedule, and build dashboards from."
@@ -204,8 +181,6 @@ function QueriesContent() {
             onRowClick={(q) => router.push(`/queries/${q.id}`)}
             emptyMessage="No queries found"
             pageSize={LIST_PAGE_SIZE}
-            // A different tab or a different search is a different list, so it
-            // opens at page 1 rather than wherever the reader was in the old one.
             pageKey={`${tab}|${search}`}
           />
         )}

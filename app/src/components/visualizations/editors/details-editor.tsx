@@ -29,7 +29,6 @@ export function DetailsEditor({ options, columns, onChange }: DetailsEditorProps
     <div className="space-y-4">
       <div>
         <div className="flex items-center justify-between mb-2">
-          {/* Heading for the checkbox list below, not a label for any one of them; each row gets its own id from idPrefix. */}
           <div className="text-sm font-medium">Visible Columns</div>
           <Button
             variant="link"

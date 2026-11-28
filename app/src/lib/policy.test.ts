@@ -100,12 +100,6 @@ describe('buildPolicy', () => {
   })
 
   it('lets an admin publish reports without publish_report on the group', () => {
-    // Redash's built-in admin group carries a fixed permission list, and
-    // publish_report is not on it because it is this product's permission, not
-    // Redash's. The server reads the same rule as `is_admin or publish_report`
-    // (veodyn-api report_guards.actor), so an admin who could publish through
-    // the API was shown a Publishing panel with every control disabled and a
-    // note saying they needed a permission the server did not ask them for.
     const permissions: Permission[] = ['admin', 'super_admin', 'list_users']
     const currentUser: CurrentUser = {
       id: 1,
@@ -176,10 +170,6 @@ describe('external publishing permissions', () => {
     expect(buildPolicy(admin).canPublishVisualization()).toBe(true)
   })
 
-  // The regression this design exists to prevent. Every group in every existing
-  // instance carries zero of the strings invented by this change, so an
-  // allow-listed export check would evaluate false for all of them on ship and
-  // remove Download from the entire org without anyone asking for it.
   it('keeps export for a user carrying no permissions at all', () => {
     expect(buildPolicy(userWith([])).canExportData()).toBe(true)
   })
@@ -196,8 +186,6 @@ describe('external publishing permissions', () => {
     expect(buildPolicy(restricted).canExportData()).toBe(false)
   })
 
-  // Being an admin is an override for publishing, never for the deny flag: an
-  // admin put in a no-export group is telling the product something on purpose.
   it('does not let admin override the export deny flag', () => {
     const restrictedAdmin = userWith(['admin', 'no_export_data'], true)
 

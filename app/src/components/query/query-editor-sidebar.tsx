@@ -1,7 +1,5 @@
 'use client'
 
-// The query editor's left rail: pick the data source, then browse its schema.
-// Extracted from query-editor-page.tsx so the page stays a layout.
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SchemaBrowser } from './schema-browser'
 import { SnippetPicker } from './snippet-picker'
@@ -25,11 +23,6 @@ export function QueryEditorSidebar({
   return (
     <div className="w-[300px] border-r bg-card overflow-hidden flex flex-col">
       <div className="p-3 border-b">
-        {/* items is what lets SelectValue render the source's name: without it
-            base-ui has no value-to-label map and falls back to printing the raw
-            value, so this trigger read as a bare id ("1"). The list arrives
-            async, so the same fallback applies to an id that is not in it YET;
-            show the placeholder until one of them can be named. */}
         <Select
           value={dataSources.some((ds) => ds.id === dataSourceId) ? String(dataSourceId) : ''}
           items={dataSources.map((ds) => ({ label: ds.name, value: String(ds.id) }))}
@@ -44,9 +37,6 @@ export function QueryEditorSidebar({
         </Select>
       </div>
       <SchemaBrowser schema={schema} dataSourceId={dataSourceId} onInsert={onInsert} />
-      {/* Below the schema and on the same insert seam: both answer "what do I
-          put in the query", one from the database and one from what the team
-          has already written down. */}
       <SnippetPicker onInsert={onInsert} />
     </div>
   )

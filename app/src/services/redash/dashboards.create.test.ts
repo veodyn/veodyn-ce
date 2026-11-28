@@ -1,11 +1,3 @@
-// Creating a dashboard that is listed for the whole org from the moment it
-// exists.
-//
-// DashboardListResource.post in node/redash/handlers/dashboards.py creates
-// every dashboard with is_draft=True and reads nothing but the name, and
-// Dashboard.all shows a draft to its owner alone, admins included. This client
-// has no publish control, so create() must follow up with the un-draft update
-// itself or every dashboard made through the app stays private forever.
 import { describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/test/msw/server'
@@ -23,14 +15,12 @@ const BASE = {
   version: 1,
 }
 
-/** Serves create and update, recording every body either one receives. */
 function serveCreate() {
   const created: unknown[] = []
   const updated: unknown[] = []
   server.use(
     http.post('/api/node/dashboards', async ({ request }) => {
       created.push(await request.json())
-      // What Redash actually returns: a draft, no matter what was sent.
       return HttpResponse.json({ ...BASE, is_draft: true })
     }),
     http.post(`/api/node/dashboards/${NEW_ID}`, async ({ request }) => {
@@ -50,8 +40,6 @@ describe('dashboardsService.create', () => {
 
     expect(created).toEqual([{ name: 'New Dashboard' }])
     expect(updated).toEqual([{ is_draft: false }])
-    // The returned row is the published one, not the draft the create
-    // endpoint handed back.
     expect(dashboard.is_draft).toBe(false)
     expect(dashboard.id).toBe(NEW_ID)
   })

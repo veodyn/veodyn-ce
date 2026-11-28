@@ -14,15 +14,6 @@ export interface CohortModel {
 
 const EMPTY: CohortModel = { rows: [], stages: [] }
 
-// Pure pivot: no React, no fetch. Groups rows by the cohort key (dateColumn)
-// into a retention grid indexed by stage (stageColumn), one cell per
-// (cohort, stage) holding valueColumn or null when the pair has no row. The
-// stage axis is the OBSERVED contiguous range (min..max stage seen in the
-// data), matching Redash's Cornelius grid, which iterates real stage numbers
-// rather than assuming they start at 0. The moment-based diagonal
-// gap-filling stock Redash applies for mode: 'diagonal' is a documented seam,
-// deferred per the plan's scope boundaries (see RedashCohortOptions in
-// src/services/redash/types.ts).
 export function buildCohortModel(options: RedashCohortOptions, data: QueryResultData): CohortModel {
   const { dateColumn, stageColumn, totalColumn, valueColumn } = options
   if (!dateColumn || !stageColumn || !totalColumn || !valueColumn) return EMPTY

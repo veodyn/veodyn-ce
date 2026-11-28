@@ -40,14 +40,6 @@ function DropdownMenuContent({
         side={side}
         sideOffset={sideOffset}
       >
-        {/* Fades in where it will stay, rather than sliding and scaling into
-            place. A menu is a set of click targets a person is already aiming
-            at when it appears, and the entrance animation moved them: measured
-            in Chrome, the first item was 8.4px above and 7.2px right of its
-            final position 15ms after the menu opened, against a 28px row. A
-            click inside that window lands on the neighbour, which is how
-            "archive this" opened Permissions instead. The exit keeps its zoom:
-            nothing is being aimed at on the way out. */}
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn("z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0 data-closed:zoom-out-95", className )}

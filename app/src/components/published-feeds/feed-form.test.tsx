@@ -20,9 +20,6 @@ function mappedColumnFor(fieldName: string): string {
 }
 
 async function pickQuery(user: ReturnType<typeof userEvent.setup>, search: string, buttonName: RegExp) {
-  // QueryPicker does not remount between its search view and its summary
-  // view, so its internal search text survives a "Change" round trip; clear
-  // it first or a second pick's search string appends to the first.
   const searchBox = screen.getByPlaceholderText(/search queries/i)
   await user.clear(searchBox)
   await user.type(searchBox, search)
@@ -44,11 +41,6 @@ function renderCreateForm(onSubmit = vi.fn()) {
   return onSubmit
 }
 
-// Query 3 (Bike Share Station Availability) points at result 103
-// (station_name/lat/lon/...); query 1 (Rail Network Daily Ridership) points
-// at result 101 (date/line/vehicle_count/avg_speed). Neither set of columns
-// overlaps the other, so a survived mapping is unmistakable in either
-// direction.
 describe('switching the source query', () => {
   it('clears a mapping built against the previous query', async () => {
     const user = userEvent.setup()
@@ -61,9 +53,6 @@ describe('switching the source query', () => {
     await user.click(screen.getByRole('button', { name: 'Change' }))
     await pickQuery(user, 'Rail Network', /Rail Network Daily Ridership/i)
 
-    // station_name is not one of query 1's columns, so a survived mapping
-    // would print the raw stale value here rather than falling back to "Not
-    // mapped" (see the doc comment on Select in @/components/ui/select.tsx).
     expect(mappedColumnFor('vehicle_id')).toContain('Not mapped')
   })
 
@@ -204,8 +193,6 @@ describe('the last-known-good age cap', () => {
 
     await user.click(screen.getByRole('button', { name: 'Publish' }))
 
-    // Shown twice: once on the cap field itself, once as the form-level
-    // summary the top-level submit path uses for every other local refusal.
     expect((await screen.findAllByText(/maximum age.*is required/i)).length).toBeGreaterThan(0)
     expect(onSubmit).not.toHaveBeenCalled()
   })

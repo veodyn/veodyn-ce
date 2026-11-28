@@ -58,15 +58,7 @@ export default function DataSourcesPage() {
         count={visible.length}
         noun="data source"
       />
-      {/* Same gap /destinations had: the grid rendered nothing at all under a
-          "0 data sources" count. ENTITY_NAME_CLASS rather than a local
-          font-display spelling, so a source is named the same way here as
-          everywhere else it is listed. */}
       {isError ? (
-        // Before this branch, a refused read rendered "No data sources yet. Add
-        // one so queries have something to run against." An empty state that
-        // instructs is the worst kind to show on a failure: it does not merely
-        // misreport, it sends the reader off to fix a problem they do not have.
         <ListLoadError noun="data sources" onRetry={() => refetch()} />
       ) : visible.length === 0 ? (
         <NoData
@@ -82,8 +74,6 @@ export default function DataSourcesPage() {
           {visible.map((ds) => (
             <Link key={ds.id} href={`/data-sources/${ds.id}`} className="block">
               <Card className="h-full flex-row items-center gap-4 px-4 transition-colors hover:ring-primary/50">
-                {/* A name with no spaces in it squeezed the logo tile to zero
-                    width and still ran past the card, which clips it. */}
                 <div className="h-10 w-10 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
                   <DataSourceLogo
                     type={ds.type}

@@ -12,8 +12,6 @@ let uninstall: () => void
 
 beforeEach(() => {
   vi.clearAllMocks()
-  // Keep the wrapped output off the real console: vitest.config.ts enforces a
-  // repeat budget on console lines and these tests deliberately emit some.
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
   uninstall = installConsoleForwarding()

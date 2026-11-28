@@ -16,9 +16,6 @@ function finding(over: Partial<PublishFinding> = {}): PublishFinding {
 
 describe('occurrenceLabel', () => {
   it('says how many were shown out of the true total when they differ', () => {
-    // The whole reason the count is carried. Samples are capped per rule while
-    // the total is not, so above that ceiling the locators are a sample and the
-    // count is the truth. Showing the sample size alone understates the defect.
     expect(occurrenceLabel(1, 40)).toBe('showing 1 of 40 occurrences')
   })
 
@@ -28,9 +25,6 @@ describe('occurrenceLabel', () => {
   })
 
   it('falls back to what it can see when the attempt predates the count', () => {
-    // Stored zero means "this attempt does not know", never "none": a finding
-    // exists, so at least one thing happened. Rendering "0 occurrences" over a
-    // list of two locators would be a visible contradiction.
     expect(occurrenceLabel(2, 0)).toBe('2 occurrences')
     expect(occurrenceLabel(1, 0)).toBe('1 occurrence')
   })
@@ -55,7 +49,6 @@ describe('groupByRule', () => {
   })
 
   it('drops empty locators without dropping the finding', () => {
-    // A rule that fired but did not say where still has to appear.
     const rules = groupByRule([finding({ locator: '', occurrenceCount: 5 })])
 
     expect(rules).toHaveLength(1)

@@ -22,11 +22,6 @@ function renderControls(overrides: Partial<React.ComponentProps<typeof EditorCon
 }
 
 describe('EditorControls', () => {
-  // The Checkbox primitive is a `span[role="checkbox"]` plus a visually
-  // hidden native mirror input for form semantics, so getByLabelText resolves
-  // to two elements; getByRole with an accessible name is what proves the
-  // htmlFor/id association without tripping over that mirror, matching this
-  // codebase's own convention (see ui/checkbox.test.tsx).
   it('associates the LIMIT 1000 checkbox with its label', () => {
     renderControls()
     expect(screen.getByRole('checkbox', { name: /limit 1000/i })).toBeInTheDocument()
@@ -42,9 +37,6 @@ describe('EditorControls', () => {
     expect(onAutoLimitChange).toHaveBeenCalledOnce()
   })
 
-  // JSON-syntax data sources (MetroCloudAlliance, GBFS, ...) have no LIMIT
-  // clause to append, and appending one anyway breaks their query text - see
-  // query-editor-page.tsx's isSqlDataSource gate.
   it('hides the LIMIT 1000 checkbox for a non-SQL data source', () => {
     renderControls({ showAutoLimit: false })
     expect(screen.queryByRole('checkbox', { name: /limit 1000/i })).not.toBeInTheDocument()

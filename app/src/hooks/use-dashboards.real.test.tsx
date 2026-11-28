@@ -1,10 +1,3 @@
-// The dashboard reads that only exist against a real backend, and what each of
-// them does when the backend does not answer.
-//
-// Every dashboard list renders an empty state, and every one of them would
-// render that same empty state for a refused request if the hook reported only
-// {data, isLoading}. "You have no dashboards" for an org with two hundred of
-// them is the failure nobody files, because it does not look like a failure.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -116,8 +109,6 @@ describe('a public dashboard read', () => {
     expect(vi.mocked(service.getPublic)).toHaveBeenCalledWith('tok-1')
   })
 
-  // A revoked token is a real answer, not a transport failure: the page tells
-  // the reader the link no longer works rather than offering a retry.
   it('answers null for a revoked token without calling it an error', async () => {
     vi.mocked(service.getPublic).mockResolvedValue(null)
     const { result } = renderHook(() => usePublicDashboard('revoked'), { wrapper })
@@ -144,9 +135,6 @@ describe('a public dashboard read', () => {
 })
 
 describe('forking against a real backend', () => {
-  // Redash has no dashboard-fork endpoint. Failing loudly is the point: a fork
-  // that resolves without creating anything sends someone looking for a copy
-  // that was never made.
   it('fails loudly rather than resolving with nothing created', async () => {
     const { result } = renderHook(() => useForkDashboard(), { wrapper })
 
@@ -200,8 +188,6 @@ describe('dashboard writes against a real backend', () => {
     expect(vi.mocked(service.update)).toHaveBeenCalledWith(5, { name: 'Renamed' })
   })
 
-  // The expiry is the whole difference between a link that lapses and one that
-  // does not, and it is the second argument, so dropping it is silent.
   it('passes the chosen expiry through to the share call', async () => {
     vi.mocked(service.share).mockResolvedValue({ public_url: 'https://x.test/p/tok', api_key: 'tok' })
     const { result } = renderHook(() => useShareDashboard(), { wrapper })

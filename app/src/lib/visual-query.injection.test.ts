@@ -3,9 +3,6 @@ import { compileVisualQuery, needsJoin } from './visual-query'
 import { AppError } from '@/lib/errorIds'
 import type { VisualAggFn, VisualFilter, VisualQuerySpec, VisualSort } from '@/types/ai'
 
-// compileVisualQuery builds SQL from field-picker input, so every hostile shape
-// a name or a value could take has to land somewhere harmless: refused outright
-// (identifiers, structure) or confined to a string literal (filter values).
 const spec: VisualQuerySpec = {
   dataset: 'bus_ridership_daily',
   dimensions: ['route_id'],
@@ -105,9 +102,6 @@ describe('filter values stay inside their literal', () => {
     '%_wildcards%',
   ]
 
-  // Reads one string literal the way an engine would: a backslash escapes the
-  // next character, a doubled quote is one quote, a lone quote ends the string.
-  // Where this scanner says the literal ends is where the parser would say so.
   function readLiteral(sql: string, start: number): { value: string; end: number } {
     expect(sql[start]).toBe("'")
     let out = ''
@@ -137,8 +131,6 @@ describe('filter values stay inside their literal', () => {
     const sql = compileVisualQuery({ ...spec, filters: [{ column: 'route_id', op: '=', value }] })
     const prefix = 'WHERE route_id = '
     const { value: parsed, end } = readLiteral(sql, sql.indexOf(prefix) + prefix.length)
-    // The payload survives as data, and the query resumes exactly where the
-    // compiler intended: nothing of the value is left outside the quotes.
     expect(parsed).toBe(value)
     expect(sql.slice(end)).toBe('\nGROUP BY route_id\nLIMIT 100')
   })

@@ -22,23 +22,12 @@ interface BoxPlotRendererProps {
 }
 
 const CHART_HEIGHT = 340
-// Width of the y-axis gutter, in px. Three places have to agree on it: the
-// padding that reserves it, the left edge of the plot frame, and the tick
-// label that sits in it. As a number rather than three matched Tailwind
-// classes, because Tailwind needs literal class names, so a class version
-// could not be one constant at all.
 const AXIS_GUTTER = 56
 
 function BoxColumn({ box, color, pct }: { box: BoxStats; color: string; pct: (value: number) => number }) {
   const outliers = describeOutliers(box)
   return (
     <Tooltip>
-      {/* The whole column is the hover and focus target, and it carries the
-          accessible name: the marks inside are bare divs a screen reader has
-          nothing to say about, and the median line is two pixels tall, which
-          is not a pointer target. role="img" is what lets aria-label name a
-          graphic at all (a plain div is generic, where aria-label is ignored),
-          and it hides the decorative marks from the accessibility tree. */}
       <TooltipTrigger
         render={
           <div
@@ -50,14 +39,12 @@ function BoxColumn({ box, color, pct }: { box: BoxStats; color: string; pct: (va
           />
         }
       >
-        {/* whiskers */}
         <div
           className="absolute w-px bg-muted-foreground"
           style={{ bottom: `${pct(box.min)}%`, height: `${pct(box.max) - pct(box.min)}%` }}
         />
         <div className="absolute h-px w-3 bg-muted-foreground" style={{ bottom: `${pct(box.min)}%` }} />
         <div className="absolute h-px w-3 bg-muted-foreground" style={{ bottom: `${pct(box.max)}%` }} />
-        {/* box (Q1-Q3) */}
         <div
           className="absolute w-3/4 rounded-sm border"
           style={{
@@ -68,9 +55,7 @@ function BoxColumn({ box, color, pct }: { box: BoxStats; color: string; pct: (va
             borderColor: color,
           }}
         />
-        {/* median */}
         <div className="absolute h-0.5 w-3/4" style={{ bottom: `${pct(box.median)}%`, backgroundColor: color }} />
-        {/* outliers */}
         {box.outliers.map((value, oi) => (
           <div
             key={oi}
@@ -114,10 +99,6 @@ export function BoxPlotRenderer({ visualization, data }: BoxPlotRendererProps) {
   return (
     <div className="p-4">
       <div className="relative" style={{ paddingLeft: AXIS_GUTTER }}>
-        {/* Tick layer, behind the columns: each tick is ONE element carrying
-            both its label and its gridline, so the two cannot be positioned
-            independently. It spans the gutter as well as the plot, which is
-            why the gutter is padding on this box rather than a sibling. */}
         <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: CHART_HEIGHT }}>
           <div className="absolute inset-y-0 right-0 border-b border-l border-border" style={{ left: AXIS_GUTTER }} />
           {model.ticks.map((tick) => (
@@ -136,10 +117,6 @@ export function BoxPlotRenderer({ visualization, data }: BoxPlotRendererProps) {
             </div>
           ))}
         </div>
-        {/* ONE row of cells, not a row of boxes over a separate row of labels.
-            A category's marks and its label are the same grid cell, so the gap
-            between columns applies to both at once and a label cannot drift off
-            the box it names, whatever a later edit does to the spacing. */}
         <div
           className="relative grid gap-4"
           style={{ gridTemplateColumns: `repeat(${model.boxes.length}, minmax(3rem, 1fr))` }}

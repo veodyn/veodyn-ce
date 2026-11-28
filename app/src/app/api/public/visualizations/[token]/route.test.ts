@@ -14,19 +14,6 @@ afterEach(() => {
   delete process.env.REDASH_URL
 })
 
-// Transcribed field for field from `public_visualization` in
-// node/redash/serializers/__init__.py, which is what
-// PublicVisualizationResource returns. Every key upstream sends is here and no
-// key it does not send is: notably there is NO `id`, because that serializer
-// matches `public_widget` so an embed leaks no more than a shared dashboard,
-// and node/tests/handlers/test_visualization_share.py asserts the omission.
-// `query_result` is `serialize_query_result(..., is_api_user=True)`, which
-// projects the result to `data` and `retrieved_at`.
-//
-// Change that Python function and this constant has to change with it. A
-// fixture invented here instead would let the whole suite pass green against a
-// response the backend never produces, which is exactly how the id requirement
-// this file used to encode survived review.
 const UPSTREAM_BODY = {
   type: 'CHART',
   name: 'Riders by station',
@@ -76,9 +63,6 @@ describe('GET /api/public/visualizations/[token]', () => {
     expect(response.status).toBe(503)
   })
 
-  // The regression this file exists for. Redash sends no visualization id, so a
-  // handler that requires one turns every live embed into a dead link while the
-  // upstream call succeeds.
   it('serves the real no-id upstream body rather than refusing it', async () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
@@ -104,17 +88,12 @@ describe('GET /api/public/visualizations/[token]', () => {
     const response = await GET(request(), { params: Promise.resolve({ token: 'tok' }) })
     const serialized = JSON.stringify(await response.json())
 
-    // The query block upstream does send: its id names an object the reader
-    // cannot open, and its name and description describe one.
     expect(serialized).not.toContain('41')
     expect(serialized).not.toContain('Riders"')
     expect(serialized).not.toContain('Weekly ridership')
     expect(serialized).not.toContain('retrieved_at')
   })
 
-  // The client service normalizes a second time, on this handler's own output,
-  // so that one function is the only description of the shape. That only holds
-  // if a served body survives the round trip unchanged.
   it('serves a body its own normalizer accepts unchanged', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(UPSTREAM_BODY))
     const { GET } = await loadRoute('https://redash.example')
@@ -166,9 +145,6 @@ describe('GET /api/public/visualizations/[token]', () => {
     }
   )
 
-  // Each of these is the upstream body with one thing taken away, so the case
-  // stays anchored to the real contract instead of describing a shape nobody
-  // serves.
   it.each([
     ['a result that is not a table', { ...UPSTREAM_BODY, query_result: { data: {} } }],
     ['no visualization type', { ...UPSTREAM_BODY, type: undefined }],
@@ -182,11 +158,6 @@ describe('GET /api/public/visualizations/[token]', () => {
     expect(response.status).toBe(404)
   })
 
-  // A never-run query is NOT a dead link: whether the absence of a result is
-  // fatal depends on the visualization type (a `needs: 'none'` wall panel
-  // never waits for one), and the registry that answers that lives in the
-  // client bundle. The route serves the payload with `data: null` and the
-  // page decides. See src/lib/public-visualization.ts.
   it.each([
     ['a query that has never run', { ...UPSTREAM_BODY, query_result: null }],
     ['no result at all', { ...UPSTREAM_BODY, query_result: undefined }],

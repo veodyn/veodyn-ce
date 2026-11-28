@@ -9,9 +9,6 @@ import { mockQueries } from '@/lib/mock-data'
 import { EmbedDialog } from './embed-dialog'
 import { VisualizationTabs } from './visualization-tabs'
 
-// The dialog refuses to mint without a backend, because a token minted in mock
-// mode would resolve to nothing. Real mode is the interesting configuration, so
-// it is the one these tests run in.
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 
 function signIn(permissions: string[]) {
@@ -45,8 +42,6 @@ describe('EmbedDialog: no token yet', () => {
     renderWithProviders(<EmbedDialog open onClose={() => {}} queryId={31} visualizationId={9} isSafe />)
     await user.click(screen.getByRole('button', { name: /create public link/i }))
 
-    // The default cadence rides the URL: a published link's audience is a
-    // screen nobody reloads, so the page refreshes itself once a minute.
     const url = `${window.location.origin}/embed/public/tok-abc?refresh=60`
     expect(await screen.findByDisplayValue(url)).toBeInTheDocument()
     expect(
@@ -64,10 +59,6 @@ describe('EmbedDialog: no token yet', () => {
       .mockResolvedValue({ public_url: '', api_key: 'tok-abc' })
 
     renderWithProviders(<EmbedDialog open onClose={() => {}} queryId={31} visualizationId={9} isSafe />)
-    // fireEvent rather than user.type: a datetime-local input is a segmented
-    // control, and typing into it character by character produces intermediate
-    // values the browser rejects. The value a real picker commits is what this
-    // test is about.
     fireEvent.change(screen.getByLabelText(/link expires/i), {
       target: { value: '2026-09-01T10:30' },
     })
@@ -100,8 +91,6 @@ describe('EmbedDialog: a token already exists', () => {
     )
 
     const fields = screen.getAllByDisplayValue(/embed\/public\/tok-xyz/) as HTMLInputElement[]
-    // Both the URL field and the iframe snippet, which is the one that actually
-    // gets pasted into another site.
     expect(fields).toHaveLength(2)
     for (const field of fields) {
       expect(field.value).not.toContain('api_key')
@@ -110,9 +99,6 @@ describe('EmbedDialog: a token already exists', () => {
   })
 
   it('offers the existing link instead of a second mint', () => {
-    // The whole point of reading the token back. While the dialog could not see
-    // one, it offered Create on every open and each click minted another live
-    // token that revoking never reached.
     renderWithProviders(
       <EmbedDialog open onClose={() => {}} queryId={31} visualizationId={9} isSafe shareToken="tok-xyz" />
     )
@@ -146,8 +132,6 @@ describe('EmbedDialog: a token already exists', () => {
       <EmbedDialog open onClose={() => {}} queryId={31} visualizationId={9} isSafe shareToken="tok-xyz" />
     )
 
-    // Base UI's Button stamps role="button" on a rendered anchor (the same
-    // pattern as the query page's "Edit Source" link), so it is queried as one.
     const link = screen.getByRole('button', { name: /open full screen/i })
     expect(link).toHaveAttribute(
       'href',
@@ -218,10 +202,6 @@ describe('EmbedDialog: the user cannot publish', () => {
 
 describe('EmbedDialog: the token the query already carries', () => {
   it('reaches the dialog from the tab being published, not visualizations[0]', async () => {
-    // The wiring, not the dialog: Redash sends visualization.api_key to an
-    // admin or the query's owner, and the publish button on the ACTIVE tab is
-    // what carries it in. The page-level dialog this replaces always read
-    // visualizations[0], so publishing the second tab published the wrong one.
     const user = userEvent.setup()
     const source = mockQueries[0]
     const table = { ...source.visualizations[0], api_key: 'tok-from-query' }

@@ -19,8 +19,6 @@ const ROLES = [
   { value: 'value', label: 'Value' },
 ]
 
-// How duplicate (x, y) cells combine. 'count' is the one that needs no value
-// column, since it counts the rows landing in the cell.
 const AGGREGATIONS = [
   { value: 'sum', label: 'Sum' },
   { value: 'count', label: 'Count rows' },
@@ -43,14 +41,6 @@ const SORT_ROWS = [
 
 export function HeatmapEditor({ options, columns, onChange }: HeatmapEditorProps) {
   const columnMapping = (options.columnMapping as Record<string, string>) || {}
-  // Every Select trigger here is a button, not a native select element, so a
-  // sibling label with no htmlFor and no wrapping names nothing: the trigger
-  // had no programmatic name at all, and a screen-reader user heard the
-  // current value ("Never") with nothing about which option it controlled.
-  // Ids come from useId so two editors mounted at once (the visualization
-  // dialog can render one behind another) cannot collide, and the
-  // column-mapping ones are keyed by INDEX rather than by column name, since
-  // a column name can carry spaces and other characters an id should not.
   const labelId = useId()
   const aggregationId = `${labelId}-aggregation`
   const showValuesId = `${labelId}-show-values`
@@ -74,7 +64,6 @@ export function HeatmapEditor({ options, columns, onChange }: HeatmapEditorProps
   return (
     <div className="space-y-4">
       <div>
-        {/* A heading over the repeated selects below, not a label for any one of them: each row already names itself via aria-labelledby. */}
         <div className="text-sm font-medium mb-2">Column Mapping</div>
         <div className="space-y-2">
           {columns.map((col, index) => (

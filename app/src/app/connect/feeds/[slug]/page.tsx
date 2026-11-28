@@ -25,13 +25,6 @@ import {
 import { useAuthStore } from '@/stores/auth-store'
 import { SECTION_HEADING } from '@/lib/section-heading'
 
-/**
- * Why the publish control is being withheld, or null when it can be offered.
- *
- * Fails closed. The engine records a `failed` attempt for a result that is not
- * newer than the one already serving, so a button offered in any state where an
- * attempt cannot succeed manufactures a failure rather than reporting one.
- */
 function publishHeldBack(
   queryId: number | null,
   lookup: { isPending: boolean; isError: boolean; resultId: number | null | undefined },
@@ -60,8 +53,6 @@ export default function FeedDetailPage({ params }: { params: Promise<{ slug: str
   const toast = useToast()
   const isAdmin = useAuthStore((s) => s.currentUser)?.isAdmin
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  // No router redirect after a delete: the page stays put and swaps to the
-  // deleted state below.
   const [deleted, setDeleted] = useState(false)
 
   const { data: feed, isLoading, isError } = usePublishedFeed(slug)
@@ -78,8 +69,6 @@ export default function FeedDetailPage({ params }: { params: Promise<{ slug: str
     )
   }
 
-  // A failed read is not a missing feed: "not found" for a refused request
-  // sends the reader looking for a deletion that never happened.
   if (isError || attemptsError) {
     return (
       <PageContainer width="narrow">
@@ -115,13 +104,10 @@ export default function FeedDetailPage({ params }: { params: Promise<{ slug: str
   }
 
   const list = attempts ?? []
-  // Newest by timestamp, not by array position: nothing in the contract
-  // promises the newest-first order the store and fixtures happen to return.
   const newest = [...list].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   )[0]
 
-  // The served artifact, if any: at most one attempt carries isCurrent.
   const currentAttempt = list.find((a) => a.isCurrent)
   const heldBack = publishHeldBack(
     feed.queryId,
@@ -165,7 +151,6 @@ export default function FeedDetailPage({ params }: { params: Promise<{ slug: str
       <div className="space-y-4">
         <FeedAddress feed={feed} />
         <BindingSummary feed={feed} />
-        {/* Automatic publishing, which a community build has no worker for. */}
         <Slot id="publishedFeed.schedule" props={{ slug }} fallback={null} />
       </div>
 

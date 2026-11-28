@@ -2,20 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { THEME_STORAGE_KEY } from '@/lib/theme-preference'
 
-// The empty-feature-registry half of authenticated-layout.test.tsx, split out
-// to stay under the file-size limit. Every other case for this component
-// lives in the sibling file and runs against the real, populated registry.
 let mockPathname = '/queries'
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname,
 }))
 
-// featureRouteFor and featureList both take the registry as an explicit
-// optional parameter, so this wraps them rather than hand-rolling a fake
-// registry shape: the real empty-registry code path runs, in both
-// authenticated-layout.tsx (featureRouteFor) and theme-preference.ts's
-// forcedTheme (featureList), the same way sidebar-nav.test.ts and
-// features/index.test.ts exercise it without mocking @/features wholesale.
 let mockEmptyRegistry = true
 vi.mock('@/features', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features')>()
@@ -49,13 +40,6 @@ function documentIsDark(): boolean {
   return document.documentElement.classList.contains('dark')
 }
 
-// With no reports or wall feature directory installed, featureRouteFor finds
-// nothing for print, wall or present, and all three revert to the default
-// shell: full chrome, reader's theme preference. An earlier draft of the plan
-// this implements asserted that an empty registry also strips chrome and
-// forced theme from embed, login, public dashboards and public reports; that
-// was false, so the cases below prove those four are unaffected as well as
-// proving the three feature-owned rules do revert.
 describe('AuthenticatedLayout with an empty feature registry', () => {
   beforeEach(() => {
     window.localStorage.clear()

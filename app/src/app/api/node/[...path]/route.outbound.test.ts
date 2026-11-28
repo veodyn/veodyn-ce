@@ -1,10 +1,4 @@
 // @vitest-environment node
-//
-// What the catch-all proxy SENDS. Every Redash call the browser makes goes
-// through here, and the failure this repo has already lived through was not
-// visible in the returned status: the handler reached Redash unauthenticated
-// while the response still looked fine. So these assert the outbound URL, the
-// method, and which credential (if any) was attached.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
@@ -58,7 +52,6 @@ describe('proxy URL construction', () => {
     const res = await GET(new NextRequest('http://localhost/api/node/ping'), ctx(['ping']))
 
     expect(res.status).toBe(200)
-    // /api/ping does not exist in Redash; the csrf refresh would 404.
     expect(sentUrl(fetchMock)).toBe('https://redash.example/ping')
   })
 
@@ -95,12 +88,6 @@ describe('proxy URL construction', () => {
     expect(url.searchParams.get('q')).toBe('weather')
   })
 
-  // Was a DEFECT: the forwarding loop called `url.searchParams.set`, which
-  // replaces rather than appends, so a repeated param collapsed to its LAST
-  // value. services/api-client.ts:43 deliberately appends repeated params
-  // ("?tags=a&tags=b (Redash list filtering)"), so filtering a query or
-  // dashboard list by two tags silently filtered by one, and nothing surfaced:
-  // the response was a valid, wrong, narrower page. Fixed by appending.
   it('forwards a repeated query param without dropping values', async () => {
     const fetchMock = stubFetch()
     const { GET } = await loadRoute()
@@ -121,7 +108,6 @@ describe('proxy credential selection', () => {
     const fetchMock = stubFetch()
     const { GET } = await loadRoute()
 
-    // The embed flow: a share key, no session cookie at all.
     const res = await GET(
       new NextRequest('http://localhost/api/node/queries/8/results', {
         headers: { authorization: 'Key embed-token-xyz' },
@@ -131,7 +117,6 @@ describe('proxy credential selection', () => {
 
     expect(res.status).toBe(200)
     expect(sentHeaders(fetchMock)['authorization']).toBe('Key embed-token-xyz')
-    // Key auth is CSRF-exempt only while no session cookie rides along.
     expect(sentHeaders(fetchMock)['cookie']).toBeUndefined()
   })
 
@@ -171,7 +156,6 @@ describe('proxy credential selection', () => {
 
     const headers = sentHeaders(fetchMock)
     expect(headers['cookie']).toBe('session=s1; csrf_token=c1')
-    // Without this header Redash rejects the cookie-session mutation.
     expect(headers['x-csrf-token']).toBe('c1')
     expect(headers['authorization']).toBeUndefined()
   })
@@ -180,8 +164,6 @@ describe('proxy credential selection', () => {
     const fetchMock = stubFetch()
     const { GET } = await loadRoute()
 
-    // Public path, so the key is NOT used as Authorization and the cookie
-    // fallback runs: the strip is the only thing keeping it out.
     await GET(
       new NextRequest('http://localhost/api/node/session', {
         headers: { cookie: 'session=s1; redash_api_key=secret-key; csrf_token=c1' },
@@ -228,7 +210,6 @@ describe('proxy credential selection', () => {
     const fetchMock = stubFetch()
     const { GET } = await loadRoute()
 
-    // The exemption is exactly two segments; anything deeper is a normal API.
     const res = await GET(
       new NextRequest('http://localhost/api/node/invite/a/b'),
       ctx(['invite', 'a', 'b'])

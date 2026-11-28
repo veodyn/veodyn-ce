@@ -1,7 +1,3 @@
-// Reads the clipboard back through `navigator.clipboard.readText()`, which
-// `userEvent.setup()` installs, rather than asserting a `writeText` spy was
-// called: api-key-panel.test.tsx already establishes that shape, and it tests
-// what landed on the clipboard instead of what the component asked for.
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -26,8 +22,6 @@ describe('CopySchemaJson', () => {
   })
 
   it('omits description entirely for a column that has none', async () => {
-    // Rather than emitting null or "": a consumer reads a missing key as "no
-    // description" without having to tell three spellings of one thing apart.
     const user = userEvent.setup()
     render(<CopySchemaJson schema={SCHEMA} />)
 

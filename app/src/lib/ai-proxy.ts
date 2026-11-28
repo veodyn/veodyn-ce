@@ -1,9 +1,3 @@
-// One relay for every AI route: the disabled gate, a size-capped request parse,
-// the caller-auth gate, the demo mock, and a provider proxy that sends only the
-// server key and validates what comes back. The AI-01 generate-sql route
-// established this sequence; the AI-02 routes share it from here so the four of
-// them cannot drift apart again (each one was written from an earlier, weaker
-// copy of it, which is how the auth gate and the response cap went missing).
 import { NextResponse } from 'next/server'
 import type { ZodType } from 'zod'
 import { config } from '@/lib/config'
@@ -25,8 +19,6 @@ export function invalidRequest(
   return new AppError(ErrorIds.AI_SPEC_INVALID, message, context)
 }
 
-// One classified failure for every transport / provider / response problem, so
-// the browser never learns the endpoint, the key, or the provider's own body.
 export function providerFailed(): AppError {
   return new AppError(ErrorIds.AI_REQUEST_FAILED, 'AI generation failed')
 }
@@ -61,11 +53,6 @@ export async function readCappedStream(
   }
 }
 
-// To the AI endpoint we send ONLY these headers. The endpoint may be a third
-// party, so the browser's cookie (session, csrf_token, redash_api_key) and the
-// caller's own authorization are never forwarded: only the server-side AI key.
-// This is where the AI relay must differ from the KPI/catalog proxies, which
-// forward the cookie to a same-trust-domain backend.
 export function providerHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
     accept: 'application/json',
@@ -77,8 +64,6 @@ export function providerHeaders(): Record<string, string> {
   return headers
 }
 
-// The caller's own app session cookie value, or null. Presence is the floor,
-// and in real mode requireSession validates it against Redash.
 export function sessionCookieValue(cookieHeader: string | null): string | null {
   if (!cookieHeader) return null
   for (const part of cookieHeader.split(';')) {
@@ -92,8 +77,6 @@ export function sessionCookieValue(cookieHeader: string | null): string | null {
   return null
 }
 
-// Non-null means the caller is refused: an anonymous caller must not read the
-// instance's data, spend its AI quota, or learn whether a provider is reachable.
 export async function requireAiCaller(request: Request): Promise<NextResponse | null> {
   const cookieHeader = request.headers.get('cookie')
   if (!sessionCookieValue(cookieHeader)) return errorResponse(noSession(), 401)
@@ -165,11 +148,8 @@ export async function parseAiRequest<T>(
 }
 
 export interface AiRelay<TRequest, TResponse> {
-  /** Provider path segment, which is also this route's own name. */
   path: string
-  /** Null for a GET route: there is no body to read. */
   requestSchema: ZodType<TRequest> | null
-  /** The 400 message for anything malformed about the request. */
   invalidMessage: string
   responseSchema: ZodType<TResponse> | ((payload: TRequest) => ZodType<TResponse>)
   mock: (payload: TRequest) => unknown
@@ -198,8 +178,6 @@ async function callProvider<TRequest, TResponse>(
     return errorResponse(new AppError(ErrorIds.AI_REQUEST_FAILED, 'AI provider unreachable'), 502)
   }
 
-  // Discard the provider's own body on any non-ok status: an error payload can
-  // echo the provider's authorization header or endpoint URL back to the client.
   if (!upstream.ok || upstream.body === null) return errorResponse(providerFailed(), 502)
 
   let text: string
@@ -229,8 +207,6 @@ export async function handleAiRelay<TRequest, TResponse>(
   request: Request,
   relay: AiRelay<TRequest, TResponse>
 ): Promise<NextResponse> {
-  // 1. The disabled gate is first: an instance with AI off answers 403 before
-  //    anything else, and never reveals whether it would have had a session.
   if (!config.ai.enabled) {
     return errorResponse(
       new AppError(ErrorIds.AUTH_FORBIDDEN, 'AI is disabled for this instance'),
@@ -238,7 +214,6 @@ export async function handleAiRelay<TRequest, TResponse>(
     )
   }
 
-  // 2. Parse and validate the request body (generic 400 on anything malformed).
   let payload = undefined as TRequest
   if (relay.requestSchema !== null) {
     try {
@@ -249,14 +224,9 @@ export async function handleAiRelay<TRequest, TResponse>(
     }
   }
 
-  // 3. Authenticate the caller BEFORE running the mock or contacting the
-  //    provider. An anonymous caller must not read this instance's data or
-  //    spend its AI quota.
   const denied = await requireAiCaller(request)
   if (denied !== null) return denied
 
-  // 4. Demo/mock mode (no real backend configured): deterministic mock so the
-  //    surface is demoable without a live model.
   if (!env.NEXT_PUBLIC_REDASH_URL) {
     try {
       return NextResponse.json(relay.mock(payload))
@@ -268,6 +238,5 @@ export async function handleAiRelay<TRequest, TResponse>(
     }
   }
 
-  // 5. Real mode: proxy the configured provider with the server-only key.
   return callProvider(request, payload, relay)
 }

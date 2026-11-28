@@ -1,12 +1,3 @@
-/**
- * Dashboard widgets against the real Redash backend.
- *
- * Widget updates fully REPLACE `options` server-side — callers must send the
- * merged options object (position + parameterMappings + isHidden) or the
- * omitted keys are lost. visualization_id must always be present on create
- * (null for text widgets).
- */
-
 import { redashApi } from '@/services/api-client'
 import type { MockDashboardWidget } from '@/lib/mock-data'
 import { normalizeWidget } from './dashboards'

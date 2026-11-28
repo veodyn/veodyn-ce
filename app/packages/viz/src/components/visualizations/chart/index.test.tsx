@@ -3,9 +3,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type { MockVisualization, QueryResultData } from '../../../types/viz-data'
 import { renderWithProviders } from '@/test/utils'
 
-// Through the providers, not a bare render: this component reads Settings >
-// Formats (useFormats, and so useQuery) to hand every renderer the display
-// formats it writes dates in, and a query hook throws without a client.
 vi.mock('./bar-chart', () => ({ BarChart: () => <div>bar-chart</div> }))
 vi.mock('./line-area-chart', () => ({
   LineAreaChart: ({ variant }: { variant: string }) => <div>line-area:{variant}</div>,

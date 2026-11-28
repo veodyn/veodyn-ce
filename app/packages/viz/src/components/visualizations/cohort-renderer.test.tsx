@@ -8,8 +8,6 @@ function viz(options: Record<string, unknown>): MockVisualization {
   return { id: 1, type: 'COHORT', name: 'Cohort', description: '', options, created_at: '', updated_at: '' }
 }
 
-// Stages start at 1, not 0, so this fixture also exercises the observed
-// (not zero-based) stage axis in the rendered headers.
 const data: QueryResultData = {
   columns: [
     { name: 'date', friendly_name: 'date', type: 'string' },

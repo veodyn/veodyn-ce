@@ -109,22 +109,13 @@ export default function FavoritesPage() {
   const starrableHere = starrable(installed)
   const queries = useFavoriteQueries()
   const dashboards = useFavoriteDashboards()
-  // The sidecar keeps stars in a table of its own and answers with ids grouped
-  // by kind. This page reads the ids only; rendering a kind belongs to the
-  // feature that contributes the section.
   const sidecarStars = useVeodynFavorites()
 
   const favoriteQueries = queries.data?.results ?? []
   const favoriteDashboards = dashboards.data?.results ?? []
   const isLoading = queries.isLoading || dashboards.isLoading || sidecarStars.isLoading
   const truncated = queries.data?.truncated === true || dashboards.data?.truncated === true
-  // A failed read is not an empty shelf, so "nothing starred yet" must not
-  // stand in for one. Covers only the reads this page makes itself; a
-  // contributed section reports its own failure.
   const failed = queries.isError || dashboards.isError || sidecarStars.isError
-  // Counted as ids, and only where some feature can turn an id into a row: a
-  // star this build will never render must not stop the page from saying the
-  // shelf is empty.
   const starredSidecarIds = hasSlotContributor('favorites.section', installed)
     ? Object.values(sidecarStars.data ?? {}).flat()
     : []
@@ -139,9 +130,6 @@ export default function FavoritesPage() {
     <PageContainer>
       <PageHeader title="Favorites" description="Everything you have starred." />
 
-      {/* Outside the branch below: a favorite is found by filtering the lists
-          this page read, so an unread page and an unstarred account look
-          identical. */}
       {truncated && (
         <p role="status" className="mb-3 text-sm text-muted-foreground">
           You have more queries and dashboards than this page reads, so some favorites may not be
@@ -157,9 +145,6 @@ export default function FavoritesPage() {
       )}
 
       {isLoading ? (
-        // The tables below render their own empty message from data that is
-        // still undefined, so a first paint of "No favorite queries" would be a
-        // wrong answer rather than a slow one.
         <SkeletonCard lines={4} />
       ) : nothingStarred ? (
         <NoData
@@ -220,10 +205,6 @@ export default function FavoritesPage() {
             </div>
           </section>
 
-          {/* One section per object kind this build has (KPIs and reports
-              today), each rendering only when it has something to show. A multi
-              slot, so a build with one feature and not the other shows one and
-              not the other. */}
           <SlotList id="favorites.section" props={{}} registry={installed} />
         </div>
       )}

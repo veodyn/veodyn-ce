@@ -55,9 +55,6 @@ export function AddWidgetParamMapping({
                   <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{`{{ ${mapping.name} }}`}</code>
                 </TableCell>
                 <TableCell className="px-3 py-2.5">
-                  {/* No-op on a null/cleared value: MappingType has no valid empty member, so
-                      there is nothing sensible to write back (unlike mapTo below, where '' is
-                      a valid, meaningful value). */}
                   <Select
                     value={mapping.type}
                     onValueChange={(v) => v && onUpdateMapping(idx, { type: v as MappingType })}

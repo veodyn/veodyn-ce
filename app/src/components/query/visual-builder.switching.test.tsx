@@ -1,8 +1,3 @@
-// Moving to PRO used to be a one-way commit: the builder froze itself, said so
-// in a "Locked to PRO" notice, and the Visual tab went dead for the rest of the
-// query's life. It is a handoff now. What these cases pin is that leaving costs
-// nothing (no freeze, no notice, the picks still editable) and that the picks
-// survive an unmount and come back.
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
@@ -60,8 +55,6 @@ describe('VisualBuilder mode switching', () => {
     await user.click(screen.getByRole('button', { name: 'Open in SQL Editor' }))
 
     expect(onSwitchToPro).toHaveBeenCalledWith(sql)
-    // Every control the lock used to disable stays live, because the analyst
-    // may well be back in a moment.
     expect(screen.getByRole('button', { name: 'line' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'service_date' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Add measure' })).toBeEnabled()
@@ -79,8 +72,6 @@ describe('VisualBuilder mode switching', () => {
     await user.click(await screen.findByRole('button', { name: 'Open in SQL Editor' }))
 
     expect(screen.queryByText(LOCK_WORDS)).not.toBeInTheDocument()
-    // The button is still there: leaving twice is allowed, because coming back
-    // is allowed.
     expect(buttonNames()).toContain('Open in SQL Editor')
   })
 
@@ -93,8 +84,6 @@ describe('VisualBuilder mode switching', () => {
     const handedOff = onSwitchToPro.mock.calls.at(-1)?.[0]
     expect(handedOff).toContain('SELECT line')
 
-    // Back in the builder: a new pick lands, the composition follows it, and Run
-    // still compiles.
     await user.click(screen.getByRole('button', { name: 'service_date' }))
     expect(publishedSql(onCompiledSqlChange)).not.toBe(handedOff)
     expect(screen.getByRole('button', { name: 'service_date' })).toHaveAttribute(
@@ -112,8 +101,6 @@ describe('VisualBuilder draft, lifted', () => {
   beforeEach(seedDatasets)
   afterEach(restoreDatasets)
 
-  // The page keeps the picks so the builder can unmount when PRO is on screen.
-  // Without that, every look at the SQL reset the spec to empty.
   function DraftHarness({ onCompiledSqlChange }: { onCompiledSqlChange: (sql: string | null) => void }) {
     const [draft, setDraft] = useState<VisualDraft>(emptyVisualDraft)
     const [showBuilder, setShowBuilder] = useState(true)

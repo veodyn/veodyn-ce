@@ -49,8 +49,6 @@ describe('color math', () => {
   })
 
   it('collapses indigo and violet under protanopia', () => {
-    // The defect this whole phase exists to fix: the shipping palette put
-    // these two in adjacent slots at deltaE 0.5 under protan.
     expect(deltaE('#41569E', '#7A4E9E', 'protan')).toBeLessThan(1)
     expect(deltaE('#41569E', '#7A4E9E')).toBeGreaterThan(1)
   })
@@ -76,8 +74,6 @@ describe('validatePalette', () => {
     const report = validatePalette(NEW_DARK, { mode: 'dark', surface: '#12161F' })
     expect(report.checks.filter((c) => c.status === 'fail')).toEqual([])
     expect(report.ok).toBe(true)
-    // Violet sits at 2.73:1 by design; the relief rule covers it via legend
-    // labels and the table view. A warn must never flip ok to false.
     expect(check(report, 'Contrast vs surface').status).toBe('warn')
   })
 
@@ -145,10 +141,6 @@ describe('effectivePalette', () => {
   })
 })
 
-// Finding 2: the validator, the emitter, and the fixed 8-slot renderer must
-// agree on what actually ships. Validating the effective array (not the raw
-// authored one) is what makes these two cases fail instead of silently
-// passing.
 describe('validating the effective palette (what actually renders)', () => {
   it('fails a one-color palette once cycle-filled to 8 identical adjacent slots', () => {
     const effective = effectivePalette(['#485EA7'])
@@ -159,8 +151,6 @@ describe('validating the effective palette (what actually renders)', () => {
   })
 
   it('ignores slots past 8 in a too-long palette rather than validating dead colors', () => {
-    // A 9th color that would fail the chroma floor on its own must not affect
-    // the result, because nothing ever renders var(--chart-9).
     const nineColors = [...DEFAULT_PALETTE, '#7A7A7A']
     const effective = effectivePalette(nineColors)
     expect(effective).toEqual(DEFAULT_PALETTE)
@@ -232,21 +222,12 @@ describe('deriveDarkColumn', () => {
     expect(oklch(derived)[0]).toBeGreaterThanOrEqual(0.48)
   })
 
-  // Finding 3: isInGamut used to accept a candidate whose L and C round-tripped
-  // even when oklabToHex had clipped its hue. #FA9B08 derived to #D77A00, an
-  // OKLab hue shift of about 5.9 degrees, well outside the 1-degree contract
-  // this suite otherwise holds derivation to.
   it('holds hue through derivation even when the direct step clips out of gamut', () => {
     const [derived] = deriveDarkColumn(['#FA9B08'])
     const delta = Math.abs(hueRadians(derived) - hueRadians('#FA9B08')) * (180 / Math.PI)
     expect(Math.min(delta, 360 - delta)).toBeLessThan(1)
   })
 
-  // Finding 1: derivation guarantees per-color lightness and chroma, NOT pair
-  // separation. This light pair clears every light-mode check outright, but
-  // its derived dark pair fails both CVD and normal-vision separation, so a
-  // caller that validates only the light column (as config.ts and the CLI
-  // used to) reports success while shipping a failing dark column.
   it('can derive a failing dark pair from a light pair that passes every light check', () => {
     const light = ['#6825AD', '#2B64D0']
     const lightReport = validatePalette(light, { mode: 'light', surface: CHART_SURFACE_LIGHT })
@@ -261,8 +242,6 @@ describe('deriveDarkColumn', () => {
   })
 })
 
-// This is the gate that matters most: the default palette is what almost every
-// install runs. Editing a default hex without re-validating fails here.
 describe('shipped default palettes', () => {
   it('fills all 8 slots without cycling', () => {
     expect(DEFAULT_PALETTE).toHaveLength(8)

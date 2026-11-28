@@ -13,8 +13,6 @@ const columns: QueryResultColumn[] = [
   { name: 'orders', friendly_name: 'Orders', type: 'integer' },
 ]
 
-// Keeps the editor's options controlled so a real column selection is
-// reflected before the select is reopened, like the actual edit dialog does.
 function ControlledCounterEditor({ onChange }: { onChange: (options: Record<string, unknown>) => void }) {
   const [options, setOptions] = useState<Record<string, unknown>>({})
   return (
@@ -41,8 +39,6 @@ describe('CounterEditor reset options', () => {
     await user.click(await screen.findByRole('option', { name: 'revenue' }))
     expect(onChange).toHaveBeenLastCalledWith({ counterColName: 'revenue' })
 
-    // Reopen and click the reset option that carries the field's original
-    // empty-option label. Before the fix this option did not exist.
     await user.click(counterColumnTrigger)
     await user.click(await screen.findByRole('option', { name: 'First column' }))
     expect(onChange).toHaveBeenLastCalledWith({ counterColName: '' })

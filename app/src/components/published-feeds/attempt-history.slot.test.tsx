@@ -1,16 +1,9 @@
-// The publishedFeed.blockedAttribution seam on a blocked attempt row.
-//
-// A separate file from any plain rendering test of AttemptHistory, following
-// the same reason feed-address.slot.test.tsx gives: this file mocks the
-// registry at module scope, so it needs to be the only thing that runs
-// against that mock.
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { AttemptHistory } from './attempt-history'
 import type { PublishAttempt } from '@/types/published-feed'
 import type { FeatureDescriptor } from '@/features/types'
 
-/** Whatever a feature puts in the publishedFeed.blockedAttribution slot, standing in for it. */
 function AttributionStub({ slug, attemptId }: { slug: string; attemptId: number }) {
   return (
     <p>

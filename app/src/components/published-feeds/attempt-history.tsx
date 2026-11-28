@@ -4,12 +4,6 @@ import { Slot } from '@/features/slots'
 import { cn } from '@/lib/utils'
 import type { PublishAttempt } from '@/types/published-feed'
 
-// Every publish attempt this instance has recorded for one feed, newest
-// first. A blocked attempt's `reason` is only a count ("2 conformance
-// error(s)"), so its findings are what actually explains the refusal and are
-// what renders here, not the sentence. A failed attempt is the opposite: the
-// machinery never reached a verdict, so there is no finding to list and the
-// one reason sentence is the whole explanation.
 const DECISION_LABEL: Record<PublishAttempt['decision'], string> = {
   published: 'Published',
   blocked: 'Blocked',
@@ -38,10 +32,6 @@ function AttemptRow({ attempt, slug }: { attempt: PublishAttempt; slug: string }
       {attempt.decision === 'blocked' && (
         <>
           <FindingsList findings={attempt.findings} />
-          {/* Whose fault a blocked attempt is belongs to the health and
-              attribution area (design section 7), which is not built. A
-              community build renders nothing here, same as any other
-              unfilled slot. */}
           <Slot
             id="publishedFeed.blockedAttribution"
             props={{ slug, attemptId: attempt.attemptId }}
@@ -64,10 +54,6 @@ export function AttemptHistory({ attempts, slug }: { attempts: PublishAttempt[];
   if (attempts.length === 0) {
     return <p className="text-sm text-muted-foreground">No publish attempts recorded yet.</p>
   }
-  // Newest first, by timestamp rather than by array order. The fixtures and
-  // the mock store both hand this back newest-first already, but nothing in
-  // the contract promises it, so display order is derived rather than
-  // assumed.
   const ordered = [...attempts].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   )

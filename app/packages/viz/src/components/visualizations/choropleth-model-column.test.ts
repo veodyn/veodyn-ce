@@ -3,9 +3,6 @@ import type { FeatureCollection } from 'geojson'
 import type { QueryResultData } from '../../types/viz-data'
 import { buildChoroplethModel } from './choropleth-model'
 
-// Column mode never reads the geometry argument, so every case here passes an
-// empty collection: a test that still passed with real world geometry in it
-// would not be testing the row-built features.
 const NO_GEOJSON: FeatureCollection = { type: 'FeatureCollection', features: [] }
 
 const colors = {
@@ -91,9 +88,6 @@ describe('buildChoroplethModel in geometry-column mode', () => {
     expect(model.featureCollection.features[0].geometry.type).toBe('MultiPolygon')
   })
 
-  // The static_geojson runner emits a whole Feature per row; a spatial-join
-  // query emits a bare geometry. Both are the same picture and both have to
-  // draw.
   it('unwraps a full Feature cell to its geometry', () => {
     const feature = JSON.stringify({
       type: 'Feature',
@@ -114,7 +108,6 @@ describe('buildChoroplethModel in geometry-column mode', () => {
     })
   })
 
-  // A JSON-typed column arrives already parsed rather than as text.
   it('accepts a geometry that is already an object', () => {
     const model = buildChoroplethModel(
       options,
@@ -169,8 +162,6 @@ describe('buildChoroplethModel in geometry-column mode', () => {
       result([
         { district: 'North', trips: 100, geom: square(0) },
         { district: 'South', trips: 10, geom: square(2) },
-        // No geometry, so this row never becomes a region and must not widen
-        // the domain the two drawn regions are shaded against.
         { district: 'Nowhere', trips: 1000000, geom: '' },
       ]),
       NO_GEOJSON,
@@ -213,7 +204,6 @@ describe('buildChoroplethModel in geometry-column mode', () => {
       expect(model.matchedCount).toBe(1)
     })
 
-    // A Feature whose geometry is null is valid GeoJSON and draws nothing.
     it('skips a Feature carrying a null geometry', () => {
       const model = buildChoroplethModel(
         options,

@@ -1,10 +1,3 @@
-// What each users call puts on the wire.
-//
-// Two things here are easy to get subtly wrong and hard to notice. The list
-// filters are separate boolean params, not one `filter=` value, so a wrong name
-// returns the default (active) list and the Disabled tab silently shows active
-// users. And update sends `group_ids`, not `groups`: Redash ignores an unknown
-// key, so a group change appears to save and simply does not.
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApiError } from '@/services/api-client'
 import { create, disable, enable, get as getUser, list, update } from './users'
@@ -38,8 +31,6 @@ function paramsOfLastGet(): Record<string, unknown> {
 }
 
 describe('users.list', () => {
-  // The users screen has no pager, so a page size that is too small hides
-  // people rather than paginating them.
   it('reads one large page instead of the backend default', async () => {
     await list()
 
@@ -59,8 +50,6 @@ describe('users.list', () => {
     expect(paramsOfLastGet()).toEqual({ page: 1, page_size: 250, pending: true })
   })
 
-  // Active is the backend's own default, so it must send NEITHER flag. Sending
-  // `disabled: false` would be a different query on some Redash versions.
   it('sends no filter flag for the active list', async () => {
     await list('active')
 
@@ -138,16 +127,12 @@ describe('users.update', () => {
     expect(post).toHaveBeenCalledWith('users/4', { name: 'Ada L', email: 'ada.l@example.com' })
   })
 
-  // Clearing every group is a real edit, and an empty array must not be
-  // mistaken for "no change to groups".
   it('sends an empty group list rather than dropping the key', async () => {
     await update(4, { groups: [] })
 
     expect(post).toHaveBeenCalledWith('users/4', { group_ids: [] })
   })
 
-  // The whitelist is what stops a whole MockUser object (api_key, is_disabled,
-  // created_at) being posted back at the backend.
   it('drops fields that are not the caller business to set', async () => {
     await update(4, { name: 'Ada', api_key: 'stolen', is_disabled: true, id: 99 })
 
@@ -168,7 +153,6 @@ describe('disabling and re-enabling a user', () => {
     expect(post).toHaveBeenCalledWith('users/4/disable', undefined)
   })
 
-  // Enabling is a DELETE of the disable, not a flag on the user.
   it('deletes the disable rather than posting a flag', async () => {
     await enable(4)
 

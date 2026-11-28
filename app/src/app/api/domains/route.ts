@@ -1,13 +1,3 @@
-/**
- * Same-origin proxy for the Data Catalog domain hub list.
- *
- * GET /api/domains -> CATALOG_API_URL/domains
- *
- * 503s when CATALOG_API_URL is unset (see ../catalog/route.ts). Coexists with
- * /api/domains/[key]/route.ts: Next resolves /api/domains to this route and
- * /api/domains/transit to the dynamic one.
- */
-
 import { NextResponse } from 'next/server'
 import { env } from '@/lib/env'
 
@@ -21,9 +11,6 @@ export async function GET(request: Request) {
 
   const target = `${base}/domains`
 
-  // Forward the caller's own credentials so the catalog backend enforces
-  // per-user permissions instead of trusting every request that reaches this
-  // proxy (see src/app/api/node/[...path]/route.ts for the same pattern).
   const headers: Record<string, string> = { accept: 'application/json' }
   const cookie = request.headers.get('cookie')
   if (cookie) headers.cookie = cookie

@@ -12,8 +12,6 @@ import { AddWidgetSearch } from './add-widget-search'
 import { AddWidgetVisualization } from './add-widget-visualization'
 import { AddWidgetParamMapping } from './add-widget-param-mapping'
 
-// ─── Parameter mapping types (mirrors Redash MappingType) ───────────────────
-
 export type MappingType = 'dashboard-add-new' | 'dashboard-map-to-existing' | 'widget-level' | 'static-value'
 
 export interface ParameterMapping {
@@ -23,8 +21,6 @@ export interface ParameterMapping {
   value: ParameterValue
   title: string
 }
-
-// ─── Props ──────────────────────────────────────────────────────────────────
 
 interface AddWidgetDialogProps {
   open: boolean
@@ -38,8 +34,6 @@ interface AddWidgetDialogProps {
     parameterMappings: ParameterMapping[]
   ) => void
 }
-
-// ─── Steps ──────────────────────────────────────────────────────────────────
 
 type Step = 'search' | 'visualization' | 'parameters'
 
@@ -65,8 +59,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
     onClose()
   }, [onClose])
 
-  // ── Step 1: Select query ──
-
   const handleSelectQuery = useCallback((queryId: number) => {
     setSelectedQueryId(queryId)
     setSelectedVizId(null)
@@ -74,13 +66,10 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
     setStep('visualization')
   }, [])
 
-  // ── Step 2: Select visualization ──
-
   const handleSelectVisualization = useCallback((viz: MockVisualization) => {
     if (selectedQueryId == null) return
     setSelectedVizId(viz.id)
 
-    // Build parameter mappings from query params
     const queryParams = selectedQuery?.options.parameters ?? []
     if (queryParams.length > 0) {
       const mappings: ParameterMapping[] = queryParams.map((p) => ({
@@ -93,7 +82,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
       setParameterMappings(mappings)
       setStep('parameters')
     } else {
-      // No params, add directly
       const size = getDefaultSize(viz.type)
       const position = calculateNewWidgetPosition(existingWidgets, size.sizeX, size.sizeY)
       idCounter.current += 1
@@ -106,8 +94,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
       resetAndClose()
     }
   }, [selectedQuery, selectedQueryId, existingDashboardParams, existingWidgets, onAdd, resetAndClose])
-
-  // ── Step 3: Confirm with parameter mappings ──
 
   const handleConfirm = useCallback(() => {
     if (!selectedQuery || selectedVizId == null || selectedQueryId == null) return
@@ -131,8 +117,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
     )
   }, [])
 
-  // ── Step indicator ──
-
   const stepNumber = step === 'search' ? 1 : step === 'visualization' ? 2 : 3
   const hasParams = (selectedQuery?.options.parameters ?? []).length > 0
 
@@ -143,7 +127,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
           <DialogTitle>Add Widget</DialogTitle>
         </DialogHeader>
         <div className="max-h-[70vh] overflow-y-auto">
-          {/* Step indicator */}
           <div className="flex items-center gap-2 mb-5 text-xs text-muted-foreground">
             <StepBadge num={1} label="Query" active={stepNumber >= 1} current={stepNumber === 1} />
             <ChevronRight className="h-3 w-3 text-border" aria-hidden="true" />
@@ -156,7 +139,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
             )}
           </div>
 
-          {/* Step 1: Search queries */}
           {step === 'search' && (
             <AddWidgetSearch
               search={search}
@@ -166,7 +148,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
             />
           )}
 
-          {/* Step 2: Pick visualization */}
           {step === 'visualization' && selectedQuery && (
             <AddWidgetVisualization
               query={selectedQuery}
@@ -175,7 +156,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
             />
           )}
 
-          {/* Step 3: Parameter mapping */}
           {step === 'parameters' && selectedQuery && (
             <AddWidgetParamMapping
               query={selectedQuery}
@@ -198,8 +178,6 @@ export function AddWidgetDialog({ open, onClose, existingWidgets, existingDashbo
     </Dialog>
   )
 }
-
-// ─── Step badge ─────────────────────────────────────────────────────────────
 
 function StepBadge({ num, label, active, current }: { num: number; label: string; active: boolean; current: boolean }) {
   return (

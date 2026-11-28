@@ -20,12 +20,6 @@ import type { Dataset } from '@/types/catalog'
 import type { Capture } from '@/types/capture'
 import { PageContainer } from '@/components/layout/page-container'
 
-// Status is conveyed by icon + text + a semantic token, never color alone. The
-// word and the icon come from CAPTURE_STATUS_META, shared with the catalog's
-// FreshnessBadge, which renders the same three statuses as a tinted pill. Those
-// two were spelled out separately and had already disagreed once, with `down`
-// reachable here and missing there. The bare form keeps `text`, not `badge`:
-// there is no tint behind it, so the status colour is safe on the text itself.
 function CaptureStatus({ status }: { status: Capture['status'] }) {
   const { label, Icon, text } = CAPTURE_STATUS_META[status]
   return (
@@ -36,20 +30,6 @@ function CaptureStatus({ status }: { status: Capture['status'] }) {
   )
 }
 
-/**
- * The Metrics affected column, present only when a feature fills it.
- *
- * The point of the board is that a capture being stale for nine days matters
- * because of what is still being computed from it and presented as current.
- * What is computed from it is a KPI, and KPIs are a feature, so this column
- * asks the registry rather than joining datasets to KPIs itself.
- *
- * The whole COLUMN is gated on there being a contributor, not just its cells.
- * A community build has no metrics to name, and a column of "None" down every
- * row would say the captures affect nothing, which is a different claim and a
- * false one. Every other column keeps its layout and its empty state exactly as
- * it was; this is the one that has nothing honest to render on its own.
- */
 function metricsColumn(datasetsByCapture: Map<string, Dataset[]>): Column<Capture>[] {
   if (!hasSlotContributor('captures.metrics')) return []
   return [
@@ -79,10 +59,6 @@ function buildColumns(datasetsByCapture: Map<string, Dataset[]>): Column<Capture
     {
       key: 'status',
       title: 'Status',
-      // Derived from cadence and last received, not read off the fixture,
-      // except when there is no cadence to derive from. That exception used to
-      // be invisible, so a verdict nobody had checked looked exactly like one
-      // that had been.
       sortValue: (c) => CAPTURE_STATUS_META[deriveCaptureStatus(c)].label,
       render: (c) => (
         <div className="flex flex-col gap-0.5">
@@ -107,11 +83,6 @@ function buildColumns(datasetsByCapture: Map<string, Dataset[]>): Column<Capture
       key: 'cadence',
       title: 'Cadence',
       sortValue: (c) => c.cadence,
-      // A cadence this cannot parse is not a schedule, whatever string the
-      // upstream sent. Printing it in the same monospace as a real interval
-      // put "not scheduled" next to a Last received of "59 seconds ago" and
-      // let it read as a fact about the feed rather than a gap in what is
-      // known about it.
       render: (c) => (
         <div className="flex flex-col items-start gap-0.5">
           {captureStatusBasis(c) === 'derived' ? (
@@ -133,8 +104,6 @@ function buildColumns(datasetsByCapture: Map<string, Dataset[]>): Column<Capture
     {
       key: 'datasets',
       title: 'Datasets',
-      // A monitoring row has to lead to the thing it monitors. The count used
-      // to be plain text, so a stale feed was a dead end.
       render: (c) => {
         const datasets = datasetsByCapture.get(c.id) ?? []
         if (datasets.length === 0) {
@@ -196,21 +165,12 @@ export default function CapturesPage() {
       {isLoading ? (
         <SkeletonCard />
       ) : isError ? (
-        // The defect this branch exists for was live on stage: /api/captures
-        // answered 404, the error left `captures` undefined, and the page
-        // rendered the calm "No captures configured." below. A monitoring page
-        // that reports its own outage as "nothing to monitor" is the one
-        // failure nobody ever files, because it looks like the truth.
         <NoData
           message="Unable to load captures. The capture service may be unavailable."
           icon={<Rss className="mb-3 h-10 w-10 opacity-50" />}
         />
       ) : (
         <>
-          {/* ListToolbar's box is a fixed w-64, and this page had written a
-              placeholder describing all four filterable fields, so it was
-              truncated mid-word to "Search by feed, source, cadenc". A control
-              whose own default text does not fit reads as broken. */}
           <ListToolbar
             search={search}
             onSearchChange={setSearch}

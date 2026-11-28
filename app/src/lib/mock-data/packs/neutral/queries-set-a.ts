@@ -1,8 +1,5 @@
 import type { MockQuery } from '../types/query-types'
 
-// First half of the neutral query fixtures (ids 1-5), split out of queries.ts
-// to stay under the repo's file-size hook. queries.ts recombines this with
-// queries-set-b.ts into the single mockQueries export.
 export const mockQueriesSetA: MockQuery[] = [
   {
     id: 1,

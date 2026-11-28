@@ -1,14 +1,3 @@
-// Reading data sources from a real backend.
-//
-// The list serializer and the detail serializer do not answer with the same
-// shape: Redash omits options and groups from the list. Everything downstream
-// is typed as if they were always there, so the hook fills them in, and this
-// file pins that filling-in. A list row arriving without `options` must become
-// an empty object, not undefined that blows up in the form three screens later.
-//
-// The other subject is the difference between "no data sources configured" and
-// "the request was refused", which the data source pages render as two
-// different screens and a hook without an error state collapses into one.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -39,7 +28,6 @@ import {
 
 const SOURCE_ID = 3
 
-/** Exactly what the LIST endpoint sends: no options, no groups, no syntax. */
 const LIST_ROW = {
   id: SOURCE_ID,
   name: 'Transit warehouse',
@@ -102,8 +90,6 @@ describe('the shape a list row arrives in', () => {
     })
   })
 
-  // A paused source with no reason recorded is normal; null is what the page
-  // checks for, and undefined would render the reason paragraph empty.
   it('normalizes an absent pause reason to null rather than undefined', async () => {
     vi.mocked(service.getDataSource).mockResolvedValue({ ...LIST_ROW, paused: 1 })
     const { result } = renderHook(() => useDataSource(SOURCE_ID), { wrapper })
@@ -114,9 +100,6 @@ describe('the shape a list row arrives in', () => {
 })
 
 describe('a data source read that does not come back', () => {
-  // The bug this rejects: a refused list rendering the "add your first data
-  // source" empty state, which sends someone to create a duplicate of a source
-  // that already exists.
   it('surfaces a refused list as an error rather than as no data sources', async () => {
     vi.mocked(service.listDataSources).mockRejectedValue(new Error('502'))
     const { result } = renderHook(() => useDataSources(), { wrapper })
@@ -134,9 +117,6 @@ describe('a data source read that does not come back', () => {
     expect(result.current.isError).toBe(false)
   })
 
-  // Deleted and refused are different screens on the detail page, so a 404 that
-  // the service turned into null must not arrive as an error, and an error must
-  // not arrive as null.
   it('answers null for a data source that is gone, and does not call it an error', async () => {
     vi.mocked(service.getDataSource).mockResolvedValue(null)
     const { result } = renderHook(() => useDataSource(SOURCE_ID), { wrapper })
@@ -162,8 +142,6 @@ describe('a data source read that does not come back', () => {
     expect(result.current.data).toBeUndefined()
   })
 
-  // Redash's configuration_schema is the same JSON-Schema structure the mock
-  // types declare, so it is handed to the form untouched.
   it('passes the backend type list through to the form as it stands', async () => {
     const types = [
       { type: 'clickhouse', name: 'ClickHouse', configuration_schema: { properties: {} } },
@@ -193,9 +171,6 @@ describe('reading a schema', () => {
     expect(vi.mocked(service.getSchema)).not.toHaveBeenCalled()
   })
 
-  // Refresh is a different request (it makes Redash re-introspect) and has to
-  // be a different cache entry, or pressing Refresh returns the cached schema
-  // it was pressed to replace.
   it('caches a refreshed schema apart from the cached one', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     const { result } = renderHook(
@@ -214,8 +189,6 @@ describe('reading a schema', () => {
       expect(result.current.cached.isSuccess).toBe(true)
       expect(result.current.refreshed.isSuccess).toBe(true)
     })
-    // The third argument is the query's own AbortSignal, threaded down so
-    // unmounting cancels a poll that can otherwise run for 30s.
     expect(vi.mocked(service.getSchema).mock.calls).toEqual([
       [SOURCE_ID, false, expect.any(AbortSignal)],
       [SOURCE_ID, true, expect.any(AbortSignal)],
@@ -224,9 +197,6 @@ describe('reading a schema', () => {
 })
 
 describe('testing a connection', () => {
-  // A source with no id has never been saved, so there is nothing on the server
-  // to test. Calling the endpoint with undefined in the path is a 404 that
-  // reads as "connection failed" for a connection that was never attempted.
   it('refuses to test a data source that has not been saved yet', async () => {
     const { result } = renderHook(() => useTestConnection(), { wrapper })
 

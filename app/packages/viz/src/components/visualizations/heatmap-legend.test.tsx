@@ -10,13 +10,6 @@ describe('HeatmapLegend', () => {
   })
 
   it('builds its gradient bar from the same ramp the cells paint, not a hand-written gradient', () => {
-    // Concrete tokens, distinct from chart-colors.ts's own fallback constants,
-    // so a real CSS var read is exercised rather than a fallback standing in
-    // for one. If the gradient were a hand-written CSS string instead of
-    // built from getSequentialScale, it would drift from these and this
-    // assertion would fail (a plain var(--card)-to-var(--chart-1) gradient,
-    // for instance, has neither the SEQ_MIN_PCT floor nor the color-mix(in
-    // oklab, ...) form the cells actually paint).
     document.documentElement.style.setProperty('--card', '#F6F4EE')
     document.documentElement.style.setProperty('--chart-1', '#0601FD')
 

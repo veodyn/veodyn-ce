@@ -1,13 +1,3 @@
-// Widget writes with no backend. The dashboard read is asserted through the
-// app's own useDashboard, so each test covers the store write AND the
-// invalidation that has to follow it: a widget written into the store that the
-// board never refetches is invisible until a reload, which is the same bug from
-// the user's side as not writing it at all.
-//
-// The failure branch is the subject as much as the happy path. Every one of
-// these mutations takes a dashboardId from the caller and has to do something
-// sane when no such dashboard is in the store, rather than write a widget into
-// nothing and report success.
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { act, renderHook, waitFor } from '@testing-library/react'
@@ -124,9 +114,6 @@ describe('adding a widget with no backend', () => {
     expect(storedWidgets().at(-1)?.options.position).toEqual({ col: 0, row: 0, sizeX: 3, sizeY: 8 })
   })
 
-  // Reported rather than swallowed: a create that resolves against a dashboard
-  // that is not there would leave the caller closing its dialog on a widget
-  // nothing stored.
   it('fails for a dashboard the store does not have', async () => {
     const { result } = await settled()
 

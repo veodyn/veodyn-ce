@@ -41,15 +41,7 @@ export default function DestinationsPage() {
         count={visible.length}
         noun="destination"
       />
-      {/* This page used to render the toolbar, then nothing: an empty grid over
-          a "0 destinations" count, on a route whose whole job is to say where
-          alerts go. Two messages rather than one, because "you have none" and
-          "your search excluded them all" are different problems and a single
-          "no data" over a filtered list reads as data loss. */}
       {isError ? (
-        // The third instructing empty state to gain this branch: "Add one so a
-        // triggered alert has somewhere to go" was also what a refused read
-        // looked like.
         <ListLoadError noun="alert destinations" onRetry={() => refetch()} />
       ) : visible.length === 0 ? (
         <NoData

@@ -1,8 +1,3 @@
-/**
- * Luka Embed Widget Type Definitions
- * Based on luka_web/embed/src/types.ts
- */
-
 export type WidgetMode = 'bubble' | 'copilot' | 'inline' | 'embedded'
 export type WidgetPosition = 'bottom-right' | 'bottom-left'
 export type WidgetTheme = 'light' | 'dark' | 'ocean' | 'sunset' | 'auto'
@@ -43,9 +38,7 @@ export interface LukaEmbedConfig {
   autoOpenDelay?: number
   showUnreadBadge?: boolean
   persistSession?: boolean
-  /** Block public thread creation, force all threads to private */
   privateOnly?: boolean
-  /** Container element for embedded mode */
   container?: HTMLElement | null
 }
 

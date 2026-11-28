@@ -30,14 +30,10 @@ function renderDetail() {
   )
 }
 
-/** Opens the tab the grants live behind, which is not the default one. */
 async function openDataSourcesTab(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('tab', { name: /^data sources/i }))
 }
 
-// A group's data source grant is the other half of the permissions surface:
-// it decides whether the group's members can run queries against a source or
-// only read what someone else ran.
 describe('GroupDetail data source grants', () => {
   it('shows a normal member the grant as text, with nothing to change it with', async () => {
     const user = userEvent.setup()
@@ -46,7 +42,6 @@ describe('GroupDetail data source grants', () => {
     renderDetail()
     await openDataSourcesTab(user)
 
-    // Positive first: both grants are on screen and legible.
     expect(await screen.findByText('Production PostgreSQL')).toBeInTheDocument()
     expect(screen.getByText('Analytics MySQL')).toBeInTheDocument()
     expect(screen.getByText('Full Access')).toBeInTheDocument()
@@ -78,8 +73,6 @@ describe('GroupDetail data source grants', () => {
         body: { view_only: true },
       })
     )
-    // The control reflects the grant it just made, so a reader is not left
-    // looking at the old level.
     await waitFor(() => expect(screen.getByRole('combobox')).toHaveTextContent('View Only'))
   })
 
@@ -101,8 +94,6 @@ describe('GroupDetail data source grants', () => {
     await user.click(await screen.findByRole('option', { name: 'View Only' }))
 
     await waitFor(() => expect(toastOfType('error')).toHaveTextContent(/failed to update permis/i))
-    // Showing "View Only" after a refused downgrade would say the group had
-    // lost write access while the backend still grants it.
     expect(screen.getByRole('combobox')).toHaveTextContent('Full Access')
   })
 
@@ -151,7 +142,6 @@ describe('GroupDetail data source grants', () => {
     const options = await screen.findAllByRole('option')
     const listbox = within(options[0].parentElement as HTMLElement)
     expect(listbox.getByRole('option', { name: WAREHOUSE.name })).toBeInTheDocument()
-    // Already granted, so offering it again would post a duplicate grant.
     expect(listbox.queryByRole('option', { name: PROD.name })).not.toBeInTheDocument()
 
     await user.click(listbox.getByRole('option', { name: WAREHOUSE.name }))

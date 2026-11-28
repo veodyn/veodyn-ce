@@ -31,8 +31,6 @@ describe('viewForFeatureCollection', () => {
     expect(view.latitude).toBe(11)
   })
 
-  // A city's tracts span a fraction of a degree; the bundled world map's fixed
-  // zoom 1 would leave them a speck. A wider spread has to open wider.
   it('zooms in further on a tighter spread', () => {
     const tight = viewForFeatureCollection(
       collect({ type: 'Polygon', coordinates: [[[0, 0], [0.05, 0], [0.05, 0.05], [0, 0]]] })
@@ -86,8 +84,6 @@ describe('viewForFeatureCollection', () => {
     expect(viewForFeatureCollection(collect(nested)).longitude).toBe(4)
   })
 
-  // Map-mode geometry comes from the bundled asset without passing through
-  // parseGeometryCell, so the walk cannot assume the shape is well formed.
   it('never throws on a GeometryCollection with no geometries', () => {
     const broken = { type: 'GeometryCollection' } as unknown as Geometry
     expect(() => viewForFeatureCollection(collect(broken))).not.toThrow()

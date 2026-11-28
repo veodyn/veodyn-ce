@@ -1,14 +1,3 @@
-/**
- * Configuring a parameter. Writing `{{ route_id }}` in the SQL creates one, but
- * it arrives as plain text: without this dialog every parameter is a text box,
- * so an enum means typing a value that has to match an option exactly and a
- * date means typing an ISO string by hand.
- *
- * The keyword is deliberately read-only. Renaming it in Redash rewrites the SQL
- * that references it, and a rename here that left the SQL alone would delete the
- * parameter on the next sync (its old name is gone from the text) and silently
- * create a fresh one.
- */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -112,8 +101,6 @@ describe('the parameter settings dialog', () => {
     )
   })
 
-  // multiValuesOptions is both the switch and the quoting. Its presence is what
-  // marks the parameter as multi-value for the backend.
   it('turns on multiple values with the chosen quotation', async () => {
     const user = userEvent.setup()
     const onSave = renderDialog({ ...TEXT_PARAM, type: 'enum', enumOptions: 'A\nB' })
@@ -145,7 +132,6 @@ describe('the parameter settings dialog', () => {
     expect(onSave.mock.calls[0][0].multiValuesOptions).toBeUndefined()
   })
 
-  // Only enum and query dropdowns can hold several values in Redash.
   it('does not offer multiple values for a date parameter', async () => {
     const user = userEvent.setup()
     renderDialog()
@@ -155,8 +141,6 @@ describe('the parameter settings dialog', () => {
     expect(screen.queryByRole('switch', { name: 'Allow multiple values' })).not.toBeInTheDocument()
   })
 
-  // Switching away from a dropdown has to take its options with it, or the
-  // parameter carries settings its type cannot use.
   it('clears dropdown settings when the type stops being a dropdown', async () => {
     const user = userEvent.setup()
     const onSave = renderDialog({ ...TEXT_PARAM, type: 'enum', enumOptions: 'A\nB' })

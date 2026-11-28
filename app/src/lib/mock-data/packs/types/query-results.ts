@@ -1,9 +1,6 @@
 import type { QueryResultColumn, QueryResultData } from '@veodyn/viz/types/viz-data'
 
 export type { QueryResultColumn, QueryResultData }
-// Pack-neutral home for the query-result fixture shapes.
-// `la/query-results.ts` re-exports these so `from './query-results'` imports
-// inside packs/la keep resolving; packs/neutral imports directly from here.
 
 
 export interface MockQueryResult {

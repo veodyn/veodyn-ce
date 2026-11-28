@@ -1,7 +1,6 @@
 import type { SchemaTable } from '../types/schema'
 
 export const mockSchema: Record<number, SchemaTable[]> = {
-  // ClickHouse historical tables
   1: [
     {
       name: 'vehicle_locations',
@@ -112,7 +111,6 @@ export const mockSchema: Record<number, SchemaTable[]> = {
       ],
     },
   ],
-  // PostgreSQL operational tables
   2: [
     {
       name: 'gbfs_sources',

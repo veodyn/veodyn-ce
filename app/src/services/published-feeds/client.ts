@@ -1,17 +1,8 @@
-// Published-feed client. Calls the same-origin /api/published-feeds proxy
-// routes, never the sidecar directly.
-//
-// The refusal body is deliberately carried into the thrown error rather than
-// flattened to a status. A 422 from this endpoint names every problem with a
-// column map in one message, and the form puts each on its own field.
-
 import { AppError, ErrorIds, isAppError } from '@/lib/errorIds'
 import type { FeedCapabilities, PublishAttempt, PublishedFeed, PublishedFeedInput } from '@/types/published-feed'
 
 function wrapError(error: unknown): Error {
   if (isAppError(error)) return error
-  // By name rather than instanceof: the abort error comes from a different
-  // realm than the environment's DOMException in tests.
   if (error instanceof Error && error.name === 'AbortError') return error
   return new AppError(ErrorIds.PUBLISHED_FEED_REQUEST_FAILED, 'published feed request failed', {
     cause: error instanceof Error ? error.message : String(error),
@@ -19,8 +10,6 @@ function wrapError(error: unknown): Error {
 }
 
 async function refusal(res: Response, fallback: string): Promise<AppError> {
-  // The sidecar's envelope is { error: { id, message } }. A proxy 502 or 503 is
-  // plain JSON with an `error` string, so both shapes are read here.
   let message = fallback
   let errorId: string | undefined
   try {
@@ -29,7 +18,6 @@ async function refusal(res: Response, fallback: string): Promise<AppError> {
     if (typeof body?.error?.message === 'string') message = body.error.message
     if (typeof body?.error?.id === 'string') errorId = body.error.id
   } catch {
-    // A body that is not JSON tells us nothing the status has not.
   }
   return new AppError(ErrorIds.PUBLISHED_FEED_REQUEST_FAILED, message, { status: res.status, errorId })
 }

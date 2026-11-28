@@ -44,9 +44,6 @@ export default function NewDataSourcePage() {
       return
     }
 
-    // A shape error in a JSON field (default_devices, say) is already shown
-    // inline by DynamicForm as the user types; this is where it actually
-    // blocks a save rather than only being visible while it is ignored.
     const invalidJson = invalidJsonMessage(fields, form.values)
     if (invalidJson) {
       setError(invalidJson)
@@ -66,18 +63,10 @@ export default function NewDataSourcePage() {
     router.push(`/data-sources/${ds.id}`)
   }
 
-  // `narrow`, matching step two, even though a card grid would otherwise take
-  // the full width: this is one flow, and picking a type used to snap the column
-  // from full-bleed to 768px on the very next click. The grid drops to two
-  // tracks here, which is fine for a type picker.
   if (!selectedType) {
     return (
       <PageContainer width="narrow">
         <PageHeader title="New Data Source" description="Select the type of data source you want to create" />
-        {/* The placeholder alone is not an accessible name: it disappears the
-            moment someone types, and screen readers do not reliably announce
-            it. A visually-hidden label keeps the name around, matching the
-            pattern list-toolbar.tsx already uses for its own search box. */}
         <Label htmlFor={searchId} className="sr-only">
           Search data source types
         </Label>
@@ -101,8 +90,6 @@ export default function NewDataSourcePage() {
               onClick={() => setSelectedType(t.type)}
               className="h-auto w-full rounded-xl p-0 hover:bg-transparent active:translate-y-0 dark:hover:bg-transparent"
             >
-              {/* Button carries whitespace-nowrap and Card overflow-hidden, so a
-                  name wider than its column was clipped mid-word, no ellipsis. */}
               <Card className="h-full w-full flex-row items-center gap-3 px-4 transition-colors hover:ring-primary/50">
                 <DataSourceLogo type={t.type} className="h-8 w-8 shrink-0 object-contain" fallbackClassName="h-8 w-8 shrink-0 text-primary" />
                 <span className="line-clamp-2 min-w-0 flex-1 text-left font-medium whitespace-normal wrap-break-word">{t.name}</span>

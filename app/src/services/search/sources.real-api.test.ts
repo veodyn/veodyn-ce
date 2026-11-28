@@ -1,10 +1,3 @@
-// Real-API-mode coverage for the live community search sources. USE_REAL_API
-// is a module-level constant, so it is forced true for this whole file via
-// vi.mock, matching the pattern used by the other USE_REAL_API=true tests
-// in this repo (see src/components/dashboard/share-dashboard-dialog.test.tsx).
-//
-// The feature sources have their own real-mode suites beside their clients:
-// services/kpi/search-source.real-api.test.ts and the report equivalent.
 import { describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse, delay } from 'msw'
 import { server } from '@/test/msw/server'

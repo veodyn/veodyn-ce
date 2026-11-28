@@ -54,4 +54,3 @@ export function VeodynProvider({
     </QueryClientProvider>
   )
 }
-

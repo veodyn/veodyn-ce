@@ -41,7 +41,6 @@ beforeEach(() => {
 
 describe('useOptimisticTags', () => {
   it('shows the new tags before the write has been answered', () => {
-    // Never answers, so anything visible afterwards can only be the optimism.
     const { qc, save } = setup(() => {})
 
     act(() => save(['rail', 'ridership']))
@@ -54,8 +53,6 @@ describe('useOptimisticTags', () => {
 
     act(() => save(['ridership']))
 
-    // A rewrite that replaced the entry with `{ tags }` would blank the page
-    // it was rendered from, which is worse than the round trip it saves.
     expect(qc.getQueryData<Cached>(KEY)).toEqual({
       id: 1,
       name: 'Rail boardings',
@@ -77,10 +74,6 @@ describe('useOptimisticTags', () => {
 
     act(() => save(['rail', 'ridership']))
 
-    // Not "some earlier state": exactly what was cached before the click, so a
-    // refused write cannot leave a tag on screen that no backend has. Nothing
-    // is observing this key, so the invalidation cannot refetch and this
-    // asserts the rollback on its own.
     expect(qc.getQueryData<Cached>(KEY)).toEqual({
       id: 1,
       name: 'Rail boardings',
@@ -98,28 +91,17 @@ describe('useOptimisticTags', () => {
 
     act(() => result.current(['rail']))
 
-    // The detail page can save before its own query has been read into the
-    // cache under this key, and a guard that skipped the write there would look
-    // exactly like a tag that refuses to save.
     expect(write).toHaveBeenCalledTimes(1)
     expect(qc.getQueryData(['query', 99])).toBeUndefined()
   })
 
-  // Two writes in flight at once, both refused. The rollback snapshot cannot
-  // settle this on its own: the second call captured the FIRST one's optimistic
-  // array, so whichever failure is handled last decides what stays on screen,
-  // and one of the two answers is a tag no backend ever stored.
   it('converges on the server value when two overlapping writes both fail', async () => {
     const qc = client()
-    // Server truth. Neither "alpha" nor "beta" is in it, because neither write
-    // landed.
     const server: Cached = { id: 1, name: 'Rail boardings', tags: ['domain:rail'] }
     const refuse: Array<() => void> = []
 
     const { result } = renderHook(
       () => ({
-        // A real observer, so the invalidation has something to refetch, which
-        // is what a detail page has when someone is clicking on its chips.
         query: useQuery({ queryKey: KEY, queryFn: () => ({ ...server }) }),
         save: useOptimisticTags(KEY, (_tags, options) => refuse.push(options.onError)),
       }),
@@ -131,9 +113,6 @@ describe('useOptimisticTags', () => {
     act(() => result.current.save(['domain:rail', 'alpha']))
     act(() => result.current.save(['domain:rail', 'alpha', 'beta']))
 
-    // The second failure is handled last, so its snapshot is the one that would
-    // win: ["domain:rail", "alpha"], which is the state this test exists to
-    // reject.
     act(() => refuse[0]())
     act(() => refuse[1]())
 

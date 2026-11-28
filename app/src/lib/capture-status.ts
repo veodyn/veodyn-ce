@@ -1,17 +1,6 @@
 import { AlertTriangle, CircleCheck, XCircle } from 'lucide-react'
 import type { Capture } from '@/types/capture'
 
-/**
- * How each status is named and iconified, for `freshness-badge.tsx` and the
- * Captures board alike.
- *
- * Two class strings because the surfaces resolve contrast differently: the
- * badge tints its background and carries the status colour on border and icon,
- * the bare form carries it on the text. Written out per variant, since Tailwind
- * cannot assemble a class name at runtime.
- *
- * Callers keep their own icon sizing: only the icon's identity is shared.
- */
 export const CAPTURE_STATUS_META = {
   fresh: {
     label: 'Fresh',
@@ -36,7 +25,6 @@ export const CAPTURE_STATUS_META = {
   { label: string; Icon: typeof CircleCheck; text: string; badge: string }
 >
 
-/** Parse the human cadence string into milliseconds. Returns null if unknown. */
 export function cadenceToMs(cadence: string): number | null {
   const normalized = cadence.trim().toLowerCase()
 
@@ -50,7 +38,6 @@ export function cadenceToMs(cadence: string): number | null {
   }
   if (named[normalized] != null) return named[normalized]
 
-  // "every 5 min", "every 2 minutes", "every 6 hours", "every 1 day"
   const match = normalized.match(/(\d+)\s*(sec|second|min|minute|hour|day|week)s?/)
   if (!match) return null
   const amount = Number(match[1])
@@ -67,7 +54,6 @@ export function cadenceToMs(cadence: string): number | null {
   return unit ? amount * unit : null
 }
 
-// Largest unit first, so 300 reads "every 5 min" rather than "every 300 sec".
 const CADENCE_UNITS: [number, string][] = [
   [604_800, 'week'],
   [86_400, 'day'],
@@ -81,11 +67,6 @@ const CADENCE_NAMES: Record<number, string> = {
   604_800: 'weekly',
 }
 
-/**
- * Seconds as a label `cadenceToMs` can parse back. Mirrors `cadence_label` in
- * veodyn_api/services/captures.py, and the round trip is the contract: a label
- * cadenceToMs cannot read silently disables the derivation below.
- */
 export function cadenceLabel(seconds: number): string {
   if (seconds <= 0) return 'not scheduled'
   if (CADENCE_NAMES[seconds]) return CADENCE_NAMES[seconds]
@@ -98,23 +79,10 @@ export function cadenceLabel(seconds: number): string {
   return `every ${seconds} secs`
 }
 
-/**
- * Whether a capture's verdict was actually checked, or only repeated back:
- * deriveCaptureStatus falls back to the declared status when the cadence will
- * not parse, and that fallback is otherwise invisible on the board.
- */
 export function captureStatusBasis(capture: Capture): 'derived' | 'reported' {
   return cadenceToMs(capture.cadence) == null ? 'reported' : 'derived'
 }
 
-/**
- * A capture is Fresh within two cadence periods of its last delivery, Stale up
- * to ten, and Down beyond that. Two periods absorbs ordinary jitter without
- * calling a plainly late capture healthy.
- *
- * `reported` is the upstream's own status: it can only make the verdict worse,
- * never better, so a backend that knows a capture is down is still believed.
- */
 export function deriveCaptureStatus(capture: Capture, now: number = Date.now()): Capture['status'] {
   const period = cadenceToMs(capture.cadence)
   const lastReceived = Date.parse(capture.lastReceivedAt)

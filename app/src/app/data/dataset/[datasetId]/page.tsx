@@ -22,15 +22,6 @@ import { useAuthStore } from '@/stores/auth-store'
 import { PageContainer } from '@/components/layout/page-container'
 import { SECTION_HEADING } from '@/lib/section-heading'
 
-/**
- * Coverage used to slice the ISO string, on the reasoning that an ISO date is
- * unambiguous. It is, but it made this the one page that ignored Settings >
- * Formats: a reader who had chosen MM/DD/YY saw it everywhere except here.
- *
- * Its own component because the page suspends on `use(params)`, and hanging
- * another subscribing hook off that component upset the hook record on the
- * replay React does after the promise resolves.
- */
 function CoverageRange({ start, end }: { start: string; end: string }) {
   const formats = useFormats()
   return (
@@ -44,8 +35,6 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
   const { datasetId } = use(params)
   const { data: dataset, isLoading, isError } = useDataset(datasetId)
   const currentUser = useAuthStore((s) => s.currentUser)
-  // Always an array and never rejecting, so the vocabulary being down degrades
-  // the add input to free text rather than taking tagging out.
   const tagSuggestions = useTagVocabulary().data
   const tagBackendAvailable = useTagBackendAvailable()
   const { saveTags } = useObjectTags('dataset', datasetId)
@@ -75,14 +64,7 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
   }
 
   const queryHref = dataset.sampleQueryId != null ? `/queries/${dataset.sampleQueryId}` : '/queries/new'
-  // Any signed-in member of the org. A dataset has no owner to check against
-  // (its id is a warehouse table name, not a row someone created), and curating
-  // shared tables is a wiki-like surface rather than an owned one.
   const canEditTags = tagBackendAvailable && currentUser != null
-  // A dataset people type into. Its page is a table of rows to edit rather
-  // than a read-out about a capture, and the two want opposite geometry: the
-  // narrow column that keeps a description readable is the same column that
-  // makes a sixteen-column record table scroll sideways inside it.
   const isContributed = dataset.origin === 'contributed'
 
   return (
@@ -92,9 +74,6 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
         description={dataset.description}
         action={
           <div className="flex items-center gap-2">
-            {/* Where a feature adds an action ABOUT this dataset. Empty in a
-                community build, which is the intended state, same rule as
-                dataset.records below. */}
             <Slot id="dataset.headerActions" props={{ dataset }} fallback={null} />
             <AskAboutThis subject={{ kind: 'dataset', datasetId: dataset.id }} label={dataset.name} />
             <Button render={<Link href={queryHref} />}>
@@ -108,12 +87,6 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center gap-3">
-            {/* Captured datasets only. "Stale" describes a feed that stopped
-                arriving, and a dataset nobody feeds has not stopped: a
-                contributed one is complete when its author says it is. An
-                empty contributed dataset is the case that makes this
-                concrete, because it has no coverage end and so reads as
-                stale on the day it is declared. */}
             {dataset.origin === 'capture' && <FreshnessBadge freshness={dataset.freshness} />}
             {dataset.domain != null && (
               <Link
@@ -123,9 +96,6 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
                 Domain: {dataset.domain}
               </Link>
             )}
-            {/* In the same metadata row as freshness and the domain link, which
-                is where this card already puts everything that describes the
-                dataset rather than measuring it. */}
             <TagsControl
               tags={dataset.tags}
               editable={canEditTags}
@@ -154,13 +124,6 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
         </CardContent>
       </Card>
 
-      {/* Not on a contributed dataset. Its columns are the ones somebody
-          declared, and the record table below already renders every one of
-          them under its own name, so this table restates them and then adds
-          two nobody asked for: `captured_at` and `source` belong to the log
-          the view is built from, not to the declaration. On a capture it is
-          the only place the shape is written down, which is why it stays
-          there rather than moving. */}
       {!isContributed && (
         <div className="mt-6">
           <div className="mb-3 flex items-center gap-1">
@@ -171,10 +134,6 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
         </div>
       )}
 
-      {/* Where the enterprise record editor mounts. Empty in a community build,
-          which is the intended state and not a missing feature: writing to a
-          dataset is enterprise, and a build without that pack shows a catalog
-          entry with nothing to type into. Same rule as captures.metrics. */}
       <Slot id="dataset.records" props={{ dataset }} fallback={null} />
     </PageContainer>
   )

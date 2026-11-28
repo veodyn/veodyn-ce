@@ -47,11 +47,6 @@ beforeEach(() => {
 
 describe('SearchPageClient', () => {
   it('puts the cursor in the search box, so typing on arrival goes somewhere', async () => {
-    // Navigating to /search and typing produced nothing: document.activeElement
-    // was BODY and the keystrokes went to the page. This route is one text
-    // field and a list of what it matches, so the field is the page. The
-    // component already took focus back on Escape, on clear, and on removing a
-    // recent search; the moment it did not was the one a user meets first.
     mockHook.mockReturnValue(state({}))
     render(<SearchPageClient initialQuery="" initialTab="all" />)
 
@@ -70,7 +65,6 @@ describe('SearchPageClient', () => {
     mockHook.mockReturnValue(state({ isLoading: true }))
     const { container } = render(<SearchPageClient initialQuery="rail" initialTab="all" />)
     expect(screen.getByRole('status')).toHaveTextContent('Searching…')
-    // motion-safe: so the pulse is suppressed under prefers-reduced-motion.
     expect(container.querySelectorAll('[class*="animate-pulse"]').length).toBeGreaterThan(0)
   })
 
@@ -158,8 +152,6 @@ describe('SearchPageClient', () => {
     const { rerender } = render(<SearchPageClient initialQuery="" initialTab="all" />)
     expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('')
 
-    // A recent-search link or back/forward is a same-route navigation: the
-    // server component re-renders but this client shell is preserved.
     rerender(<SearchPageClient initialQuery="bike" initialTab="all" />)
 
     expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('bike')

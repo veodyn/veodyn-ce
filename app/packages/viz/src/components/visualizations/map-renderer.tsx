@@ -9,14 +9,6 @@ import type { RedashMapOptions } from '../../services/redash/visualization-optio
 import { resolveSeriesColor } from '../../lib/chart-colors'
 import { BASEMAP_DARK_STYLE, BASEMAP_LIGHT_STYLE } from '../../lib/visualizations/basemap-styles'
 
-
-// The basemap follows the app's theme scope, not prefers-color-scheme. This
-// file used to subscribe to the media query directly, on the grounds that
-// nothing set the .dark class; the app now resolves the reader's choice, forced
-// surfaces, and any per-widget override into one scope and publishes it for
-// renderers that cannot read a CSS variable. MapLibre is exactly that.
-
-// Redash's {{ column_name }} template syntax, resolved against a data row.
 function renderTemplate(template: string, row: Record<string, unknown>): string {
   return template.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, key: string) => {
     const value = row[key]
@@ -28,9 +20,6 @@ function defaultPopupContent(row: Record<string, unknown>, data: QueryResultData
   return data.columns.map((c) => `${c.friendly_name}: ${row[c.name] ?? ''}`).join('\n')
 }
 
-// Redash doesn't store a numeric zoom level for Map (Markers): it persists the
-// last-panned viewport as `bounds` instead. For the initial render we auto-fit
-// to the marker spread rather than guessing a fixed zoom.
 function zoomForSpan(span: number): number {
   if (!Number.isFinite(span) || span <= 0) return 11
   return Math.min(15, Math.max(2, Math.round(Math.log2(360 / span) - 1)))
@@ -82,10 +71,6 @@ export function MapRenderer({ visualization, data }: MapRendererProps) {
   const groups = classifyCol ? [...new Set(markers.map((m) => m.group ?? ''))] : []
 
   const view = useMemo(() => {
-    // No markers means nothing to frame, so open on the whole world rather
-    // than on a particular one. This used to centre on the reference tenant's
-    // downtown, which is a coordinate the identity gate cannot see: it matches
-    // terms, and a latitude is not a term.
     if (markers.length === 0) return { lat: 20, lon: 0, zoom: 1 }
     const lats = markers.map((m) => m.lat)
     const lons = markers.map((m) => m.lon)
@@ -112,21 +97,6 @@ export function MapRenderer({ visualization, data }: MapRendererProps) {
     )
   }
 
-  // The map is positioned, not sized, and that is deliberate.
-  //
-  // A percentage height needs a containing block whose height is DEFINITE.
-  // `min-h-[400px]` does not give one: it fixes the wrapper's used height at
-  // 400px while its computed height stays auto, so `height: 100%` resolved to
-  // zero and every map rendered as a blank panel. Wrapping the map in a
-  // `flex-1` column item does not fix it either, because there the height is
-  // the main axis and Chrome will not treat a grow-resolved main size as
-  // definite for a percentage child. (The destination board escapes this only
-  // because it is flex-row at desktop, where height is the cross axis and
-  // stretch does make it definite.)
-  //
-  // An absolutely positioned box resolves against the containing block's
-  // padding box, which uses the USED height. So it fills the wrapper however
-  // the wrapper got its height: h-full, min-h, or flex.
   return (
     <div data-veodyn-part="map" className="relative h-full min-h-[400px] w-full">
       <Map

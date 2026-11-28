@@ -17,21 +17,6 @@ const mapping: RedashHeatmapOptions['columnMapping'] = {
   deals: 'value',
 }
 
-// All three orders differ, so each mode is discriminated:
-//
-//   Steady  10 10 10 10   total 40   peak 10
-//   Spike   30  1  1  1   total 33   peak 30
-//   Middle  12 12 12  1   total 37   peak 12
-//
-//   'none'  Steady, Spike, Middle   (the order they first appear below)
-//   'total' Steady, Middle, Spike   (40, 37, 33)
-//   'peak'  Spike, Middle, Steady   (30, 12, 10)
-//
-// Spike separates the two ranked modes: lowest total, highest single cell, so it
-// lands last under 'total' and first under 'peak'.
-//
-// The rows are emitted column-major so first-appearance order of the TEAM values
-// (what 'none' preserves) is not the same walk as the row literals.
 const rows: QueryResultData['rows'] = []
 for (const [quarter, values] of [
   ['Q1', { Steady: 10, Spike: 30, Middle: 12 }],
@@ -55,7 +40,6 @@ describe('buildHeatmapModel sortRows', () => {
   })
 
   it('defaults to that same order when sortRows is absent, so no saved heatmap changes shape', () => {
-    // Every heatmap stored before this option existed has no sortRows key.
     expect(order(undefined)).toEqual(['Steady', 'Spike', 'Middle'])
   })
 
@@ -68,8 +52,6 @@ describe('buildHeatmapModel sortRows', () => {
   })
 
   it('produces three genuinely different orders, so each mode above is discriminated', () => {
-    // Guards the fixture, not the implementation: an edit making 'total' and
-    // 'peak' agree would leave the two tests above passing vacuously.
     const none = order('none')
     const total = order('total')
     const peak = order('peak')
@@ -90,9 +72,6 @@ describe('buildHeatmapModel sortRows', () => {
   })
 
   it('keeps tied rows in the order they first appeared, rather than sorting them by name', () => {
-    // Catches a secondary sort key, not sort stability (a language guarantee
-    // since ES2019): the team names are in reverse alphabetical order, so an
-    // implementation breaking ties on the label fails this.
     const tied: QueryResultData = {
       columns,
       rows: [
@@ -111,9 +90,6 @@ describe('buildHeatmapModel sortRows', () => {
   })
 
   it('sinks a row with no cells at all to the bottom, even against a grid of negative values', () => {
-    // A y category exists because a row named it, but that row writes no cell if
-    // its value was unusable, so a row can be on the axis with nothing in it.
-    // Ranking such a row 0 would put it ABOVE every real row on a negative grid.
     const cells = new Map([
       [cellKey('Q1', 'Real'), -5],
       [cellKey('Q2', 'Real'), -9],
@@ -123,9 +99,6 @@ describe('buildHeatmapModel sortRows', () => {
   })
 
   it('treats an (x, y) combination with no rows as absent, not as a zero', () => {
-    // Only negative values show the difference: Sparse is present in two of four
-    // quarters at -5, Dense in all four at -1. Reading a gap as zero makes
-    // Sparse's peak 0 and ranks it FIRST; as absent its peak is -5 and it is last.
     const negative: QueryResultData = {
       columns,
       rows: [
@@ -137,7 +110,6 @@ describe('buildHeatmapModel sortRows', () => {
         { quarter: 'Q4', team: 'Dense', deals: -1 },
       ],
     }
-    // The gaps are real: Sparse has no cell at all in Q3 or Q4.
     const model = buildHeatmapModel({ columnMapping: mapping, sortRows: 'peak' }, negative)
     expect(model?.cells.has(cellKey('Q3', 'Sparse'))).toBe(false)
     expect(model?.cells.has(cellKey('Q4', 'Sparse'))).toBe(false)

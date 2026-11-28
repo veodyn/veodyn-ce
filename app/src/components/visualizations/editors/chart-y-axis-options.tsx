@@ -15,11 +15,6 @@ interface ChartYAxisOptionsProps {
   onIndexedChange: (checked: boolean) => void
 }
 
-// Pulled out of ChartEditor as its own component: not to hit the file-size
-// number, but because it is a real seam. Every control here reads and writes
-// only `yAxis[0]`, `indexed` and `stacking`, and the two disabled-with-a-reason
-// messages both explain why THIS group of controls can't take effect right
-// now. Nothing else in ChartEditor reaches into this state.
 export function ChartYAxisOptions({
   chartType,
   yAxis,
@@ -28,9 +23,6 @@ export function ChartYAxisOptions({
   onUpdateAxis,
   onIndexedChange,
 }: ChartYAxisOptionsProps) {
-  // Tied to the controls they name, same as every other label in this editor
-  // family; kept here rather than threaded down as props since nothing
-  // outside this component needs to know these ids.
   const logScaleId = useId()
   const indexToId = useId()
 
@@ -65,10 +57,6 @@ export function ChartYAxisOptions({
         />
       </div>
       {indexed && (
-        // yAxisPropsFor (axis-config.ts) always renders an indexed chart
-        // linear with an automatic range: a log domain can't cross zero,
-        // which indexing can produce, and a saved raw-magnitude bound no
-        // longer means anything once every series sits near 100.
         <p className="text-xs text-muted-foreground">
           Log scale and range are not available on an indexed chart: it always renders on a linear scale with an
           automatic range.
@@ -86,11 +74,6 @@ export function ChartYAxisOptions({
         </div>
       )}
       {chartType !== 'scatter' && stacking !== 'disabled' && (
-        // effectiveIndexed always returns false while stacking is on
-        // (resolve-config.ts): stacking sums series, indexed series are
-        // ratios, and ratios can't be summed. Disabled rather than left
-        // clickable, so ticking it can never write an indexed: true that
-        // the app then ignores.
         <p className="text-xs text-muted-foreground">
           Index to 100 is not available while stacking is on.
         </p>

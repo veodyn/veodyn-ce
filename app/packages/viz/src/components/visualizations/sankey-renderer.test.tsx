@@ -19,12 +19,6 @@ const visualization: MockVisualization = {
   updated_at: '',
 }
 
-// recharts measures its container with getBoundingClientRect in a mount effect,
-// and jsdom answers 0x0, so a ResponsiveContainer renders NOTHING here unless a
-// test says how big the box is. Without this the file's first case rendered an
-// empty div and asserted that doing so did not throw: SankeyNode never ran, and
-// neither did the NaN guard that is the only reason it is written by hand.
-// Probed before adding it: 0 svg, 0 rect, 0 text elements.
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
     width: 640, height: 368, top: 0, left: 0, bottom: 368, right: 640, x: 0, y: 0,
@@ -34,7 +28,6 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
-// A -> B -> C: three distinct endpoints, two links.
 const flow: QueryResultData = {
   columns: [
     { name: 'from', friendly_name: 'From', type: 'string' },
@@ -51,9 +44,6 @@ describe('SankeyRenderer', () => {
   it('draws a node per distinct endpoint and a link per row', () => {
     const { container } = render(<SankeyRenderer visualization={visualization} data={flow} />)
 
-    // A -> B and B -> C, so three nodes and two links. The node rects come from
-    // SankeyNode, so this is also what covers its guard against the NaN
-    // coordinates recharts hands it on a frame with no measured size.
     expect(container.querySelectorAll('.recharts-sankey-nodes rect')).toHaveLength(3)
     expect(container.querySelectorAll('.recharts-sankey-link')).toHaveLength(2)
     for (const name of ['A', 'B', 'C']) {
@@ -62,9 +52,6 @@ describe('SankeyRenderer', () => {
   })
 
   it('renders nothing rather than invalid SVG when the box has no size', () => {
-    // The state the hand-written node renderer exists for: recharts passes NaN
-    // coordinates on a frame it has not measured, and an unguarded renderer
-    // emits <rect x="NaN">.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
       width: 0, height: 0, top: 0, left: 0, bottom: 0, right: 0, x: 0, y: 0,
       toJSON() { return this },
@@ -91,16 +78,6 @@ describe('SankeyRenderer', () => {
   })
 })
 
-// recharts' DEFAULT tooltip inlines `background-color: rgb(255,255,255)` and
-// `border: 1px solid rgb(204,204,204)` as style attributes. No stylesheet
-// reaches them and the viz-chrome guard cannot see them, because there is no
-// class to check: in dark mode it was a white card on a dark chart. This file
-// was the only chart in the repo still on the default.
-// recharts' Payload type carries a graphicalItemId these cases never read, so
-// it is filled once here rather than invented per case.
-// The shape recharts actually hands a Sankey tooltip: it joins a link's ends
-// into `name` itself and passes source/target as number INDEXES on the raw
-// payload, which is why reading payload.source.name never worked.
 function entry(name: string, value: number, payload: Record<string, unknown>) {
   return { name, value, payload, graphicalItemId: 'sankey' }
 }

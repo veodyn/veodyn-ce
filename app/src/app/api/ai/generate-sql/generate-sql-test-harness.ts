@@ -1,7 +1,3 @@
-// Shared harness for the generate-sql route suites. Not a test file itself (the
-// name deliberately avoids the `.test.` pattern vitest collects): just the
-// module-mocking loader and request builders both route suites need, so each
-// file stays well under the file-size limit.
 import { vi } from 'vitest'
 
 export interface LoadRouteOptions {
@@ -9,7 +5,6 @@ export interface LoadRouteOptions {
   endpoint?: string | null
   key?: string
   realMode?: boolean
-  /** How the mocked Redash session check answers in real mode. */
   session?: 'valid' | 'invalid'
 }
 
@@ -21,12 +16,8 @@ export const validPayload = {
   },
 }
 
-// A caller with an established app session cookie. The route authenticates the
-// caller before it will spend the instance AI key or run the mock.
 export const SESSION = 'session=abc'
 
-// Records the abort signal the route hands to requireSession, so a suite can
-// prove the caller's cancellation reaches the session validation round-trip.
 export const sessionValidationSignals: (AbortSignal | undefined)[] = []
 
 export async function loadRoute(options: LoadRouteOptions) {
@@ -45,8 +36,6 @@ export async function loadRoute(options: LoadRouteOptions) {
       NEXT_PUBLIC_REDASH_URL: options.realMode ? 'http://redash' : undefined,
     },
   }))
-  // In real mode the route validates the session against Redash. Mock that
-  // round-trip so the only outbound fetch a test sees is the provider call.
   vi.doMock('@/lib/redash-server', () => ({
     requireSession: vi.fn(async (cookie: string | null, signal?: AbortSignal) => {
       sessionValidationSignals.push(signal)
@@ -67,7 +56,6 @@ export function request(
   })
 }
 
-// A signed-in caller: same body, plus the app session cookie.
 export function authedRequest(
   payload: unknown = validPayload,
   headers: Record<string, string> = {}

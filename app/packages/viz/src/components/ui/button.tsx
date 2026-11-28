@@ -51,11 +51,6 @@ function Button({
   nativeButton,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  // base-ui defaults nativeButton to true, which stamps type="button" on the
-  // rendered element and warns when `render` replaces the <button> with a
-  // non-button (a Link or anchor). Derive it from the render element so
-  // render={<Link/>} is treated as non-native automatically. An explicit
-  // nativeButton prop still wins.
   const resolvedNativeButton =
     nativeButton ?? (!render || (isValidElement(render) && render.type === "button"))
   return (

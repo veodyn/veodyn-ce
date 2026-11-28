@@ -8,16 +8,6 @@ function item(type: SearchSourceType, n: number): SearchResultItem {
   return { id: `${type}-${n}`, type, title: `${type} ${n}`, href: `/${type}/${n}` }
 }
 
-/**
- * A stand-in for whatever a feature package contributes, passed explicitly to
- * countByType and groupResults through the parameter both take for it.
- *
- * The cases below are about the mechanism (core types first, then contributed
- * ones, in a stable order that the result order cannot disturb), so they are
- * driven by this rather than by whichever features happen to be installed.
- * That makes them true of every build, which the installed-registry versions
- * they replaced were not.
- */
 const WIDGET: FeatureSearchType = {
   type: 'widget',
   label: 'Widgets',
@@ -60,9 +50,6 @@ describe('capGroup', () => {
 })
 
 describe('groupResults', () => {
-  // The contributed type arrives first in the result set and still sorts last,
-  // behind all three core types, which is the whole point of iterating the
-  // canonical order instead of insertion order.
   it('orders groups by canonical type order regardless of result order', () => {
     const groups = groupResults(
       [item('widget', 1), item('query', 1), item('dashboard', 1)],

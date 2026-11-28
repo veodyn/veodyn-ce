@@ -1,5 +1,3 @@
-// Settings > Formats offered a date format and the results grid showed raw ISO
-// regardless, so the setting was a promise the product never kept.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'

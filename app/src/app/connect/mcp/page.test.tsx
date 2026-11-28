@@ -26,9 +26,6 @@ describe('ConnectMcpPage', () => {
   })
 
   it('says the endpoint cannot serve anyone yet when no backend is configured', () => {
-    // The page used to present a copyable client config with no caveat, for an
-    // endpoint that returned 404. It now serves MCP, but only against a real
-    // analytics backend, and this is where the user decides to copy the URL.
     renderPage(null)
 
     expect(

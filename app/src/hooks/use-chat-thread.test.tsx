@@ -180,11 +180,6 @@ describe('useChatThread', () => {
   })
 
   it('keeps cards already drawn from live frames when reconnecting a still-running turn', async () => {
-    // A running turn's `blocks` are only written server-side once it finishes
-    // (finish_turn), so getThread reconstructs empty items for it while it is
-    // still going. Reconnecting must not replace state with that snapshot, or
-    // every card the stream already drew disappears the moment the idle
-    // connection cycles.
     const { result } = await mounted()
     act(() => result.current.send('go'))
     await waitFor(() => expect(FakeEventSource.instances).toHaveLength(1))

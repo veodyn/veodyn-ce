@@ -1,25 +1,9 @@
-// Data Catalog client service. Calls the same-origin /api/catalog and
-// /api/domains/[key] proxy routes (never the backend directly, see
-// ../../app/api/catalog/route.ts and ../../app/api/domains/[key]/route.ts).
-//
-// The contract has no per-id dataset endpoint: fetchDataset derives one
-// dataset from the full catalog list.
-
 import { AppError, ErrorIds, isAppError } from '@/lib/errorIds'
 import type { Dataset, DomainHub } from '@/types/catalog'
 import type { Capture } from '@/types/capture'
 
-// Any error thrown out of a fetch + JSON parse pair (network failure,
-// malformed body) becomes a classified AppError so callers never see a raw
-// TypeError/SyntaxError. AppErrors and aborts pass through unchanged: an
-// AppError is already classified, and an abort is a caller-initiated
-// cancellation, not a backend outage.
 function wrapCatalogError(error: unknown): Error {
   if (isAppError(error)) return error
-  // Checked by `name` rather than `instanceof DOMException`: the abort error
-  // thrown by fetch comes from a different realm than the environment's
-  // DOMException global in tests (jsdom vs. Node's fetch implementation), so
-  // an instanceof check would miss it there.
   if (error instanceof Error && error.name === 'AbortError') return error
   return new AppError(ErrorIds.CATALOG_FETCH_FAILED, 'catalog request failed', {
     cause: error instanceof Error ? error.message : String(error),
@@ -92,15 +76,6 @@ export async function fetchDomainHub(
   }
 }
 
-/**
- * Declare how often a capture should deliver, or clear the declaration with
- * null.
- *
- * The interval is what gives lib/capture-status.ts a period to age against.
- * With none, deriveCaptureStatus stops aging the capture and repeats whatever
- * the upstream last claimed, which is the state every capture on the instance
- * was in.
- */
 export async function setCaptureExpectation(
   captureId: string,
   expectedIntervalSeconds: number | null,
@@ -124,7 +99,6 @@ export async function setCaptureExpectation(
   }
 }
 
-/** Arm or disarm the derived late-alert on a capture. */
 export async function setCaptureAlert(
   captureId: string,
   armed: boolean,

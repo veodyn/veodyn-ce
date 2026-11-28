@@ -1,22 +1,12 @@
-/**
- * Query execution against the real Redash backend.
- *
- * max_age semantics (important): omitted means "any cached result is fine";
- * 0 forces a fresh execution. Never default to 0 outside explicit
- * execute/refresh actions or dashboards will hammer the backend.
- */
-
 import { redashApi } from '@/services/api-client'
 import { pollJob } from './jobs'
 import type { RedashExecutionResponse, RedashQueryResult } from './types'
 
 export interface ExecuteOptions {
   parameters?: Record<string, unknown>
-  /** Omit to accept any cached result; 0 to force fresh execution */
   maxAge?: number
   applyAutoLimit?: boolean
   signal?: AbortSignal
-  /** Reports the job id as soon as execution is queued (used for cancel) */
   onJob?: (jobId: string) => void
 }
 
@@ -33,7 +23,6 @@ async function resolveExecution(
   throw new Error('Unexpected response from query execution')
 }
 
-/** Execute a saved query (POST /api/queries/:id/results). */
 export async function executeSavedQuery(
   queryId: number,
   opts: ExecuteOptions = {}
@@ -53,7 +42,6 @@ export async function executeSavedQuery(
   return resolveExecution(res, opts)
 }
 
-/** Execute arbitrary SQL (POST /api/query_results) — what the editor runs. */
 export async function executeAdhoc(
   dataSourceId: number,
   queryText: string,
@@ -75,14 +63,6 @@ export async function executeAdhoc(
   return resolveExecution(res, opts)
 }
 
-/**
- * Fetch a stored result by id (unwraps the {query_result} envelope).
- *
- * The signal is threaded here and through the POSTs above because a caller that
- * cancels has to reach every hop of an execution, not just the polling loop in
- * the middle of it. Without it, aborting during the initial POST or the final
- * fetch left a request in flight whose response nobody was waiting for.
- */
 export async function getResult(
   resultId: number,
   signal?: AbortSignal
@@ -94,7 +74,6 @@ export async function getResult(
   return res.query_result
 }
 
-/** Format SQL via Redash (POST /api/queries/format). */
 export async function formatQuery(queryText: string): Promise<string> {
   const res = await redashApi.post<{ query: string }>('queries/format', {
     query: queryText,

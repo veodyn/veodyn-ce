@@ -1,9 +1,3 @@
-/**
- * Excel export. CSV and TSV are built in the browser from the rows already on
- * screen, which is fine and stays. xlsx is not something to hand-roll: Redash
- * already generates it at queries/:id/results.xlsx, so this is a link to that,
- * through the proxy that now carries binary responses intact.
- */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -18,8 +12,6 @@ function SavedQueryTable({ queryId }: { queryId?: number }) {
   return <QueryResultTable data={DATA} downloads={useAppResultDownloads(queryId)} />
 }
 
-// The download control is gated on canExportData, which is false with nobody
-// signed in.
 beforeEach(() => {
   resetStores()
   useAuthStore.setState({
@@ -49,16 +41,12 @@ describe('the download menu', () => {
 
     await openDownloads(user)
 
-    // role=menuitem, not link: inside a menu that is the correct role, and the
-    // anchor is only how the download is triggered.
     expect(await screen.findByRole('menuitem', { name: /Excel/ })).toHaveAttribute(
       'href',
       '/api/node/queries/8/results.xlsx'
     )
   })
 
-  // An ad hoc result has no saved query behind it, so there is no URL to
-  // download from. Offering a dead link would be worse than not offering it.
   it('offers only the client-side formats without a saved query', async () => {
     const user = userEvent.setup()
     renderWithProviders(<SavedQueryTable />)

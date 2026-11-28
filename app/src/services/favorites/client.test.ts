@@ -1,20 +1,8 @@
-// The favorites client: which verb means what, and what a bad answer does.
-//
-// POST adds and DELETE removes, which is Redash's own convention for the two
-// object kinds it owns. Getting that pair backwards would unstar on click and
-// look like a backend that ignores writes, so it is pinned here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchFavorites, setFavorite } from './client'
 import { ErrorIds, isAppError } from '@/lib/errorIds'
 import type { FeatureDescriptor } from '@/features/types'
 
-// An explicit two-kind registry, and not the one this build happens to hold.
-//
-// `fetchFavorites` seeds one empty list per starrable kind before it copies the
-// answer over them, so what a missing list defaults to depends entirely on
-// which kinds the registry names. Stubbing it here is what makes the case below
-// say the same thing in a tree with feature packages and in one without: the
-// mechanism is the seeding, not the two words this stub happens to use.
 vi.mock('@/features/generated-registry', async () => {
   const { Star } = await import('lucide-react')
   const FEATURES: Record<string, FeatureDescriptor> = {
@@ -57,14 +45,9 @@ describe('fetchFavorites', () => {
 
     await expect(fetchFavorites()).resolves.toEqual({ kpi: ['on-time'], report: ['q3'] })
     expect(fetchMock.mock.calls[0][0]).toBe('/api/favorites')
-    // The browser's own session decides whose favorites these are.
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: 'include' })
   })
 
-  // Both kinds come from the stub registry above, so this reads a build with
-  // two starrable kinds whatever the tree it runs in has installed. A backend
-  // that answers without one of the lists must not turn every row on that page
-  // into "not favorited" by way of a crash in the caller.
   it('defaults a missing list rather than letting it reach a caller', async () => {
     fetchMock.mockResolvedValue(ok({ kpi: ['on-time'] }))
 

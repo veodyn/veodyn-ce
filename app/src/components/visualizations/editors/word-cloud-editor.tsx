@@ -29,17 +29,12 @@ export function WordCloudEditor({ options: rawOptions, columns, onChange }: Word
     onChange({ ...rawOptions, [key]: value })
   }
 
-  // buildWordCloudModel branches on truthiness (`options.frequenciesColumn ? ...`),
-  // so an empty string reads the same as unset to the renderer while still
-  // riding along in the options that get saved back to Redash. Drop the key.
   const clear = (key: keyof RedashWordCloudOptions) => {
     const next = { ...rawOptions }
     delete next[key]
     onChange(next)
   }
 
-  // Both column pickers carry a reset item whose value is '', which is the one
-  // value that means "unset" rather than a column name.
   const setColumnOption = (key: 'column' | 'frequenciesColumn', value: string) => {
     if (value) update(key, value)
     else clear(key)
@@ -48,15 +43,10 @@ export function WordCloudEditor({ options: rawOptions, columns, onChange }: Word
   const updateLimit = (key: LimitKey, bound: 'min' | 'max', raw: string) => {
     const limit = { ...(options[key] ?? {}) }
     const value = Number(raw)
-    // A blank field means "no bound", which the model spells as an absent key
-    // (it tests `min == null`), not as 0. Number('') is 0, so the blank case has
-    // to be caught before the conversion.
     if (raw === '' || !Number.isFinite(value)) delete limit[bound]
     else limit[bound] = value
 
     const next = { ...rawOptions }
-    // Drop the whole limit object once neither bound is set, for the same
-    // reason as `clear` above: no dead keys in the saved options.
     if (limit.min == null && limit.max == null) delete next[key]
     else next[key] = limit
     onChange(next)
@@ -98,7 +88,6 @@ export function WordCloudEditor({ options: rawOptions, columns, onChange }: Word
         <p className="text-xs text-muted-foreground mt-1">Set it to stop counting words: each row then becomes one word, taken whole and not split, sized by the number in this column. Rows whose number is missing, zero or negative are skipped, and when the same word appears in several rows the last row wins.</p>
       </div>
       <div>
-        {/* A heading over the pair below, not a label for either input: each input names itself. */}
         <div className="text-sm font-medium mb-1">Word Length Limit</div>
         <div className="flex gap-2">
           <div className="flex-1">
@@ -129,7 +118,6 @@ export function WordCloudEditor({ options: rawOptions, columns, onChange }: Word
         <p className="text-xs text-muted-foreground mt-1">Hides words outside this length. Sizes and colours are assigned before the limit is applied, so hiding a word never resizes the ones that stay.</p>
       </div>
       <div>
-        {/* Same as above: a heading, and the two inputs carry the labels. */}
         <div className="text-sm font-medium mb-1">Word Count Limit</div>
         <div className="flex gap-2">
           <div className="flex-1">

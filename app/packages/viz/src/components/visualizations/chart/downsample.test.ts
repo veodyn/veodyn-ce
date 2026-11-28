@@ -9,7 +9,6 @@ describe('downsampleRows', () => {
   it('returns the very same array when there is nothing to reduce', () => {
     const rows = series([1, 2, 3])
 
-    // Identity, not just equality: the common case must allocate nothing.
     expect(downsampleRows(rows, ['speed'], 10)).toBe(rows)
   })
 
@@ -20,8 +19,6 @@ describe('downsampleRows', () => {
   })
 
   it('draws only rows the query really returned', () => {
-    // The rule that makes this a selection and not an aggregation. A bucketed
-    // mean would put a number on the chart that came from nowhere.
     const rows = series(Array.from({ length: 2_000 }, (_, i) => i * 3))
     const source = new Set(rows.map((row) => row.speed))
 
@@ -31,8 +28,6 @@ describe('downsampleRows', () => {
   })
 
   it('keeps the row holding a one-sample spike', () => {
-    // The whole point. A reduction that drops a spike does not simplify the
-    // chart, it deletes the event, and the reader cannot tell it happened.
     const values = Array.from({ length: 4_000 }, () => 5)
     values[1_234] = 99
 
@@ -51,8 +46,6 @@ describe('downsampleRows', () => {
   })
 
   it('keeps every series own peak, not just the loudest one', () => {
-    // A chart that keeps only the overall maximum flattens every series but
-    // one, which is exactly the failure the six-line chart already has.
     const rows = Array.from({ length: 3_000 }, (_, index) => ({
       at: index,
       loud: index === 100 ? 1_000 : 500,
@@ -104,8 +97,6 @@ describe('downsampleRows', () => {
   })
 
   it('lets the spikes win when they alone exceed the budget', () => {
-    // Deliberate: this is a readability measure, not a hard cap. Dropping a
-    // real peak to satisfy a number would be the one thing it exists to avoid.
     const names = Array.from({ length: 30 }, (_, i) => `s${i}`)
     const rows = Array.from({ length: 2_000 }, (_, index) => {
       const row: Record<string, unknown> = { at: index }

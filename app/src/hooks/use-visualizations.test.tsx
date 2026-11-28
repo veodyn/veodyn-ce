@@ -1,10 +1,3 @@
-// The visualization tab strip reads only from `useQueryById`, keyed
-// `['query', id]`. Invalidating `['queries']` alone is the LIST prefix and does
-// not match that singular key, so a created, renamed or deleted visualization
-// never reached the editor.
-//
-// First describe asserts the mechanism (the right cache entries went stale),
-// second asserts the behaviour through the hook the page actually uses.
 import { describe, expect, it, beforeEach } from 'vitest'
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -28,8 +21,6 @@ function readBackWrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   readBackClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  // The mutations write into the shared in-memory Zustand store, which has no
-  // reset of its own, so an edit or delete would leak into later tests.
   useMockDataStore.setState({
     queries: mockQueries.map((q) => ({ ...q, visualizations: [...q.visualizations] })),
   })
@@ -39,8 +30,6 @@ function seed(): { qc: QueryClient; wrapper: ({ children }: { children: ReactNod
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  // Both keys present and fresh, so an assertion that one was invalidated cannot
-  // pass by way of the entry simply not being there.
   qc.setQueryData(['query', QUERY_ID], { id: QUERY_ID })
   qc.setQueryData(['queries', {}], { count: 0, results: [] })
   const wrapper = ({ children }: { children: ReactNode }) => (

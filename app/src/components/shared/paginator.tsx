@@ -27,9 +27,6 @@ export function Paginator({ page, totalPages, onChange, className }: PaginatorPr
       >
         <ChevronLeft className="h-4 w-4" />
       </IconButton>
-      {/* Live, because paging replaces the rows without moving focus: the
-          button under the pointer stays put and everything it controls
-          changes, which a screen reader would otherwise not mention at all. */}
       <span aria-live="polite" className="text-sm text-muted-foreground px-2">
         Page {page} of {totalPages}
       </span>

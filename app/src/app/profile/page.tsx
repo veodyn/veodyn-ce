@@ -21,13 +21,6 @@ import { PageContainer } from '@/components/layout/page-container'
 import { PageHeader } from '@/components/layout/page-header'
 import { SUBSECTION_HEADING } from '@/lib/section-heading'
 
-// ---------------------------------------------------------------------------
-// Your own profile. Deliberately not the admin user-detail view: this page
-// answers "what is my account and where is my API key", which is what the MCP
-// page sends people here for. Admin inspection of somebody else stays at
-// /users/[userId].
-// ---------------------------------------------------------------------------
-
 export default function ProfilePage() {
   const currentUser = useAuthStore((s) => s.currentUser)
   const authLoading = useAuthStore((s) => s.isLoading)
@@ -40,9 +33,6 @@ export default function ProfilePage() {
   const profile = useProfile()
   const groups = useProfileGroups()
 
-  // The store starts with isLoading true and currentUser null, so "no user"
-  // and "not resolved yet" are the same shape. Only the second one may render
-  // a signed-out message, or a signed-in user sees it flash on first paint.
   if (authLoading || (userId !== undefined && profile.isPending)) {
     return (
       <PageContainer width="narrow" className="space-y-4">
@@ -73,11 +63,6 @@ export default function ProfilePage() {
 
   const applyUser = (next: RedashUserDetail) => {
     queryClient.setQueryData(profileKey, next)
-    // This is always your own account, so the signed-in identity has to follow
-    // it. Without this the page reports success while useAuthStore still holds
-    // the old name and email: signing out then rejects the new address and
-    // accepts the one that is no longer yours, and anything created afterwards
-    // is stamped with the stale name.
     useAuthStore.setState((state) =>
       state.currentUser && state.currentUser.id === next.id
         ? { currentUser: { ...state.currentUser, name: next.name, email: next.email } }
@@ -86,14 +71,7 @@ export default function ProfilePage() {
   }
 
   return (
-    // narrow, matching /users/[userId], this route's structural twin: a form,
-    // an API key read-out and two-column owned-item tables. At `full` the 448px
-    // fields floated in an 1885px column and the tables stretched to match.
     <PageContainer width="narrow" className="space-y-4">
-      {/* Profile had no page title at all: the first heading was the user's own
-          name inside the identity card, 100px right of and 20px below where
-          every other route puts its title. The card stays, since it carries the
-          avatar and join date, but the page announces itself first. */}
       <PageHeader title="Profile" description="Your account, API key, and group membership." />
 
       <ProfileIdentity user={user} />
@@ -108,8 +86,6 @@ export default function ProfilePage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-3">
-          {/* Always regenerable: it is your own key, so there is no permission
-              question, only the confirm the panel already raises. */}
           <ApiKeyPanel
             userId={String(user.id)}
             apiKey={user.api_key}
@@ -125,14 +101,6 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      {/* Directly under Security, not at the foot of the page: group membership
-          is what your account may reach, so it belongs with the key and the
-          password rather than below a list of everything you have made.
-
-          Read-only by construction: AdminUserDetailGroups derives
-          canManage = isAdmin && !isOwnProfile, so these two props force it
-          false regardless of whether the viewer happens to be an admin. Nobody
-          edits their own group membership from their own profile. */}
       <AdminUserDetailGroups
         userGroupIds={user.groups}
         groupMap={new Map(allGroups.map((group) => [group.id, group]))}

@@ -17,7 +17,6 @@ interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   title: string
   description: ReactNode
-  /** Defaults to "Delete" when destructive, "Confirm" otherwise. */
   confirmLabel?: string
   cancelLabel?: string
   destructive?: boolean
@@ -25,11 +24,6 @@ interface ConfirmDialogProps {
   onConfirm: () => void
 }
 
-/**
- * Ask before an action that cannot be undone. Deletes in this product are
- * immediate and have no undo, so the dialog is the only thing standing between
- * a misclick and a lost object.
- */
 export function ConfirmDialog({
   open,
   onOpenChange,

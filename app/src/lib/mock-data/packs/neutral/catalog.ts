@@ -2,7 +2,6 @@ import type { Dataset, DomainHub } from '@/types/catalog'
 import { mockQueries } from './queries'
 import { mockDashboards } from './dashboards'
 
-// Real query ids from this pack, so dataset CTAs reach a working query.
 const railRidershipQueryId = mockQueries.find((q) => q.id === 1)?.id ?? null
 const airQualityQueryId = mockQueries.find((q) => q.id === 2)?.id ?? null
 const bikeAvailabilityQueryId = mockQueries.find((q) => q.id === 3)?.id ?? null
@@ -11,7 +10,6 @@ const fleetStatusQueryId = mockQueries.find((q) => q.id === 5)?.id ?? null
 const bikeTripsQueryId = mockQueries.find((q) => q.id === 6)?.id ?? null
 const trafficCamerasQueryId = mockQueries.find((q) => q.id === 7)?.id ?? null
 
-// Real dashboard ids from this pack, so hub dashboard links resolve.
 const overviewDashboardId = mockDashboards.find((d) => d.id === 1)?.id
 const bikeShareDashboardId = mockDashboards.find((d) => d.id === 2)?.id
 
@@ -195,13 +193,6 @@ export const mockDomainHubs: DomainHub[] = [
     dashboardIds: [overviewDashboardId, bikeShareDashboardId].filter((v): v is number => v != null),
     counters: [
       { label: 'Weekly boardings', value: 5_382_240, delta: 2.4, deltaUnit: '%', queryId: railRidershipQueryId ?? undefined },
-      // Wired to the KPI object of the same name in ./kpis, so this tile renders
-      // a live KpiScorecard. The id is a literal, not an import: kpis.ts already
-      // imports mockDomainHubs from here, and importing back would be a cycle.
-      // neutral.test.ts asserts every kpiId resolves in its pack. This counter's
-      // own value/delta are only the fallback for an unresolved kpiId
-      // (HubCounterRow renders the live KPI's evaluation instead), so they do
-      // not need to track the KPI's own history.
       { label: 'On-time performance', value: 90, unit: '%', delta: 0.8, kpiId: 'on-time-performance' },
       { label: 'Active routes', value: 96 },
     ],

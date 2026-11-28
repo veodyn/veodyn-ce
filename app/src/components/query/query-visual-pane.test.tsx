@@ -1,11 +1,3 @@
-// An empty catalog must not strand the analyst in Visual mode: the notice tells
-// them to continue in PRO, so getting to PRO has to work from here.
-//
-// This used to be guarded by a confirmation panel the pane rendered itself,
-// because with no datasets there was no VisualBuilder to host the one the
-// builder normally showed. The panel is gone and the top PRO tab switches
-// directly, so what needs pinning is that the direct switch still completes
-// when the pane has nothing to build over.
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
@@ -23,8 +15,6 @@ function restoreCatalog() {
   useMockDataStore.setState({ datasets: [...mockDatasets] })
 }
 
-// Mirrors the query-editor-page wiring: the top PRO tab hands the current
-// buffer straight to PRO and leaves Visual mode.
 function PaneHarness({ onSwitchToPro }: { onSwitchToPro: (sql: string) => void }) {
   const [mode, setMode] = useState<'visual' | 'pro'>('visual')
 
@@ -67,13 +57,11 @@ describe('QueryVisualPane empty-catalog PRO handoff', () => {
     const onSwitchToPro = vi.fn()
     renderWithProviders(<PaneHarness onSwitchToPro={onSwitchToPro} />)
 
-    // No datasets: the builder never mounts, only the empty-catalog notice.
     expect(await screen.findByText(/no datasets to build over/i)).toBeInTheDocument()
     expect(screen.getByTestId('page-state')).toHaveTextContent('visual')
 
     await user.click(screen.getByRole('button', { name: 'Top PRO tab' }))
 
-    // The switch completes: PRO is reached with nothing to dismiss on the way.
     expect(onSwitchToPro).toHaveBeenCalledWith('')
     expect(screen.getByTestId('page-state')).toHaveTextContent('pro')
     expect(screen.getByText('PRO editor')).toBeInTheDocument()

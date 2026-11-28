@@ -1,11 +1,3 @@
-// When SQL generation does not apply to the data source in front of you.
-//
-// The bar used to offer it for every source and ground on whatever the schema
-// tree listed first. A GBFS source browses as API documentation ("1. feeds >
-// params", "__ Query Examples __"), so the request named a table no statement
-// can put in a FROM clause, the service's validator refused it twice, and the
-// 502 that came back was rendered as "AI is unavailable right now", which was
-// wrong about the provider, the request, and what the analyst should do next.
 import { describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 import { ConfigProvider } from '@/components/config/config-provider'
@@ -47,8 +39,6 @@ describe('sqlGenerationBlockedReason', () => {
   })
 
   it('blocks a schema entry that is documentation rather than a table', () => {
-    // The second guard, for a SQL source whose tree still carries entries no
-    // FROM clause can name.
     const reason = sqlGenerationBlockedReason(source({ syntax: 'sql' }), {
       table: '1. feeds > params',
       columns: [],
@@ -67,9 +57,6 @@ describe('sqlGenerationBlockedReason', () => {
   })
 
   it('allows a source whose syntax is not known yet', () => {
-    // A backend that did not say. Refusing on absence would switch the feature
-    // off for everyone the moment the field went missing, which is the failure
-    // mode this whole fix exists to avoid.
     expect(
       sqlGenerationBlockedReason(
         { name: 'Unknown', syntax: undefined },
@@ -109,7 +96,6 @@ describe('the prompt bar on a source it cannot generate for', () => {
     const input = await screen.findByRole('textbox', { name: 'Generate SQL with AI' })
     expect(input).toBeDisabled()
     expect(screen.getByRole('button', { name: /Generate draft/ })).toBeDisabled()
-    // A status, not an alert: nothing failed.
     expect(screen.getByRole('status')).toHaveTextContent(/takes json, not SQL/)
     expect(screen.queryByText(/AI is unavailable/)).not.toBeInTheDocument()
   })

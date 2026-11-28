@@ -13,11 +13,6 @@ import type { ChartRendererProps } from './types'
 export function ChartRenderer({ visualization, data, annotations }: ChartRendererProps) {
   const config = useMemo(() => resolveChartConfig(visualization, data), [visualization, data])
   const chartData = useMemo(() => buildChartData(data, config), [data, config])
-  // The one place a chart reads Settings > Formats. Every date a chart writes
-  // (axis ticks, the date line under them, the tooltip, the accessible summary)
-  // takes its form from here, threaded down as `patterns`, so a chart cannot
-  // show one format on its axis and another in its tooltip. The renderers stay
-  // free of hooks and remain testable without a provider.
   const patterns = useVizFormats()
 
   switch (config.chartType) {

@@ -38,11 +38,6 @@ describe('DatasetCard', () => {
     expect(screen.getByText(/fresh/i)).toBeInTheDocument()
   })
 
-  // A dataset people type into has no scheduled capture to be fresh or stale
-  // about, and `build_catalog` fills the field anyway: an empty one arrives as
-  // "stale" with no timestamp, which reads as a broken feed on the day it is
-  // declared. The badge that replaces it is also the only thing marking a
-  // writable dataset out from the captures either side of it in the grid.
   const contributed: Dataset = {
     ...dataset,
     origin: 'contributed',
@@ -71,12 +66,6 @@ describe('DatasetCard', () => {
     expect(titleLink()).toHaveAttribute('href', '/data/dataset/rail-network-daily-ridership')
   })
 
-  // The whole card stays one click target, but it is no longer one big anchor:
-  // a tag chip is a link too, and nesting anchors is invalid, which is why this
-  // was the only browse surface in the product showing no tags at all. The
-  // title's link is stretched over the card instead. jsdom lays nothing out, so
-  // what is pinned is the pair that produces the behaviour: a positioned card
-  // and an overlay pinned to its bounds.
   it('keeps the whole card clickable without wrapping it in an anchor', () => {
     const { container } = renderWithProviders(<DatasetCard dataset={dataset} />)
     const card = container.firstElementChild

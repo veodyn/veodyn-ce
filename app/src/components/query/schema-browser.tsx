@@ -17,15 +17,9 @@ interface SchemaBrowserProps {
 
 export function SchemaBrowser({ schema, dataSourceId, onInsert }: SchemaBrowserProps) {
   const [search, setSearch] = useState('')
-  // What the preview dialog is open for, or null when it is closed. The data
-  // source is captured with the table rather than read live, so the pair on
-  // screen is the pair that was clicked.
   const [preview, setPreview] = useState<PreviewTarget | null>(null)
 
   const filteredSchema = schema.filter((table) => {
-    // Some schema endpoints pad the list with separator rows: an empty name,
-    // or a run of box-drawing dashes. They are not tables, and since the row
-    // key is the name, two of them made React warn about duplicate keys.
     if (!/[\p{L}\p{N}]/u.test(table.name)) return false
     if (!search) return true
     const s = search.toLowerCase()
@@ -58,9 +52,6 @@ export function SchemaBrowser({ schema, dataSourceId, onInsert }: SchemaBrowserP
           )}
           {filteredSchema.map((table) => (
             <Collapsible key={table.name}>
-              {/* The row is a flex container rather than one button so the eye
-                  sits beside the expander instead of inside it: a button within
-                  a button is not markup a browser will honour. */}
               <div className="group flex items-center transition-colors hover:bg-muted/50">
                 <CollapsibleTrigger className="group/trigger flex min-w-0 flex-1 items-center gap-1 px-2 py-1.5 text-left">
                   <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground transition-transform duration-200 group-data-panel-open/trigger:rotate-90" />
@@ -82,9 +73,6 @@ export function SchemaBrowser({ schema, dataSourceId, onInsert }: SchemaBrowserP
                   variant="ghost"
                   size="icon-xs"
                   onClick={() => setPreview({ table, dataSourceId })}
-                  // Hidden until the row is hovered or the button itself is
-                  // focused, so a tree read at a glance stays a list of names
-                  // rather than a column of icons.
                   className="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
                 >
                   <Eye className="h-3.5 w-3.5" />
@@ -94,10 +82,6 @@ export function SchemaBrowser({ schema, dataSourceId, onInsert }: SchemaBrowserP
                 </span>
               </div>
               <CollapsibleContent className="ml-4">
-                {/* Keyed by position: a connector's "Query Examples" table
-                    lists documentation lines as columns, and a spacer line or
-                    a rule repeats, so the name alone is not unique. Blank
-                    lines are spacing in that listing and draw nothing. */}
                 {table.columns.map((col, index) =>
                   col.name.trim() === '' ? null : (
                   <Button

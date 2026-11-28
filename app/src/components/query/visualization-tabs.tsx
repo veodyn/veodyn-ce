@@ -22,36 +22,11 @@ interface VisualizationTabsProps {
   queryResult: MockQueryResult | { data: QueryResultData } | null
   queryId?: number
   canEdit?: boolean
-  /**
-   * Whether the owning query is safe to publish: no text parameters. Read by
-   * the publish dialog, not by this component. Defaults to false because the
-   * failure mode of a wrong `true` is an anonymous link to a parameterized
-   * query, and the failure mode of a wrong `false` is a dialog that explains
-   * itself.
-   */
   isQuerySafe?: boolean
   isDirty?: boolean
-  /**
-   * Runs the query behind these tabs, from the empty state. Optional because
-   * the editor never shows that state: it mounts these tabs only once a run
-   * has produced a result, so it has nothing to offer a Run button for.
-   */
   onRun?: () => void
   isRunning?: boolean
-  /**
-   * Blocks the Run button without hiding it. Distinct from `isRunning`, which
-   * also swaps the copy to "Running the query…": here the run is refused, not
-   * under way. Set while a parameter edit is unapplied, so this control cannot
-   * start a run with the values the viewer has already replaced.
-   */
   runDisabled?: boolean
-  /**
-   * Give the panel the height it has room for, and let its chart fill it.
-   *
-   * Set by the standalone query page, which is a whole screen with one chart
-   * on it. Left off by the editor's results pane, where the split pane already
-   * owns the height.
-   */
   fill?: boolean
 }
 
@@ -70,12 +45,7 @@ export function VisualizationTabs({
   const [activeTab, setActiveTab] = useState(visualizations[0]?.id ?? 0)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [editingViz, setEditingViz] = useState<MockVisualization | undefined>(undefined)
-  // Deleting a saved visualization cannot be undone from the UI, and its only
-  // friction used to be that the control sat inside a dropdown.
   const [deletingViz, setDeletingViz] = useState<MockVisualization | null>(null)
-  // The tab being published, so the dialog is scoped to the visualization the
-  // person is LOOKING at. The old page-level dialog took visualizations[0],
-  // which published the table when the ticker was on screen.
   const [publishingViz, setPublishingViz] = useState<MockVisualization | null>(null)
   const toast = useToast()
   const createViz = useCreateVisualization()
@@ -112,8 +82,6 @@ export function VisualizationTabs({
             setActiveTab(next?.id ?? 0)
           }
         },
-        // The tab used to disappear on click regardless, so a delete the server
-        // refused looked exactly like one it accepted until the page reloaded.
         onError: () => {
           setDeletingViz(null)
           toast.error(`Could not delete ${name}. It is still here.`)
@@ -146,16 +114,7 @@ export function VisualizationTabs({
           options: vizData.options,
         },
         {
-          // Selected as soon as the id exists, not once the tab does. The list is
-          // the parent's, refetched by the invalidation this create triggers, so
-          // it arrives a beat later; until it does `effectiveActiveTab` falls back
-          // to the first visualization, and the moment the new one lands this
-          // selection takes. Without it Save closed the dialog onto the tab the
-          // analyst was already on, and the chart they had just built was nowhere
-          // on screen.
           onSuccess: (created) => setActiveTab(created.id),
-          // A create the backend refused used to look exactly like one it took:
-          // the dialog closed either way and no tab appeared.
           onError: () =>
             toast.error(`Could not add ${vizData.name}. It was not saved to this query.`),
         }
@@ -170,9 +129,6 @@ export function VisualizationTabs({
           <TabsList variant="line">
             {visualizations.map((viz) => (
               <div key={viz.id} className="relative flex items-center">
-                {/* Double-click opens the editor, which is where a Redash user
-                    reaches for it first. Closed for the synthetic tabs of an
-                    ad hoc run, like the action cluster below. */}
                 <TabsTrigger
                   value={String(viz.id)}
                   onDoubleClick={
@@ -183,9 +139,6 @@ export function VisualizationTabs({
                 >
                   {viz.name}
                 </TabsTrigger>
-                {/* Only for saved rows: an ad hoc run's tabs carry synthetic
-                    ids (0 and -1) with nothing behind them, so every action
-                    they could offer, publish included, can only 404. */}
                 {queryId && effectiveActiveTab === viz.id && isSavedVisualization(viz) && (
                   <VisualizationTabActions
                     viz={viz}
@@ -208,14 +161,6 @@ export function VisualizationTabs({
           )}
         </div>
         {visualizations.map((viz) => (
-          // `fill` gives this panel a definite height and opts its charts into
-          // filling it (CHART_FILL_VAR). Without it a chart is its own computed
-          // height and the rest of the page is blank: measured on /queries/78
-          // at 1825px tall, a 198-point series drew in 352px with 1318px empty
-          // under it, so every dip in the line was a few pixels. It is a prop
-          // rather than always-on because this component is also the editor's
-          // results pane, where the split pane already bounds the height and a
-          // second claim on it would fight the drag handle.
           <TabsContent
             key={viz.id}
             value={String(viz.id)}
@@ -236,13 +181,6 @@ export function VisualizationTabs({
           </TabsContent>
         ))}
       </Tabs>
-      {/* Mounted per visit and keyed by what is being edited. The dialog seeds
-          its type, name and options from `visualization` with `useState`, which
-          runs on mount and never again. Left mounted beside the tabs it
-          initialised once, before any pencil was clicked, so it held the TABLE
-          default for the rest of the page's life: every open read "Edit Table"
-          over a table editor whatever chart you picked, and Save wrote that
-          default over the chart's real options. */}
       {resultData && editDialogOpen && (
         <EditVisualizationDialog
           key={editingViz?.id ?? 'new'}
@@ -254,13 +192,6 @@ export function VisualizationTabs({
         />
       )}
 
-      {/* Same mount discipline as the edit dialog above, for the same reason:
-          the publish dialog holds per-open state, so it mounts fresh for the
-          tab being published. The token itself outlives the dialog on the
-          owning query's cache entry, which the share mutations settle; a fresh
-          open reads it back through `publishingViz.api_key`. queryId is
-          guaranteed by the action cluster's own gate, and checked again only
-          for the type. */}
       {publishingViz && queryId && (
         <EmbedDialog
           key={publishingViz.id}

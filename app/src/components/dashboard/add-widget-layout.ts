@@ -4,8 +4,6 @@ export interface PlacedWidget {
   options: { position: { col: number; row: number; sizeX: number; sizeY: number } }
 }
 
-// ─── Position calculation ───────────────────────────────────────────────────
-
 export function calculateNewWidgetPosition(
   existingWidgets: readonly PlacedWidget[],
   sizeX: number,
@@ -14,7 +12,6 @@ export function calculateNewWidgetPosition(
 ): { col: number; row: number } {
   if (existingWidgets.length === 0) return { col: 0, row: 0 }
 
-  // Build occupancy grid
   const maxRow = existingWidgets.reduce(
     (max, w) => Math.max(max, w.options.position.row + w.options.position.sizeY),
     0
@@ -30,7 +27,6 @@ export function calculateNewWidgetPosition(
     }
   }
 
-  // Scan row by row for first position that fits
   for (let row = 0; row <= maxRow + 1; row++) {
     for (let col = 0; col <= cols - sizeX; col++) {
       let fits = true
@@ -43,7 +39,6 @@ export function calculateNewWidgetPosition(
     }
   }
 
-  // Fallback: place below everything
   return { col: 0, row: maxRow }
 }
 
