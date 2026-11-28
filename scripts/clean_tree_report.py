@@ -1,26 +1,4 @@
-"""Verdicts and reporting for scripts/check-clean-tree.py.
-
-Loaded by that script by file path, which re-exports classify() and
-check_pattern_hits() as its own attributes so a caller or a test reaches them
-where its docstring says the verdict is reached. Baseline GENERATION is
-further split into clean_tree_baseline_writer.py; none of it runs on a
-checking run.
-
-classify() and check_pattern_hits() are pure, touching no file and no
-repository, which is what lets the tests drive them with a plain dict.
-
-Everything printed here obeys the manifest's rule: a path, a line number and
-a term's index in its source list, never the term. This output goes into a
-public CI log. The module declares no identity term of its own, so it is not
-in the manifest's SELF_REL_PATHS.
-"""
-
-
 def per_term_counts(sites):
-    """{path: {term index: occurrences}} from the sites the scan collected.
-
-    Indices, never values.
-    """
     counted = {}
     for path, path_sites in sites.items():
         terms = counted.setdefault(path, {})
@@ -31,20 +9,6 @@ def per_term_counts(sites):
 
 
 def classify(counts, sites, manifest, baseline):
-    """Split per-path counts into the verdicts. Pure, so the tests drive it
-    with dicts instead of a repository.
-
-    A baseline row is (path, count, per_term), per_term being a sorted tuple
-    of (term index, occurrences). The per-term half is what catches a swap:
-    drop one occurrence of a term a file already carried, add a reference to a
-    DIFFERENT term in the same file, and the total nets zero. `swapped` is
-    only collected when the total did NOT grow, since a growing total already
-    fails as `grew`.
-
-    Not covered: one occurrence of a term replaced by another occurrence of
-    the SAME term in the same file. That is not new exposure, and pinning line
-    numbers would churn every row on any unrelated edit above them.
-    """
     load_bearing = {path for path, _reason in manifest.LOAD_BEARING}
     recorded = {path: count for path, count, _per_term in baseline}
     recorded_terms = {path: dict(per_term) for path, _count, per_term in baseline}
@@ -77,10 +41,6 @@ def classify(counts, sites, manifest, baseline):
 
 
 def check_pattern_hits(pattern_hits, manifest):
-    """Shape-rule findings are fatal unless OPEN_PATTERN_SITES declares the
-    exact path, rule and count. One more than declared fails; a declaration
-    that matches nothing fails as stale.
-    """
     declared = {(path, rule_id): count for path, rule_id, count, _r in manifest.OPEN_PATTERN_SITES}
     seen, fatal = {}, []
     for path, lineno, rule_id in pattern_hits:
@@ -95,14 +55,9 @@ def check_pattern_hits(pattern_hits, manifest):
     return fatal, over, sorted(key for key in declared if key not in seen)
 
 
-# Mirrored from clean_tree_identity_buckets.py rather than imported, because
-# nothing in this family is on sys.path. test_check_clean_tree_declarations.py
-# asserts every declared status is one of these, so they cannot drift.
 OPEN = "open"
 CLOSED = "closed"
 
-# What a run says above each group. A closed bucket is still printed and still
-# counted; the heading is the whole difference between the two.
 STATUS_HEADINGS = (
     (OPEN, "OPEN DECISIONS. Counted, not resolved."),
     (CLOSED, "SETTLED. Still counted, because an answer has a size and the size is checked."),
@@ -110,10 +65,6 @@ STATUS_HEADINGS = (
 
 
 def bucket_for(path, buckets):
-    """First matching selector wins, so the catch-all must stay last. Takes the
-    COMPILED buckets: clean_tree_harvest.compile_buckets turns each declared
-    selector into the predicate this reads.
-    """
     for matches, label, status, reason, _where in buckets:
         if matches(path):
             return label, status, reason
@@ -121,16 +72,12 @@ def bucket_for(path, buckets):
 
 
 def _print_sites(path, sites):
-    # Line 0 is check-clean-tree.py's PATH_LINENO: the term is in the file's
-    # NAME. The remedy differs (rename the file, rather than edit a line), so
-    # the output has to say which it is.
     for lineno, group in sites.get(path, []):
         where = " (in the file name)" if lineno == 0 else f":{lineno}"
         print(f"    {path}{where}: identity term #{group[1:]}")
 
 
 def print_failures(findings, sites, buckets):
-    """Print every verdict that fails the run. Returns True if any did."""
     new, grew, stale, swapped, fatal, over, empty = findings
     for path, count in new:
         label, _status, _reason = bucket_for(path, buckets)
@@ -166,9 +113,6 @@ def print_failures(findings, sites, buckets):
 
 
 def print_declarations(manifest, reported, terms, improved):
-    """Printed on every run, including a clean one: the run that says "clean"
-    is the one that has to keep saying what it is not looking at.
-    """
     print("\ncheck-clean-tree: declarations in force on this run:")
     for path, reason, count in reported:
         print(f"  load-bearing: {path} ({count} occurrence(s)): {reason}")
@@ -185,14 +129,6 @@ def print_declarations(manifest, reported, terms, improved):
 
 
 def print_open_decisions(baseline, buckets):
-    """The declared buckets, counted and restated every run.
-
-    Each bucket prints the question, its current size and who owns it, so this
-    does not read as an exception list. Two headings, because one number
-    covering several questions overstates whichever is cheapest to fix. A
-    closed bucket still prints and still carries its count: the heading says
-    the question has an answer, not that the files stopped being watched.
-    """
     grouped = {}
     for path, count, _per_term in baseline:
         label, _status, reason = bucket_for(path, buckets)

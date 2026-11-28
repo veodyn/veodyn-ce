@@ -1,23 +1,3 @@
-"""Unit tests for scripts/check-public-tree.py.
-
-Every test that matters builds a throwaway git repository, plants a path the
-manifest forbids, and asserts the checker rejects that tree and names the path
-it found. Two cover the guard silently stopping guarding instead:
-
-- `test_empty_repository_exits_2`: a checkout where git lists nothing tracked
-  must fail, not report a clean tree.
-- `test_every_phase_3_deletion_is_covered`: replays a sample of the files the
-  Phase 3 deletion removed, so dropping a manifest entry fails here rather than
-  the next time somebody merges.
-
-Stdlib-only, no pytest, same as scripts/test_scan_secrets.py: this runs on
-the bare python image the CI job uses, with nothing installed.
-
-Run with:
-    python3 scripts/test_check_public_tree.py
-    python3 -m unittest discover -s scripts -p "test_check_public_tree.py"
-"""
-
 import contextlib
 import importlib.util
 import io
@@ -39,9 +19,6 @@ def _load(path, name):
 checker = _load(SCRIPTS_DIR / "check-public-tree.py", "check_public_tree_under_test")
 manifest = _load(SCRIPTS_DIR / "public_tree_forbidden_paths.py", "public_tree_forbidden_paths_under_test")
 
-# A sample of what `git diff --diff-filter=D --name-only 06a33c5..06099fa` lists,
-# one per manifest entry. Literal paths, not read back out of git, so this holds in
-# a checkout with no history reachable (a shallow CI clone, or a squashed repository).
 PHASE_3_DELETIONS = (
     "helm/envs/secrets",
     "helm/envs/veodyn-api-prod/values.yaml",
@@ -66,11 +43,6 @@ def git(root, *args):
 
 
 def make_repo(root, tracked=(), untracked=(), gitignore=None):
-    """Build a throwaway repository. `tracked` files are written and staged.
-
-    Staged, not committed: `git ls-files` lists the index, so no git identity has to
-    be configured on a CI image.
-    """
     git(root, "init", "-q")
     if gitignore is not None:
         (root / ".gitignore").write_text(gitignore)
@@ -102,9 +74,6 @@ class TestPlantedPathIsRejected(unittest.TestCase):
             self.assertTrue(reason)
 
     def test_report_prints_the_offending_path(self):
-        # Asserts on the printed report, not just the return value. "placeholder"
-        # is this fixture's file content, so its absence proves the report names
-        # the path without opening the file.
         with tempfile.TemporaryDirectory() as tmp:
             root = make_repo(Path(tmp), tracked=["README.md", "helm/envs/secrets"])
             tracked_matches, _ = checker.check_tree(root, manifest.FORBIDDEN_PATHS)
@@ -128,8 +97,6 @@ class TestPlantedPathIsRejected(unittest.TestCase):
             self.assertEqual([entry for entry, _, _ in untracked_matches], [".mcp.json"])
 
     def test_gitignored_forbidden_path_is_not_reported(self):
-        # Git already refuses to publish an ignored path. Failing on one
-        # would only teach people to weaken this script.
         with tempfile.TemporaryDirectory() as tmp:
             root = make_repo(
                 Path(tmp),
@@ -166,14 +133,6 @@ class TestGuardCannotPassVacuously(unittest.TestCase):
 
 
 class TestExportMode(unittest.TestCase):
-    """`--export` checks the deferred paths as well, because a deferral does not travel.
-
-    Under a private-first flip the export's whole history publishes at once, so a
-    deferred path committed there and deleted before the flip is still published.
-    """
-
-    # Synthetic rather than manifest.DEFERRED_PATHS[0], which is empty as of
-    # 2026-08-18. The behaviour still has to hold for the next deferral.
     SYNTHETIC_DEFERRED = (("docs/synthetic-deferral/", "a deferral invented by this test"),)
 
     def test_a_deferred_path_passes_by_default_and_fails_on_export(self):
@@ -190,17 +149,11 @@ class TestExportMode(unittest.TestCase):
             self.assertEqual([matched for _, _, matched in tracked], [[planted]])
 
     def test_export_does_not_narrow_what_the_default_run_checks(self):
-        # The flag may only ADD. Swapping one list for the other would let every
-        # ordinary forbidden path through on the export.
         combined = tuple(manifest.FORBIDDEN_PATHS) + tuple(manifest.DEFERRED_PATHS)
         for entry in manifest.FORBIDDEN_PATHS:
             self.assertIn(entry, combined)
 
     def test_docs_superpowers_is_forbidden_rather_than_deferred(self):
-        # The regression this exists for: it sat in DEFERRED_PATHS past its own
-        # expiry, so the guard reported clean while five internal files sat in a
-        # public repository. Asserted by name, because "some deferral expired" is
-        # not something a later reader can act on.
         forbidden = {entry for entry, _ in manifest.FORBIDDEN_PATHS}
         deferred = {entry for entry, _ in manifest.DEFERRED_PATHS}
         self.assertIn("docs/superpowers/", forbidden)
@@ -214,7 +167,6 @@ class TestMatchingRule(unittest.TestCase):
 
     def test_entry_without_a_trailing_slash_matches_exactly(self):
         self.assertTrue(checker.path_matches("docs/bugs.md", "docs/bugs.md"))
-        # A prefix rule would have claimed this file too.
         self.assertFalse(checker.path_matches("docs/bugs-triage.md", "docs/bugs.md"))
 
 
@@ -238,9 +190,6 @@ class TestManifest(unittest.TestCase):
         forbidden = {entry for entry, _ in manifest.FORBIDDEN_PATHS}
         deferred = {entry for entry, _ in manifest.DEFERRED_PATHS}
         self.assertEqual(forbidden & deferred, set())
-
-    # No credential-literal test here: scripts/scan-secrets.py already walks every
-    # tracked text file in this repository, this one included.
 
 
 if __name__ == "__main__":

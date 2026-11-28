@@ -1,15 +1,3 @@
-"""Fixtures shared by scripts/test_check_clean_tree.py.
-
-Split out of that file purely to keep it under this repo's file-size limit,
-the same way scripts/scan_secrets_test_support.py was.
-
-The one thing worth reading here: PLANTABLE is *harvested*, not typed. The
-tests need a real identity term to plant in a throwaway tree, and writing one
-into a test file would put the customer's name in the public tree exactly as
-surely as writing it into the manifest would. So it is read out of the same
-declared source the gate reads, at run time, and this file names nothing.
-"""
-
 import importlib.util
 import subprocess
 from pathlib import Path
@@ -34,13 +22,8 @@ writer = load(SCRIPTS_DIR / "clean_tree_baseline_writer.py", "clean_tree_writer_
 
 TERMS = gate.harvest_terms(REPO_ROOT, manifest.IDENTITY_TERM_SOURCES)
 
-# The buckets as the gate itself compiles them: predicates over a path rather
-# than the declared selectors, because a selector may be a question asked of
-# the harvest and only the compiled form can answer it.
 BUCKETS = gate.compile_buckets(declared_buckets.OPEN_DECISION_BUCKETS, TERMS)
 
-# A term that is a plain literal rather than a regex, so it can be planted
-# into a file as text and still match.
 PLANTABLE = next(pattern for _index, _source, pattern in TERMS if gate._DOMAIN_SAFE.match(pattern))
 
 
@@ -49,10 +32,6 @@ def git(root, *args):
 
 
 def make_repo(root, files):
-    """A throwaway repository. Files are staged, not committed: `git ls-files`
-    reads the index, so no git identity has to be configured for the tests to
-    run on a bare CI image.
-    """
     git(root, "init", "-q")
     for rel_path, content in files.items():
         path = root / rel_path
@@ -63,7 +42,6 @@ def make_repo(root, files):
 
 
 def scan_repo(root, files):
-    """Build a throwaway repository and run the real scanner over it."""
     make_repo(root, files)
     combined, rules = gate.build_matchers(TERMS, manifest)
     return gate.scan(root, gate.git_tracked_paths(root), combined, rules, manifest)
