@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const THROTTLE_MESSAGE = 'Too many sign-in attempts. Try again later.'
