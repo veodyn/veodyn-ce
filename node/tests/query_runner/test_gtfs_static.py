@@ -1,8 +1,3 @@
-"""Static GTFS query runner: table discovery, table reads, projection, filters and caps.
-
-Transport and archive bounds live in test_gtfs_static_archive.py.
-"""
-
 import json
 from unittest import TestCase
 from unittest.mock import patch
@@ -131,8 +126,6 @@ class TestFilter(TestCase):
         self.assertEqual([row["trip_id"] for row in data["rows"]], ["t1", "t3"])
 
     def test_a_list_of_values_matches_any_of_them(self):
-        # The list excludes the two WD trips and names one service that is not
-        # in the feed, so a runner treating any list as a wildcard fails here.
         data, error, _get = run_query('{"table": "trips", "filter": {"service_id": ["SU", "HOL"]}}')
         self.assertIsNone(error)
         self.assertEqual([row["trip_id"] for row in data["rows"]], ["t3", "t4"])
@@ -143,8 +136,6 @@ class TestFilter(TestCase):
         self.assertEqual([row["trip_id"] for row in data["rows"]], ["t4"])
 
     def test_values_are_compared_as_strings(self):
-        # route_type is an integer column, and the filter value arrives from
-        # JSON as a number.
         data, error, _get = run_query('{"table": "routes", "filter": {"route_type": 3}}')
         self.assertIsNone(error)
         self.assertEqual(len(data["rows"]), 2)
@@ -155,8 +146,6 @@ class TestFilter(TestCase):
         self.assertEqual(data["rows"], [])
 
     def test_a_filter_on_a_column_the_table_does_not_have_matches_nothing(self):
-        # Including the empty string, which is what a missing field reads as
-        # once it has been defaulted.
         for value in ('"12"', '""'):
             with self.subTest(value=value):
                 data, error, _get = run_query('{"table": "trips", "filter": {"platform": %s}}' % value)
@@ -184,9 +173,6 @@ class TestRowCap(TestCase):
         self.assertNotIn("truncated", data)
 
     def test_the_cap_applies_after_filtering(self):
-        # trips has four rows and only two match. A cap counted before the
-        # filter reaches 2 on the fourth row and flags a truncation that did
-        # not happen; counted after, the two matches fit exactly.
         data, error, _get = run_query(
             '{"table": "trips", "filter": {"route_id": "12"}}',
             config={"max_rows": 2},
@@ -239,8 +225,6 @@ class TestMaxRowsConfiguration(TestCase):
 
 class TestStreaming(TestCase):
     def test_the_cap_stops_the_read_instead_of_slicing_a_materialized_table(self):
-        # Four data rows, a cap of two: the reader must stop one row past the
-        # cap (which is what proves the truncation) and never reach the fourth.
         lines = [
             "route_id,service_id,trip_id\n",
             "12,WD,t1\n",
@@ -275,10 +259,6 @@ class TestRegistration(TestCase):
         self.assertIn("enable_historical_capture", GtfsStatic.to_dict()["configuration_schema"]["properties"])
 
     def test_the_schema_rejects_a_bad_cap_at_save_time(self):
-        # redash/utils/configuration.py validates a data source's configuration
-        # with exactly this call, so a fractional cap has to fail here and not
-        # only in the runner. max_rows stays type number: the app's form maps
-        # number and not integer (app/src/components/forms/schema-fields.ts).
         schema = GtfsStatic.configuration_schema()
         self.assertEqual(schema["properties"]["max_rows"]["type"], "number")
         jsonschema.validate({"gtfs_url": "https://transit.invalid/g.zip", "max_rows": 2}, schema)

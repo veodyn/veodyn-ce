@@ -143,7 +143,6 @@ class TestCreateTable(TestCase):
 
 
 class TestGetQuery(BaseTestCase):
-    # test query from different account
     def test_raises_exception_for_query_from_different_account(self):
         query = self.factory.create_query()
         user = self.factory.create_user(org=self.factory.create_org())

@@ -1,12 +1,3 @@
-"""User.permissions must resolve group ids inside the user's own organization.
-
-The property is what every permission check ultimately reads, so it is the last
-place a group id from another tenant may be allowed to mean anything. Today no
-web write path stores a foreign id (they all go through get_by_id_and_org), and
-these tests do not claim otherwise: they store one directly, which is what a
-future path missing that validation would amount to under MULTI_ORG.
-"""
-
 from redash.models import Group, db
 from tests import BaseTestCase
 
@@ -29,7 +20,6 @@ class TestUserPermissionsOrgScope(BaseTestCase):
         self.assertFalse(user.has_permission("admin"))
 
     def test_the_users_own_groups_still_resolve(self):
-        """The org condition must not quietly cost anybody a permission."""
         own_group = self.factory.create_group(name="reporting", permissions=["list_users", "no_export_data"])
         db.session.commit()
 

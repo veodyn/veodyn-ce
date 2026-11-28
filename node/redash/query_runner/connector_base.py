@@ -1,19 +1,3 @@
-"""
-Shared helpers for connectors that expose a fixed set of named resources.
-
-These runners wrap upstream data sources that speak REST/JSON rather than SQL,
-so Redash can query them directly: transit positions, weather, traffic
-incidents, and similar resource-oriented feeds.
-
-All connectors of this family share the same JSON query format:
-
-    {
-        "resource": "<resource name>",
-        "params": {...},
-        "pubsub_channel": "feed:something"   # optional Redis PubSub publish
-    }
-"""
-
 import json
 import logging
 import time
@@ -30,9 +14,6 @@ from redash.query_runner.connector_validation import parse_object_query
 
 logger = logging.getLogger(__name__)
 
-# At least one connector's upstream edge answers 403 to requests' default
-# `python-requests/*` User-Agent and 200 to every other (its own test file
-# carries the specifics), so connectors send an identifying one instead.
 REQUEST_HEADERS = {"User-Agent": "Redash/{} (Veodyn connectors)".format(__version__.split("-")[0])}
 
 
@@ -47,7 +28,6 @@ def infer_type(value):
 
 
 def parse_json_query(query):
-    """Parse the runner's JSON query text. Returns (config_dict, error)."""
     try:
         return json.loads(query), None
     except json.JSONDecodeError as e:
@@ -55,14 +35,6 @@ def parse_json_query(query):
 
 
 def extract_records(payload, record_path=None):
-    """
-    Pull the list of records out of an API response.
-
-    With record_path (a list of keys), walk the payload down that path;
-    a missing key yields []. Without record_path, apply the legacy envelope
-    behavior: a dict with a "data" key uses it, a list is taken as-is,
-    anything else becomes a single record.
-    """
     if record_path is not None:
         current = payload
         for key in record_path:
@@ -85,12 +57,6 @@ def extract_records(payload, record_path=None):
 
 
 def to_redash_table(records):
-    """
-    Convert a list of records into Redash (columns, rows).
-
-    Columns are derived from the first record; nested dict/list values are
-    flattened to JSON strings, datetimes to ISO strings.
-    """
     if not records:
         return [], []
 
@@ -117,25 +83,10 @@ def to_redash_table(records):
 
 
 def serialize_result(columns, rows):
-    # Modern Redash contract: run_query returns the data as a dict; the
-    # QueryResult JSONText column handles serialization. Returning a JSON
-    # string here would double-encode and render an empty table in the UI.
     return {"columns": columns, "rows": rows}
 
 
 def build_configuration_schema(properties, required=(), secret=(), include_redis=True):
-    """
-    Build a configuration_schema dict, appending the common request_timeout
-    and (optionally) redis_url fields every connector of this family shares.
-
-    Required string properties get `minLength: 1` so an API client cannot
-    save a data source with e.g. `feed_url: ""`: JSON Schema's `required`
-    only checks the key is present, not that its value is non-empty, and
-    with the vendor defaults removed an empty required string reaches the
-    vendor as a bad request rather than failing at save time as bad config.
-    Optional fields, and required fields of other types (numbers, booleans),
-    are left alone.
-    """
     props = dict(properties)
     props["request_timeout"] = {
         "type": "number",
@@ -159,8 +110,6 @@ def build_configuration_schema(properties, required=(), secret=(), include_redis
 
 
 class RedisPublisherMixin:
-    """Optional fire-and-forget publishing of raw API responses to Redis PubSub."""
-
     _redis_client = None
 
     @property
@@ -200,23 +149,6 @@ class RedisPublisherMixin:
 
 
 class BaseResourceRunner(RedisPublisherMixin, BaseQueryRunner):
-    """
-    Base for connectors that expose a fixed set of named resources rather than
-    a query language.
-
-    Subclasses declare a `resources` dict:
-
-        resources = {
-            "<name>": {
-                "doc_params": [...],   # strings shown in the schema browser
-                "doc_returns": [...],  # strings shown in the schema browser
-                "example": '{"resource": "<name>"}',
-            },
-        }
-
-    and implement `_fetch(resource, params) -> (records, raw_response)`.
-    """
-
     should_annotate_query = False
     resources = {}
     empty_columns = {}
@@ -224,10 +156,6 @@ class BaseResourceRunner(RedisPublisherMixin, BaseQueryRunner):
 
     def __init__(self, configuration):
         super().__init__(configuration)
-        # Every connector of this family takes the JSON query format documented
-        # at the top of this module. BaseQueryRunner defaults syntax to "sql", and
-        # clients believe it: they pick a SQL editor mode and let a SQL builder
-        # aim queries here, which arrive as "Invalid query JSON".
         self.syntax = "json"
         self.timeout = self.configuration.get("request_timeout", 30)
         self.redis_url = self.configuration.get("redis_url", "")
@@ -282,8 +210,6 @@ class BaseResourceRunner(RedisPublisherMixin, BaseQueryRunner):
                     }
                 )
             example = meta.get("example", json.dumps({"resource": name}))
-            # The query alone: clicking it in the schema browser inserts a
-            # working starter, and it names its own resource.
             examples.append(example)
         if examples:
             schema.append({"name": "__ Query Examples __", "columns": examples})

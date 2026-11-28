@@ -23,7 +23,6 @@ def get_database_tables_with_columns(data_source_id, database_name, redis_key):
     try:
         data_source = models.DataSource.get_by_id(data_source_id)
         tables = data_source.query_runner.get_database_tables_with_columns(database_name)
-        # check for tables since it doesn't return an error when the requested database doesn't exist
         if tables or redis_connection.exists(redis_key):
             redis_connection.set(redis_key, json_dumps(tables))
             redis_connection.expire(

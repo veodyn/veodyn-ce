@@ -19,9 +19,6 @@ class AuthenticationTestMixin:
 
 
 class TestAuthentication(BaseTestCase):
-    # /api/session, not the bare "/" this used to hit: "/" no longer gates on
-    # the session (handlers/static.py), and an unauthorized "/api/" path
-    # answers 404, not a redirect (redirect_to_login, unrelated to this task).
     def test_responds_with_success_for_signed_in_user(self):
         with self.client as c:
             with c.session_transaction() as sess:
@@ -48,13 +45,6 @@ class PingTest(BaseTestCase):
         rv = self.client.get("/ping")
         self.assertEqual(200, rv.status_code)
         self.assertEqual(b"PONG.", rv.data)
-
-
-# IndexTest used to live here: the bare index route, /dashboard/<slug>, and
-# arbitrary paths only reachable through the catch-all /<path:path> handing
-# off to the SPA's own client-side router. All were removed once the product
-# UI took over serving those pages. tests/test_headless_boot.py covers what
-# "/" does now.
 
 
 class StatusTest(BaseTestCase):
@@ -89,8 +79,6 @@ class TestLogin(BaseTestCase):
         self.assertEqual(rv.status_code, 200)
 
     def test_get_login_form_remote_auth(self):
-        """Make sure the remote auth link can be rendered correctly on the
-        login page when the remote user login feature is enabled"""
         old_remote_user_enabled = settings.REMOTE_USER_LOGIN_ENABLED
         old_ldap_login_enabled = settings.LDAP_LOGIN_ENABLED
         try:

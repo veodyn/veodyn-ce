@@ -29,5 +29,4 @@ npm-debug.log
 client/cypress/screenshots
 client/cypress/videos
 
-# Python lint cache
 .ruff_cache/

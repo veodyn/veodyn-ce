@@ -4,7 +4,6 @@ EXPOSE 5000
 
 RUN useradd --create-home redash
 
-# Ubuntu packages
 RUN apt-get update && \
   apt-get install -y --no-install-recommends \
   pkg-config \
@@ -15,21 +14,15 @@ RUN apt-get update && \
   libffi-dev \
   sudo \
   git-core \
-  # Kerberos, needed for MS SQL Python driver to compile on arm64
   libkrb5-dev \
-  # Postgres client
   libpq-dev \
-  # ODBC support:
   g++ unixodbc-dev \
-  # for SAML
   xmlsec1 \
-  # Additional packages required for data sources:
   libssl-dev \
   default-libmysqlclient-dev \
   freetds-dev \
   libsasl2-dev \
   unzip \
-  # SpatiaLite, for spatial functions in the Query Results runner
   libsqlite3-mod-spatialite \
   libsasl2-modules-gssapi-mit && \
   apt-get clean && \
@@ -63,14 +56,11 @@ ENV POETRY_HOME=/etc/poetry
 ENV POETRY_VIRTUALENVS_CREATE=false
 RUN curl -sSL https://install.python-poetry.org | python3 -
 
-# Avoid crashes, including corrupted cache artifacts, when building multi-platform images with GitHub Actions.
 RUN /etc/poetry/bin/poetry cache clear pypi --all
 
 COPY pyproject.toml poetry.lock ./
 
 ARG POETRY_OPTIONS="--no-root --no-interaction --no-ansi"
-# for LDAP authentication, install with `ldap3` group
-# disabled by default due to GPL license conflict
 ARG install_groups="main,all_ds,dev"
 RUN /etc/poetry/bin/poetry install --only $install_groups $POETRY_OPTIONS
 

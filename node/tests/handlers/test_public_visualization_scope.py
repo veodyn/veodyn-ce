@@ -49,9 +49,6 @@ class TestPublicVisualizationAfterTheObjectIsRemoved(BaseTestCase):
         self.assertEqual(0, models.ApiKey.query.filter_by(api_key=token, active=True).count())
 
     def test_archiving_the_parent_query_through_the_generic_update_path_revokes_it(self):
-        # QueryResource.post drops a blocklist of fields and copies the rest
-        # onto the model, and is_archived is not on that blocklist. Query.archive
-        # is therefore not the only way a query gets archived.
         self.factory.grant_permission("publish_visualization")
         vis = self.factory.create_visualization()
         models.db.session.commit()
@@ -83,9 +80,6 @@ class TestPublicVisualizationAfterTheObjectIsRemoved(BaseTestCase):
         self.assertEqual(0, models.ApiKey.all_active_for_object(vis).count())
 
     def test_404s_a_live_token_whose_query_was_archived_behind_it(self):
-        # The read side has to fail closed on its own rather than trusting that
-        # some write path revoked, because a mint racing an archive is exactly
-        # the case where none did.
         vis = self.factory.create_visualization()
         api_key = self.factory.create_api_key(object=vis)
         models.db.session.commit()
@@ -104,11 +98,6 @@ class TestPublicVisualizationAfterTheObjectIsRemoved(BaseTestCase):
 
 class TestPublicVisualizationAcrossOrgs(BaseTestCase):
     def read(self, token):
-        """Redeem the token under the default org, whatever org minted it.
-
-        The org is the slug in the route, which the reader chooses, so this is
-        every bit of the attack: mint where you may, redeem where it suits you.
-        """
         with patch("redash.handlers.base.record_event_task") as task:
             res = self.make_request(
                 "get",

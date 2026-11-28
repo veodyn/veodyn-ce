@@ -9,13 +9,12 @@ from rq.job import JobStatus
 from rq.timeouts import HorseMonitorTimeoutException
 from rq.utils import utcnow
 from rq.worker import (
-    HerokuWorker,  # HerokuWorker implements graceful shutdown on SIGTERM
+    HerokuWorker,
     Worker,
 )
 
 from redash import statsd_client
 
-# HerokuWorker does not work in OSX https://github.com/getredash/redash/issues/5413
 if sys.platform == "darwin":
     BaseWorker = Worker
 else:
@@ -35,10 +34,6 @@ class CancellableJob(BaseJob):
 
 
 class StatsdRecordingQueue(BaseQueue):
-    """
-    RQ Queue Mixin that overrides `enqueue_call` to increment metrics via Statsd
-    """
-
     def enqueue_job(self, *args, **kwargs):
         job = super().enqueue_job(*args, **kwargs)
         statsd_client.incr("rq.jobs.created.{}".format(self.name))
@@ -54,10 +49,6 @@ class RedashQueue(StatsdRecordingQueue, CancellableQueue):
 
 
 class StatsdRecordingWorker(BaseWorker):
-    """
-    RQ Worker Mixin that overrides `execute_job` to increment/modify metrics via Statsd
-    """
-
     def execute_job(self, job, queue):
         statsd_client.incr("rq.jobs.running.{}".format(queue.name))
         statsd_client.incr("rq.jobs.started.{}".format(queue.name))
@@ -72,20 +63,6 @@ class StatsdRecordingWorker(BaseWorker):
 
 
 class HardLimitingWorker(BaseWorker):
-    """
-    RQ's work horses enforce time limits by setting a timed alarm and stopping jobs
-    when they reach their time limits. However, the work horse may be entirely blocked
-    and may not respond to the alarm interrupt. Since respecting timeouts is critical
-    in Redash (if we don't respect them, workers may be infinitely stuck and as a result,
-    service may be denied for other queries), we enforce two time limits:
-    1. A soft time limit, enforced by the work horse
-    2. A hard time limit, enforced by the parent worker
-
-    The HardLimitingWorker class changes the default monitoring behavior of the default
-    RQ Worker by checking if the work horse is still busy with the job, even after
-    it should have timed out (+ a grace period of 15s). If it does, it kills the work horse.
-    """
-
     grace_period = 15
     queue_class = RedashQueue
     job_class = CancellableJob
@@ -114,14 +91,6 @@ class HardLimitingWorker(BaseWorker):
         self.kill_horse()
 
     def monitor_work_horse(self, job: "Job", queue: "Queue"):
-        """The worker will monitor the work horse and make sure that it
-        either executes successfully or the status of the job is set to
-        failed
-
-        Args:
-            job (Job): _description_
-            queue (Queue): _description_
-        """
         self.monitor_started = utcnow()
         retpid = ret_val = rusage = None
         job.started_at = utcnow()
@@ -131,12 +100,9 @@ class HardLimitingWorker(BaseWorker):
                     retpid, ret_val, rusage = self.wait_for_horse()
                 break
             except HorseMonitorTimeoutException:
-                # Horse has not exited yet and is still running.
-                # Send a heartbeat to keep the worker alive.
                 self.set_current_job_working_time((utcnow() - job.started_at).total_seconds())
 
                 job.refresh()
-                # Kill the job from this side if something is really wrong (interpreter lock/etc).
                 if job.timeout != -1 and self.current_job_working_time > (job.timeout + 60):  # type: ignore
                     self.heartbeat(self.job_monitoring_interval + 60)
                     self.kill_horse()
@@ -152,28 +118,20 @@ class HardLimitingWorker(BaseWorker):
                     self.enforce_hard_limit(job)
 
             except OSError as e:
-                # In case we encountered an OSError due to EINTR (which is
-                # caused by a SIGINT or SIGTERM signal during
-                # os.waitpid()), we simply ignore it and enter the next
-                # iteration of the loop, waiting for the child to end.  In
-                # any other case, this is some other unexpected OS error,
-                # which we don't want to catch, so we re-raise those ones.
                 if e.errno != errno.EINTR:
                     raise
-                # Send a heartbeat to keep the worker alive.
                 self.heartbeat()
 
         self.set_current_job_working_time(0)
-        self._horse_pid = 0  # Set horse PID to 0, horse has finished working
-        if ret_val == os.EX_OK:  # The process exited normally.
+        self._horse_pid = 0
+        if ret_val == os.EX_OK:
             return
 
         job_status = job.get_status()
 
-        if job_status is None:  # Job completed and its ttl has expired
+        if job_status is None:
             return
         elif self._stopped_job_id == job.id:
-            # Work-horse killed deliberately
             self.log.warning("Job stopped by user, moving job to FailedJobRegistry")
             if job.stopped_callback:
                 job.execute_stopped_callback(self.death_penalty_class)
@@ -182,7 +140,6 @@ class HardLimitingWorker(BaseWorker):
             if not job.ended_at:
                 job.ended_at = utcnow()
 
-            # Unhandled failure: move the job to the failed queue
             signal_msg = f" (signal {os.WTERMSIG(ret_val)})" if ret_val and os.WIFSIGNALED(ret_val) else ""
             exc_string = f"Work-horse terminated unexpectedly; waitpid returned {ret_val}{signal_msg}; "
             self.log.warning("Moving job to FailedJobRegistry (%s)", exc_string)

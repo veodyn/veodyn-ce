@@ -36,10 +36,6 @@ def get_public_key_from_net(url):
 
 
 def get_public_keys(url):
-    """
-    Returns:
-        List of RSA public keys usable by PyJWT.
-    """
     key_cache = get_public_keys.key_cache
     keys = {}
     if url in key_cache:
@@ -56,9 +52,6 @@ get_public_keys.key_cache = {}
 
 
 def verify_jwt_token(jwt_token, expected_issuer, expected_audience, algorithms, public_certs_url):
-    # https://developers.cloudflare.com/access/setting-up-access/validate-jwt-tokens/
-    # https://cloud.google.com/iap/docs/signed-headers-howto
-    # Loop through the keys since we can't pass the key set to the decoder
     keys = get_public_keys(public_certs_url)
 
     key_id = jwt.get_unverified_header(jwt_token).get("kid", "")
@@ -69,7 +62,6 @@ def verify_jwt_token(jwt_token, expected_issuer, expected_audience, algorithms, 
     payload = None
     for key in keys:
         try:
-            # decode returns the claims which has the email if you need it
             payload = jwt.decode(jwt_token, key=key, audience=expected_audience, algorithms=algorithms)
             issuer = payload["iss"]
             if issuer != expected_issuer:

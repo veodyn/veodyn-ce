@@ -37,17 +37,9 @@ TYPES_MAP = {
 
 
 class InfluxDBv2(BaseQueryRunner):
-    """
-    Query runner for influxdb version 2.
-    """
-
     should_annotate_query = False
 
     def _get_influx_kwargs(self) -> Dict:
-        """
-        Determines additional arguments for influxdb client connection.
-        :return: An object with additional arguments for influxdb client.
-        """
         return {
             "verify_ssl": self.configuration.get("verify_ssl", None),
             "cert_file": self._create_cert_file("cert_File"),
@@ -57,12 +49,6 @@ class InfluxDBv2(BaseQueryRunner):
         }
 
     def _create_cert_file(self, key: str) -> str:
-        """
-        Creates a temporary file from base64 encoded content from stored
-        configuration in filesystem.
-        :param key: The key to get the content from configuration object.
-        :return: The name of temporary file.
-        """
         cert_file_name = None
 
         if self.configuration.get(key, None) is not None:
@@ -74,9 +60,6 @@ class InfluxDBv2(BaseQueryRunner):
         return cert_file_name
 
     def _cleanup_cert_files(self, influx_kwargs: Dict) -> None:
-        """
-        Deletes temporary stored files in filesystem.
-        """
         for key in ["cert_file", "cert_key_file", "ssl_ca_cert"]:
             cert_path = influx_kwargs.get(key, None)
             if cert_path is not None and os.path.exists(cert_path):
@@ -84,12 +67,6 @@ class InfluxDBv2(BaseQueryRunner):
 
     @classmethod
     def configuration_schema(cls: Type[T]) -> Dict:
-        """
-        Defines a configuration schema for this query runner.
-        :param cls: Object of this class.
-        :return: The defined configuration schema.
-        """
-        # files has to end with "File" in name
         return {
             "type": "object",
             "properties": {
@@ -110,20 +87,9 @@ class InfluxDBv2(BaseQueryRunner):
 
     @classmethod
     def enabled(cls: Type[T]) -> bool:
-        """
-        Determines, if this query runner is enabled or not.
-        :param cls: Object of this class.
-        :return: True, if this query runner is enabled; otherwise False.
-        """
         return enabled
 
     def test_connection(self) -> None:
-        """
-        Tests the healthiness of the influxdb instance. If it is not healthy,
-        it logs an error message and raises an exception with an appropriate
-        message.
-        :raises Exception: If the remote influxdb instance is not healthy.
-        """
         try:
             influx_kwargs = self._get_influx_kwargs()
             with InfluxDBClient(
@@ -142,22 +108,9 @@ class InfluxDBv2(BaseQueryRunner):
             self._cleanup_cert_files(influx_kwargs)
 
     def _get_type(self, type_: str) -> str:
-        """
-        Determines the internal type of a passed data type which the database
-        uses.
-        :param type_: The type from the database to map to internal datatype.
-        :return: The name of the internal datatype.
-        """
         return TYPES_MAP.get(type_, "string")
 
     def _get_data_from_tables(self, tables: Any) -> Dict:
-        """
-        Determines the data of the given tables in an appropriate schema for
-        redash ui to render it. It retrieves all available columns and records
-        from the tables.
-        :param tables: A list of FluxTable instances.
-        :return: An object with columns and rows list.
-        """
         columns = []
         rows = []
 
@@ -176,17 +129,6 @@ class InfluxDBv2(BaseQueryRunner):
         return {"columns": columns, "rows": rows}
 
     def run_query(self, query: str, user: str) -> Tuple[Optional[str], Optional[str]]:
-        """
-        Runs a given query against the influxdb instance and returns its
-        result.
-        :param query: The query, this runner is executed.
-        :param user: The user who runs the query.
-        :return: A 2-tuple:
-            1. element: The queried result in an appropriate format for redash
-                ui. If an error occurred, it returns None.
-            2. element: An error message, if an error occured. None, if no
-                error occurred.
-        """
         data = None
         error = None
 

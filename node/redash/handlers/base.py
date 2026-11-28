@@ -44,7 +44,6 @@ class BaseResource(Resource):
     def record_event(self, options):
         record_event(self.current_org, self.current_user, options)
 
-    # TODO: this should probably be somewhere else
     def update_model(self, model, updates):
         for k, v in updates.items():
             setattr(model, k, v)
@@ -62,38 +61,16 @@ def record_event(org, user, options):
     if "timestamp" not in options:
         options["timestamp"] = int(time.time())
 
-    # setdefault rather than assignment, because one caller is not a server
-    # write: EventsResource.post stamps the batch the browser sent as client
-    # submitted and then hands each event here, and that claim has to survive.
-    # Every other caller (BaseResource.record_event and so every handler,
-    # record_public_read below, handlers/embed.py, handlers/query_results.py,
-    # handlers/admin.py) builds its options dict in server code, where the key
-    # never appears, so they all take the stamp. The one writer that does not
-    # pass through here at all is authentication.log_user_logged_in, which
-    # enqueues the task directly and stamps itself.
     options.setdefault(CLIENT_SUBMITTED_KEY, False)
 
     record_event_task.delay(options)
 
 
 def token_fingerprint(token):
-    """Return the sha256 hex digest of a share token.
-
-    Public read events are the audit trail for links that leave the product, so
-    they get grouped by token. Storing the token itself would turn the events
-    table into a list of working credentials, so only the digest is recorded.
-    """
     return hashlib.sha256((token or "").encode("utf-8")).hexdigest()
 
 
 def record_public_read(org, user, object_type, object_id, outcome, token):
-    """Record an anonymous read of a public link, including a refused one.
-
-    Redash is reachable on its own ingress, so this event is the only record
-    that a public read happened, not a backstop behind the frontend. Every
-    refusal answers an identical 404, which makes the outcome recorded here the
-    one place the reason survives.
-    """
     record_event(
         org,
         user,
@@ -110,11 +87,6 @@ def record_public_read(org, user, object_type, object_id, outcome, token):
 
 
 def parse_expires_at(body):
-    """Read an optional ISO 8601 'expires_at' out of a request body.
-
-    Absent or null means the link never expires, which is the behavior every
-    link minted before this existed already has.
-    """
     value = (body or {}).get("expires_at")
 
     if value is None:
@@ -164,7 +136,6 @@ def paginate(query_set, page, page_size, serializer, **kwargs):
 
     results = query_set.paginate(page, page_size)
 
-    # support for old function based serializers
     if isclass(serializer):
         items = serializer(results.items, **kwargs).serialize()
     else:
@@ -192,22 +163,12 @@ def filter_by_tags(result_set, column):
 
 
 def order_results(results, default_order, allowed_orders, fallback=True):
-    """
-    Orders the given results with the sort order as requested in the
-    "order" request query parameter or the given default order.
-    """
-    # See if a particular order has been requested
     requested_order = request.args.get("order", "").strip()
 
-    # and if not (and no fallback is wanted) return results as is
     if not requested_order and not fallback:
         return results
 
-    # and if it matches a long-form for related fields, falling
-    # back to the default order
     selected_order = allowed_orders.get(requested_order, None)
     if selected_order is None and fallback:
         selected_order = default_order
-    # The query may already have an ORDER BY statement attached
-    # so we clear it here and apply the selected order
     return sort_query(results.order_by(None), selected_order)

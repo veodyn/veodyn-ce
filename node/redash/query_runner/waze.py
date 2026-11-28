@@ -1,15 +1,3 @@
-"""
-Waze for Cities query runner.
-
-Crowd-sourced traffic alerts, jams and irregularities from a Waze partner
-feed, the JSON flavor (format=1) of the Partner Hub feed URL.
-
-The feed URL already embeds the partner id, feed id, format and coverage:
-it is requested as-is, never re-encoded. Waze issues a distinct feed URL per
-partner, so there is no shared default; it must be entered when creating the
-data source.
-"""
-
 import json
 
 import requests
@@ -217,7 +205,6 @@ class Waze(BaseResourceRunner):
         self.feed_url = self.configuration.get("feed_url", "")
 
     def _fetch(self, resource, params):
-        # The URL already carries its own query string, request verbatim.
         resp = requests.get(self.feed_url, headers=REQUEST_HEADERS, timeout=self.timeout)
         resp.raise_for_status()
         try:

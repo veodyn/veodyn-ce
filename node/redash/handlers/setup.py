@@ -66,7 +66,6 @@ def setup():
         g.org = default_org
         login_user(user)
 
-        # signup to newsletter if needed
         if form.newsletter.data or form.security_notifications:
             subscribe.delay(form.data)
 

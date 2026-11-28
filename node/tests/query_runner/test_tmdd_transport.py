@@ -1,15 +1,3 @@
-"""
-The TMDD runner's HTTP transport: what it sends, and what it does with what
-comes back.
-
-The fake streamed response every case here drives `requests` with lives in
-tmdd_transport_harness, and the reasoning for faking rather than recording is
-written up there. Character encoding and SOAP fault detection are in
-test_tmdd_transport_encoding; the record-count cap, the `since` filter and the
-fixed column set are in test_tmdd_records. Everything here stops at the
-response body.
-"""
-
 from unittest import mock
 
 from redash.query_runner import tmdd_transport
@@ -28,9 +16,6 @@ class TestTheRequestItSends(TransportCase):
         self.assertEqual(self.kwargs()["headers"]["SOAPAction"], '""')
 
     def test_the_soapaction_header_honours_the_configured_literal(self):
-        # The WSDL's raw value is two apostrophes, which reads either as
-        # "empty" or as a literal action URI of ''. A center wanting the
-        # literal is configured, not patched.
         self.assertEqual(self.kwargs(soap_action="''")["headers"]["SOAPAction"], "\"''\"")
 
     def test_the_content_type_is_the_soap_1_1_one(self):
@@ -48,16 +33,12 @@ class TestTheRequestItSends(TransportCase):
         self.assertEqual(self.kwargs(request_timeout=7)["timeout"], 7)
 
     def test_the_body_is_streamed_rather_than_buffered(self):
-        # Without stream=True requests reads the whole body before any of our
-        # code runs, and the size cap below is then decoration.
         self.assertIs(self.kwargs()["stream"], True)
 
     def test_verify_tls_false_is_honoured_and_a_ca_bundle_path_wins(self):
         self.assertIs(self.kwargs(verify_tls=False)["verify"], False)
         self.assertIs(self.kwargs()["verify"], True)
         self.assertEqual(self.kwargs(ca_bundle="/etc/ssl/agency.pem")["verify"], "/etc/ssl/agency.pem")
-        # An explicit bundle beats the checkbox: someone who pointed at their
-        # agency's PEM meant verification on, whichever way the box was left.
         self.assertEqual(
             self.kwargs(verify_tls=False, ca_bundle="/etc/ssl/agency.pem")["verify"], "/etc/ssl/agency.pem"
         )
@@ -80,16 +61,10 @@ class TestWhatComesBack(TransportCase):
         self.assertIn("Unknown organization", error)
 
     def test_a_soap_fault_arriving_with_http_200_is_still_a_fault(self):
-        # The status is not the discriminator. A center that answers 200 with
-        # a fault body would otherwise reach the decoder, which would report
-        # the wrong root element rather than the center's own complaint.
         _data, error = self.run_with(FakeResponse(status_code=200, body=SOAP_FAULT_BODY))
         self.assertIn("Unknown organization", error)
 
     def test_a_non_soap_http_500_is_reported_as_an_http_failure(self):
-        # The body is parsed for a Fault BEFORE the status is treated as an
-        # error, so a proxy's HTML error page must not be reported as a fault
-        # with an empty faultstring.
         data, error = self.run_with(FakeResponse(status_code=500, body=b"<html>gateway error</html>"))
         self.assertIsNone(data)
         self.assertNotIn("SOAP fault", error)
@@ -116,16 +91,12 @@ class TestTheSizeCap(TransportCase):
         return response.chunks_read, error
 
     def test_the_body_is_abandoned_mid_stream_once_the_cap_is_passed(self):
-        # Not "an oversized response returns an error": that passes while the
-        # whole body sits in memory. Assert we stopped reading.
         chunks_read, error = self.streamed(count=1000, size=1024 * 1024)
         self.assertLess(chunks_read, 20)
         self.assertTrue(self.response.closed)
         self.assertIn("10 MB", error)
 
     def test_a_body_under_the_cap_is_read_to_the_end(self):
-        # The control for the test above: without it, a transport that read
-        # nothing at all would look like a working cap.
         chunks_read, _error = self.streamed(count=4, size=1024 * 1024)
         self.assertEqual(chunks_read, 4)
 
@@ -135,13 +106,6 @@ class TestTheSizeCap(TransportCase):
         self.assertIn("2 MB", error)
 
     def test_the_decoder_is_reached_through_its_module_so_a_patch_lands(self):
-        # The test below is the one the brief asks for, and on its own it does
-        # not prove this: with the cap working, decode is not called either
-        # way, so assert_not_called passes whether or not the patch reached
-        # the real call site. This one calls the decoder for real. A
-        # `from tmdd_decode import decode` in tmdd.py binds an alias the patch
-        # cannot see, and every stub of the decoder would then quietly
-        # exercise the real one.
         with mock.patch("redash.query_runner.tmdd_decode.decode", return_value=[]) as decode:
             data, error = self.run_with(FakeResponse(body=INVENTORY))
         decode.assert_called_once()

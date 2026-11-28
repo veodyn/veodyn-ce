@@ -93,8 +93,6 @@ def _get_query_results(jobs, project_id, location, job_id, start_index):
 
 
 def _get_total_bytes_processed_for_resp(bq_response):
-    # BigQuery hides the total bytes processed for queries to tables with row-level access controls.
-    # For these queries the "totalBytesProcessed" field may not be defined in the response.
     return int(bq_response.get("totalBytesProcessed", "0"))
 
 
@@ -157,7 +155,6 @@ class BigQuery(BaseSQLQueryRunner):
         }
 
     def annotate_query(self, query, metadata):
-        # Remove "Job ID" before annotating the query to avoid cache misses
         metadata = {k: v for k, v in metadata.items() if k != "Job ID"}
         return super().annotate_query(query, metadata)
 

@@ -6,14 +6,8 @@ from redash.query_runner import split_sql_statements
 class TestSplitMultipleSQLStatements(TestCase):
     def _assertSplitSql(self, sql, expected_stmt):
         stmt = split_sql_statements(sql)
-        # ignore leading and trailing whitespaces when comparing
         self.assertListEqual([s.strip() for s in stmt], [s.strip() for s in expected_stmt])
 
-    # - it should split statements by semicolon
-    # - it should keep semicolon in string literals
-    # - it should keep semicolon in quoted names (tables, columns, aliases)
-    # - it should keep semicolon in comments
-    # - it should remove semicolon after the statement
     def test_splits_multiple_statements_by_semicolon(self):
         self._assertSplitSql(
             """
@@ -38,9 +32,6 @@ from table3
             ],
         )
 
-    # - it should keep whitespaces
-    # - it should keep letter case
-    # - it should keep all unknown characters/symbols/etc.
     def test_keeps_original_syntax(self):
         self._assertSplitSql(
             """
@@ -74,8 +65,6 @@ select now()
             ],
         )
 
-    # - it should keep all comments to semicolon after statement
-    # - it should remove comments after semicolon after statement
     def test_keeps_comments(self):
         self._assertSplitSql(
             """
@@ -100,8 +89,6 @@ DELETE FROM table
             ],
         )
 
-    # - it should skip empty statements
-    # - it should skip comment-only statements
     def test_skips_empty_statements(self):
         self._assertSplitSql(
             """
@@ -119,5 +106,4 @@ SELECT * FROM table
             ],
         )
 
-        # special case - if all statements were empty it should return the only empty statement
         self._assertSplitSql(";; -- comment 1", [""])

@@ -1,17 +1,3 @@
-"""
-The TMDD v3.03d request builder.
-
-The load-bearing test in here is the conformance one: it hands every request
-the builder produces to the real published XSD. Without it the rest only
-prove the builder agrees with the expectations written beside it, and the one
-mistake this whole plan exists to catch, a default `xmlns` on the message root
-pulling every child into the TMDD namespace, produces a document that parses
-identically at the root and passes any test that inspects only the root.
-
-The conformance test skips when the bundle is absent (TMDD_BUNDLE_DIR), so CI
-without the standards artifacts still runs everything else here.
-"""
-
 import datetime
 import unittest
 from xml.etree import ElementTree as ET
@@ -42,7 +28,6 @@ RESOURCES = ("events", "dms_inventory", "dms_status")
 
 
 def _body_of_element(raw):
-    """The single child of soap:Body, as an Element."""
     envelope = ET.fromstring(raw)
     assert envelope.tag == f"{{{ENVELOPE_NS}}}Envelope", envelope.tag
     body = envelope.find(f"{{{ENVELOPE_NS}}}Body")
@@ -53,14 +38,11 @@ def _body_of_element(raw):
 
 
 def _body_of(raw):
-    """The message element on its own, re-serialised for the validator."""
     return ET.tostring(_body_of_element(raw))
 
 
 class TestTMDDRequestBuilder(unittest.TestCase):
     def test_every_built_request_validates_against_the_real_xsd(self):
-        # This is the test that makes the rest meaningful. Without it, the
-        # suite only proves our builder agrees with our own expectations.
         for resource, element in (
             ("events", "eventRequestMsg"),
             ("dms_inventory", "deviceInformationRequestMsg"),
@@ -70,9 +52,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
                 assert_conforms(_body_of(build_request(resource, CONFIG, {})), element)
 
     def test_a_request_with_authentication_validates_too(self):
-        # The optional block is the half of the surface the no-credential
-        # config never reaches, and it sits at a different place in each of
-        # the two request types' sequences.
         authenticated = dict(CONFIG, username="operator", password="s3cret")
         for resource, element in (
             ("events", "eventRequestMsg"),
@@ -92,9 +71,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
                 self.assertNotIn("}", child.tag, f"{child.tag} must be unqualified")
 
     def test_no_descendant_of_any_request_is_qualified(self):
-        # The one above pins the shape for a single resource. This one is the
-        # guard: a new element added to any builder cannot pick up a
-        # namespace without going red.
         for resource in RESOURCES:
             with self.subTest(resource=resource):
                 message = _body_of_element(build_request(resource, dict(CONFIG, username="u", password="p"), {}))
@@ -114,10 +90,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         )
 
     def test_the_event_request_puts_org_id_inside_request_header(self):
-        # findtext with a BARE path, resolved from the qualified root element
-        # itself. A ".//eventRequestMsg/..." XPath cannot match a qualified
-        # root and returns None whatever the request contains, so it would
-        # pass against a wrong document.
         msg = _body_of_element(build_request("events", CONFIG, {}))
         self.assertEqual(msg.tag, "{http://www.tmdd.org/303/messages}eventRequestMsg")
         self.assertIsNone(msg.find("organization-information"))
@@ -125,9 +97,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         self.assertEqual(msg.findtext("request-type/request-focus"), "all current events")
 
     def test_the_dms_request_puts_org_id_at_the_root(self):
-        # The mirror of the one above. The two request types carry the
-        # requester's identity at different depths, and putting it at the
-        # wrong one is a document the center rejects.
         msg = _body_of_element(build_request("dms_inventory", CONFIG, {}))
         self.assertIsNone(msg.find("request-header"))
         self.assertEqual(msg.findtext("organization-information/organization-id"), "ORG-1")
@@ -144,17 +113,12 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         self.assertEqual(msg.findtext("request-header/organization-information/organization-id"), "Köln")
 
     def test_authentication_is_omitted_entirely_when_no_username_is_configured(self):
-        # Authentication is minOccurs="0". An empty <authentication/> is NOT
-        # the same as absent: it asserts a user-id of "", which the schema
-        # rejects.
         for resource in RESOURCES:
             with self.subTest(resource=resource):
                 msg = _body_of_element(build_request(resource, dict(CONFIG, username="", password=""), {}))
                 self.assertIsNone(msg.find("authentication"))
 
     def test_the_soap_action_header_value_is_configurable(self):
-        # The WSDL attribute is the two-character string '' , not an empty
-        # string, and the bundle cannot settle which the center expects.
         self.assertEqual(soap_action_header({}), '""')
         self.assertEqual(soap_action_header(CONFIG), '""')
         self.assertEqual(soap_action_header({"soap_action": "''"}), "\"''\"")
@@ -167,8 +131,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
                     self.assertNotIn(banned, text)
 
     def test_the_message_time_stamp_is_the_composite_shape_not_an_iso_string(self):
-        # Date is xs:string length 8 and Time is minLength 6 / maxLength 10,
-        # so neither can hold an ISO-8601 datetime.
         stamp = _body_of_element(build_request("events", CONFIG, {})).find("request-header/message-time-stamp")
         self.assertIsNotNone(stamp)
         self.assertEqual([child.tag for child in stamp], ["date", "time", "offset"])
@@ -179,9 +141,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         self.assertEqual(len(stamp.findtext("offset")), 5)
 
     def test_the_timestamp_comes_from_the_supplied_clock(self):
-        # Pinning the format needs a fixed instant, and a builder that
-        # ignored `now` would make every format assertion above vacuous.
-
         instant = datetime.datetime(2026, 8, 7, 15, 30, 0, tzinfo=UTC)
         stamp = _body_of_element(build_request("events", CONFIG, {}, now=instant)).find(
             "request-header/message-time-stamp"
@@ -221,9 +180,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         self.assertEqual(msg.findtext("request-header/message-type-version"), "1")
 
     def test_a_message_type_outside_the_unsigned_byte_range_is_refused(self):
-        # Both fields are xs:unsignedByte. 256 builds a document the center's
-        # own schema rejects, and a request that cannot validate is worth
-        # refusing here rather than discovering on the wire.
         with self.assertRaises(ValueError) as caught:
             build_request("events", dict(CONFIG, message_type_id=256), {})
         self.assertIn("message_type_id", str(caught.exception))
@@ -234,11 +190,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         self.assertIn("dms_control", str(caught.exception))
 
     def test_params_do_not_reach_the_wire(self):
-        # `since` and `limit` are applied client-side after decode: no v3.03d
-        # request type carries either. If a later change starts encoding one,
-        # this goes red rather than silently sending a filter the center
-        # interprets differently.
-
         instant = datetime.datetime(2026, 8, 7, 15, 30, 0, tzinfo=UTC)
         for resource in RESOURCES:
             with self.subTest(resource=resource):
@@ -254,10 +205,6 @@ class TestTMDDRequestBuilder(unittest.TestCase):
         raw.decode("utf-8")
 
     def test_the_built_requests_match_the_known_good_fixtures(self):
-        # The fixtures were validated against the XSD before this builder
-        # existed. Byte equality with them proves the builder reproduces the
-        # shape that was proven, prefix and element order included, and it
-        # holds on a machine with no bundle where assert_conforms only skips.
         self.assertEqual(
             _body_of(build_request("dms_inventory", CONFIG, {})).decode(),
             KNOWN_GOOD_DMS_INVENTORY_REQUEST,

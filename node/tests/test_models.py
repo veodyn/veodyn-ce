@@ -80,15 +80,6 @@ class ShouldScheduleNextTest(TestCase):
         self.assertTrue(models.should_schedule_next(previous, now, three_day_interval, schedule))
 
     def test_exact_time_every_x_weeks_that_needs_reschedule(self):
-        # Setup:
-        #
-        # 1) The query should run every 3 weeks on Tuesday
-        # 2) The last time it ran was 3 weeks ago from this week's Thursday
-        # 3) It is now Wednesday of this week
-        #
-        # Expectation: Even though less than 3 weeks have passed since the
-        #              last run 3 weeks ago on Thursday, it's overdue since
-        #              it should be running on Tuesdays.
         this_thursday = utcnow() + datetime.timedelta(
             days=list(calendar.day_name).index("Thursday") - utcnow().weekday()
         )
@@ -102,15 +93,6 @@ class ShouldScheduleNextTest(TestCase):
         )
 
     def test_exact_time_every_x_weeks_that_doesnt_need_reschedule(self):
-        # Setup:
-        #
-        # 1) The query should run every 3 weeks on Thurday
-        # 2) The last time it ran was 3 weeks ago from this week's Tuesday
-        # 3) It is now Wednesday of this week
-        #
-        # Expectation: Even though more than 3 weeks have passed since the
-        #              last run 3 weeks ago on Tuesday, it's not overdue since
-        #              it should be running on Thursdays.
         this_tuesday = utcnow() + datetime.timedelta(
             days=list(calendar.day_name).index("Tuesday") - utcnow().weekday()
         )
@@ -153,7 +135,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         )
         query.latest_query_data = query_result
 
-    # TODO: this test can be refactored to use mock version of should_schedule_next to simplify it.
     def test_outdated_queries_skips_unscheduled_queries(self):
         query = self.create_scheduled_query()
         query_with_none = self.factory.create_query(schedule=None)
@@ -201,10 +182,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertIn(query, queries)
 
     def test_enqueues_query_only_once(self):
-        """
-        Only one query per data source with the same text will be reported by
-        Query.outdated_queries().
-        """
         query = self.create_scheduled_query(interval="60")
         query2 = self.factory.create_query(
             schedule=self.schedule(interval="60"),
@@ -217,9 +194,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertEqual(list(models.Query.outdated_queries()), [query2])
 
     def test_enqueues_scheduled_query_without_latest_query_data(self):
-        """
-        Queries with a schedule but no latest_query_data will still be reported by Query.outdated_queries()
-        """
         query = self.factory.create_query(
             schedule=self.schedule(interval="60"),
             data_source=self.factory.create_data_source(),
@@ -231,10 +205,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertIn(query, outdated_queries)
 
     def test_enqueues_query_with_correct_data_source(self):
-        """
-        Queries from different data sources will be reported by
-        Query.outdated_queries() even if they have the same query text.
-        """
         query = self.factory.create_query(
             schedule=self.schedule(interval="60"),
             data_source=self.factory.create_data_source(),
@@ -253,10 +223,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertIn(query2, outdated_queries)
 
     def test_enqueues_only_for_relevant_data_source(self):
-        """
-        If multiple queries with the same text exist, only ones that are
-        scheduled to be refreshed are reported by Query.outdated_queries().
-        """
         query = self.create_scheduled_query(interval="60")
         query2 = self.factory.create_query(
             schedule=self.schedule(interval="3600"),
@@ -269,10 +235,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertEqual(list(models.Query.outdated_queries()), [query])
 
     def test_failure_extends_schedule(self):
-        """
-        Execution failures recorded for a query result in exponential backoff
-        for scheduling future execution.
-        """
         query = self.factory.create_query(
             schedule=self.schedule(interval="60"),
             schedule_failures=4,
@@ -285,10 +247,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertEqual(list(models.Query.outdated_queries()), [query])
 
     def test_schedule_until_after(self):
-        """
-        Queries with non-null ``schedule['until']`` are not reported by
-        Query.outdated_queries() after the given time is past.
-        """
         one_day_ago = (utcnow() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
         query = self.create_scheduled_query(interval="3600", until=one_day_ago)
         self.fake_previous_execution(query, hours=2)
@@ -298,10 +256,6 @@ class QueryOutdatedQueriesTest(BaseTestCase):
         self.assertNotIn(query, queries)
 
     def test_schedule_until_before(self):
-        """
-        Queries with non-null ``schedule['until']`` are reported by
-        Query.outdated_queries() before the given time is past.
-        """
         one_day_from_now = (utcnow() + datetime.timedelta(days=1)).strftime("%Y-%m-%d")
         query = self.create_scheduled_query(interval="3600", until=one_day_from_now)
         self.fake_previous_execution(query, hours=2)
@@ -448,8 +402,6 @@ class TestQueryAll(BaseTestCase):
         self.factory.create_query(user=u1)
         self.factory.create_query(user=u2)
         db.session.commit()
-        # have to reset the order here with None since all_queries orders by
-        # created_at by default
         base = models.Query.all_queries([self.factory.default_group.id]).order_by(None)
         qs1 = base.order_by(models.User.name)
         self.assertEqual(["alice", "bob"], [q.user.name for q in qs1])

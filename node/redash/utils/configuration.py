@@ -16,7 +16,6 @@ class ConfigurationContainer(Mutable):
             if isinstance(value, dict):
                 return ConfigurationContainer(value)
 
-            # this call will raise ValueError
             return Mutable.coerce(key, value)
         else:
             return value

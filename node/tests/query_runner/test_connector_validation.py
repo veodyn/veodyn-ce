@@ -1,14 +1,3 @@
-"""
-Unit tests for the pre-flight validation helpers shared by connector_base.
-
-Regression coverage: `require_configured` / `require_params` used to treat
-any falsy value as missing, which rejected a valid numeric 0 (a real
-latitude/longitude, such as the equator or the prime meridian) as if it were
-absent. AirNow and OpenWeatherMap both take latitude/longitude as params, so
-this silently broke queries for real-world coordinates until the previous
-fix reached the vendor with an error instead of the query actually running.
-"""
-
 from redash.query_runner.connector_validation import require_configured, require_params
 
 

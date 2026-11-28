@@ -30,9 +30,9 @@ def create():
     return app
 
 
-@click.group(cls=FlaskGroup, create_app=create)
+@click.group(cls=FlaskGroup, create_app=create, help="Management script for Redash")
 def manager():
-    """Management script for Redash"""
+    pass
 
 
 manager.add_command(database.manager, "database")
@@ -45,9 +45,8 @@ manager.add_command(rq.manager, "rq")
 manager.add_command(run_command, "runserver")
 
 
-@manager.command()
+@manager.command(help="Displays Redash version.")
 def version():
-    """Displays Redash version."""
     print(__version__)
 
 
@@ -57,19 +56,17 @@ def status():
         print(json.dumps(get_status(), indent=2))
 
 
-@manager.command()
+@manager.command(help="Show the settings as Redash sees them (useful for debugging).")
 def check_settings():
-    """Show the settings as Redash sees them (useful for debugging)."""
     for name, item in current_app.config.items():
         print("{} = {}".format(name, item))
 
 
-@manager.command()
+@manager.command(help="""
+    Send test message to EMAIL (default: the address you defined in MAIL_DEFAULT_SENDER)
+    """)
 @click.argument("email", default=settings.MAIL_DEFAULT_SENDER, required=False)
 def send_test_mail(email=None):
-    """
-    Send test message to EMAIL (default: the address you defined in MAIL_DEFAULT_SENDER)
-    """
     from flask_mail import Message
 
     from redash import mail

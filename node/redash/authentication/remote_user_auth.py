@@ -27,10 +27,6 @@ def login(org_slug=None):
 
     email = request.headers.get(settings.REMOTE_USER_HEADER)
 
-    # Some Apache auth configurations will, stupidly, set (null) instead of a
-    # falsey value.  Special case that here so it Just Works for more installs.
-    # '(null)' should never really be a value that anyone wants to legitimately
-    # use as a redash user email.
     if email == "(null)":
         email = None
 

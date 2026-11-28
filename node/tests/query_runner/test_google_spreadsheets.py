@@ -77,7 +77,6 @@ regular_worksheet = [
 ]
 
 
-# The following test that the parse function doesn't crash. They don't test correct output.
 class TestParseWorksheet(TestCase):
     def test_parse_empty_worksheet(self):
         parse_worksheet(empty_worksheet)

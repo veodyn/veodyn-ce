@@ -138,7 +138,6 @@ class Oracle(BaseSQLQueryRunner):
         if self.configuration.get("encoding"):
             os.environ["NLS_LANG"] = self.configuration["encoding"]
 
-        # To use a DSN Service Name instead, use the text string `_useservicename` in the host name field.
         if self.configuration["host"].lower() == "_useservicename":
             dsn = self.configuration["servicename"]
         else:

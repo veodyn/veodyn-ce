@@ -51,12 +51,6 @@ class TestDashboardListGetResource(BaseTestCase):
 
 class TestDashboardArchiveResourceGet(BaseTestCase):
     def visible_query(self):
-        """A query on a data source the requesting user's group can read.
-
-        Dashboard.all only admits a dashboard someone else owns when one of its
-        widgets points at a data source the caller's groups have, so a dashboard
-        needs a widget built on this to be visible to anyone but its author.
-        """
         data_source = self.factory.create_data_source(group=self.factory.default_group)
         return self.factory.create_query(data_source=data_source)
 
@@ -402,11 +396,6 @@ class TestDashboardShareResourceDelete(BaseTestCase):
         self.assertIsNone(ApiKey.get_by_object(dashboard))
 
     def test_leaves_no_active_key_behind(self):
-        # Two live keys was a state the old minting path could produce, and
-        # revoking only the first left the second working with nothing in the
-        # product able to reach it. The database refuses the pair now, so the
-        # legacy case is covered where deactivate_for_object lives, in
-        # tests/models/test_api_keys.py.
         self.factory.grant_permission("publish_dashboard")
         dashboard = self.factory.create_dashboard()
         stale = self.factory.create_api_key(object=dashboard, active=False)

@@ -19,11 +19,6 @@ def _build_client():
 
 @job("historical", timeout=300)
 def capture_query_result(query_result_id, data_source_id, query_id):
-    """
-    Fire-and-forget: append a scheduled query's result set into its historical
-    ClickHouse table. Never allowed to raise — a capture failure must never
-    affect the user-facing query path that triggered it.
-    """
     try:
         _capture_query_result(query_result_id, data_source_id, query_id, client=_build_client())
     except Exception:
@@ -37,15 +32,6 @@ def capture_query_result(query_result_id, data_source_id, query_id):
 
 
 def _reconcile_table_schema(client, table_name, incoming_columns, column_name_map, retention_days):
-    """
-    Bring the ClickHouse table in line with the shape this result set carries:
-    create it, or add whatever columns are new since the last capture.
-
-    Mutates `column_name_map` in place. A column whose type conflicts with the
-    stored one is widened into a separate `_str` column, and every field
-    pointing at the old name has to be redirected there for this insert and all
-    later ones.
-    """
     existing_columns = client.get_columns(table_name)
     if existing_columns is None:
         client.execute(
@@ -71,10 +57,10 @@ def _reconcile_table_schema(client, table_name, incoming_columns, column_name_ma
 
 def _capture_query_result(query_result_id, data_source_id, query_id, client):
     if settings.HISTORICAL_DATA_SOURCE_ID and data_source_id == settings.HISTORICAL_DATA_SOURCE_ID:
-        return  # loop guard: never capture queries run against the historical store itself
+        return
 
     if not settings.HISTORICAL_CLICKHOUSE_URL:
-        return  # capture globally disabled
+        return
 
     if not query_id:
         logger.warning("historical capture skipped: no query_id for query_result_id=%s", query_result_id)
@@ -97,8 +83,8 @@ def _capture_query_result(query_result_id, data_source_id, query_id, client):
     table_name = catalog.get_or_create_table_name(client, query_id, query_name, data_source_id)
 
     seen_names = set()
-    column_name_map = {}  # original Redash column name -> ClickHouse column name to write into
-    incoming_columns = {}  # ClickHouse column name -> ClickHouse type
+    column_name_map = {}
+    incoming_columns = {}
     for col in columns:
         ch_name = schema.sanitize_identifier(col["name"], seen_names)
         column_name_map[col["name"]] = ch_name

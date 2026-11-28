@@ -153,8 +153,6 @@ class TestHttpFetch(TestCase):
             route_id="20",
             timestamp=1752940030,
         )
-        # newer sorts first in the feed: only a genuine timestamp comparison,
-        # not feed order, can make the dedupe keep it over the later "older".
         feed = build_feed_message([newer, other, older])
 
         with patch("redash.query_runner.gtfs_realtime.requests.get") as get:
@@ -167,7 +165,7 @@ class TestHttpFetch(TestCase):
         rows = data["rows"]
         self.assertEqual(len(rows), 2)
         by_id = {row["vehicle_id"]: row for row in rows}
-        self.assertEqual(by_id["1150-1161"]["latitude"], 10.5)  # newer update won
+        self.assertEqual(by_id["1150-1161"]["latitude"], 10.5)
         self.assertEqual(by_id["2200-1"]["line"], "Green Line")
         self.assertNotIn("_ts", rows[0])
 
@@ -214,7 +212,7 @@ class TestHttpFetch(TestCase):
 
     def test_decodable_but_uninitialized_message_is_rejected(self):
         entity = build_vehicle_entity(entity_id="x", vehicle_id="x", latitude=1.0, longitude=2.0)
-        feed = build_feed_message([entity], version=None)  # omits the required header field
+        feed = build_feed_message([entity], version=None)
 
         with patch("redash.query_runner.gtfs_realtime.requests.get") as get:
             get.return_value = fake_response(feed.SerializePartialToString())

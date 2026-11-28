@@ -6,7 +6,6 @@ from redash.models import Alert
 
 
 def test_webhook_notify_handles_unicode():
-    # Create a mock alert with all the properties needed by serialize_alert
     alert = mock.Mock()
     alert.id = 1
     alert.name = "Test Alert"
@@ -37,14 +36,11 @@ def test_webhook_notify_handles_unicode():
 
         destination.notify(alert, query, user, new_state, app, host, metadata, options)
 
-        # Get the data passed to the mock
         call_args, call_kwargs = mock_post.call_args
         sent_data = call_kwargs["data"]
 
-        # 1. Make sure we send bytes
         assert isinstance(sent_data, bytes)
 
-        # 2. Make sure the bytes are the correct UTF-8 encoded JSON
         decoded_data = json.loads(sent_data.decode("utf-8"))
         assert decoded_data["alert"]["title"] == alert.custom_subject
         assert "Test Subject With Unicode: 晨" in sent_data.decode("utf-8")

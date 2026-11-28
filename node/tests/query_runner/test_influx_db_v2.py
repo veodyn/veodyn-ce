@@ -46,7 +46,6 @@ def influx_table_list():
 class TestInfluxDBv2:
     @mock.patch("redash.query_runner.influx_db_v2.InfluxDBv2." "_create_cert_file")
     def test_get_influx_kwargs(self, create_cert_file_mock: mock.MagicMock):
-        # 1. case: without ssl attributes
         influx_db_v2 = InfluxDBv2({"url": "url", "token": "token", "org": "org"})
 
         create_cert_file_mock.return_value = None
@@ -67,7 +66,6 @@ class TestInfluxDBv2:
 
         create_cert_file_mock.reset_mock()
 
-        # 2. case: with ssl attributes
         create_cert_file_return_dict = {
             "cert_File": "cert_file.crt",
             "cert_key_File": "cert_key_file.key",
@@ -103,7 +101,6 @@ class TestInfluxDBv2:
 
     @mock.patch("redash.query_runner.influx_db_v2.NamedTemporaryFile")
     def test_create_cert_file(self, named_temporary_file_mock: mock.MagicMock):
-        # 1. case: with none value
         influx_db_v2 = InfluxDBv2({"url": "url", "token": "token", "org": "org"})
 
         context_manager_mock = named_temporary_file_mock().__enter__()
@@ -115,7 +112,6 @@ class TestInfluxDBv2:
 
         named_temporary_file_mock.reset_mock()
 
-        # 2. case: with a valid key
         influx_db_v2 = InfluxDBv2({"url": "url", "token": "token", "org": "org", "key": "dmFsdWU="})
 
         context_manager_mock = named_temporary_file_mock().__enter__()
@@ -128,7 +124,6 @@ class TestInfluxDBv2:
 
     @mock.patch("redash.query_runner.influx_db_v2.os")
     def test_cleanup_cert_files(self, os_mock: mock.MagicMock):
-        # 1. case: no file found
         influx_db_v2 = InfluxDBv2(
             {
                 "url": "url",
@@ -147,7 +142,6 @@ class TestInfluxDBv2:
         os_mock.path.exists.assert_not_called()
         os_mock.remove.assert_not_called()
 
-        # 2. case: file found and deleted
         os_mock.path.exists.return_value = True
         influx_db_v2._cleanup_cert_files({"cert_file": "cert_file"})
 
@@ -186,7 +180,6 @@ class TestInfluxDBv2:
         cleanup_cert_files_mock: mock.MagicMock,
         influx_db_client_mock: mock.MagicMock,
     ):
-        # 1. case: successful test connection
         influx_db_v2 = InfluxDBv2({"url": "url", "token": "token", "org": "org"})
         influx_kwargs = {
             "verify_ssl": None,
@@ -209,7 +202,6 @@ class TestInfluxDBv2:
         cleanup_cert_files_mock.reset_mock()
         influx_db_client_mock.reset_mock()
 
-        # 2. case: unsuccessful test connection
         influx_db_v2 = InfluxDBv2({"url": "url", "token": "token", "org": "org"})
         influx_kwargs = {
             "verify_ssl": None,
@@ -249,7 +241,6 @@ class TestInfluxDBv2:
         assert influx_db_v2._get_type("datetime:RFC3339") == "datetime"
 
     def test_get_data_from_tables(self, influx_table_list: TableList):
-        # 1. case: get object with coulmns and rows
         influx_db_v2 = InfluxDBv2(
             {
                 "url": "url",
@@ -268,7 +259,6 @@ class TestInfluxDBv2:
             "rows": [{"col_1": "col_value_1", "col_2": 1}, {"col_1": "col_value_2", "col_2": 2}, {"col_3": 3.0}],
         }
 
-        # 2. case: get empty object without coulmns and rows
         data = influx_db_v2._get_data_from_tables(TableList())
         assert data == {"columns": [], "rows": []}
 
@@ -310,7 +300,6 @@ class TestInfluxDBv2:
         query_mock = influx_db_client_mock.return_value.__enter__().query_api().query
         query_mock.return_value = influx_table_list
 
-        # 1. case: successful query data
         data, error = influx_db_v2.run_query(query, "user")
 
         assert data == result_data
@@ -326,7 +315,6 @@ class TestInfluxDBv2:
         query_mock.reset_mock()
         cleanup_cert_files_mock.reset_mock()
 
-        # 2. case: unsuccessful query data
         query_mock.side_effect = Exception("test error")
         data, error = influx_db_v2.run_query(query, "user")
 

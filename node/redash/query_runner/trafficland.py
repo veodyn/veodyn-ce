@@ -1,13 +1,3 @@
-"""
-TrafficLand query runner.
-
-Traffic camera video feed metadata for a TrafficLand system.
-
-The API key and the system name must be entered when creating the data
-source; neither is shipped as a default, since both are specific to the
-customer's TrafficLand account.
-"""
-
 import requests
 
 from redash.query_runner import register

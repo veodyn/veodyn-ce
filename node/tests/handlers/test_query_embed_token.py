@@ -1,12 +1,3 @@
-"""Reading an existing embed token back through the query resource.
-
-Lives beside the share tests rather than in them because the endpoint under
-test is QueryResource.get: the token is attached there, in the handler, and not
-by serialize_visualization. It is a credential, so whoever can read it can hand
-out anonymous access to the result, and only the people who could mint or
-revoke it may see it.
-"""
-
 from redash import models
 from tests import BaseTestCase
 

@@ -8,7 +8,6 @@ from .base import Column, GFKBase, db, key_type, primary_key
 @generic_repr("id", "object_type", "object_id", "created_at")
 class Change(GFKBase, db.Model):
     id = primary_key("Change")
-    # 'object' defined in GFKBase
     object_id = Column(key_type("Change"))
     object_version = Column(db.Integer, default=0)
     user_id = Column(key_type("User"), db.ForeignKey("users.id"))
@@ -57,7 +56,6 @@ class ChangeTrackingMixin:
         self.__dict__["_clean_values"] = {}
         for attr in inspect(self.__class__).column_attrs:
             (col,) = attr.columns
-            # 'query' is col name but not attr name
             self._clean_values[col.name] = None
 
     def __setattr__(self, key, value):

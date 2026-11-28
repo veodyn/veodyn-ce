@@ -67,16 +67,11 @@ class TestUserRegenerateApiKey(BaseTestCase):
         before_api_key = user.api_key
         user.regenerate_api_key()
 
-        # check committed by research
         user = User.query.get(user.id)
         self.assertNotEqual(user.api_key, before_api_key)
 
 
 class TestUserDetail(BaseTestCase):
-    # def setUp(self):
-    #     super(TestUserDetail, self).setUp()
-    #     # redis_connection.flushdb()
-
     def test_userdetail_db_default(self):
         with authenticated_user(self.client) as user:
             self.assertEqual(user.details, {})

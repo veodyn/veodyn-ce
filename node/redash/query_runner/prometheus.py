@@ -48,7 +48,6 @@ def get_range_rows(metrics_data):
     return rows
 
 
-# Convert datetime string to timestamp
 def convert_query_range(payload):
     query_range = {}
 
@@ -58,7 +57,6 @@ def convert_query_range(payload):
         value = payload[key][0]
 
         if isinstance(value, str):
-            # Don't convert timestamp string
             try:
                 int(value)
                 continue
@@ -120,7 +118,6 @@ class Prometheus(BaseQueryRunner):
 
     @classmethod
     def configuration_schema(cls):
-        # files has to end with "File" in name
         return {
             "type": "object",
             "properties": {
@@ -178,23 +175,6 @@ class Prometheus(BaseQueryRunner):
         return schema
 
     def run_query(self, query, user):
-        """
-        Query Syntax, actually it is the URL query string.
-        Check the Prometheus HTTP API for the details of the supported query string.
-
-        https://prometheus.io/docs/prometheus/latest/querying/api/
-
-        example: instant query
-            query=http_requests_total
-
-        example: range query
-            query=http_requests_total&start=2018-01-20T00:00:00.000Z&end=2018-01-25T00:00:00.000Z&step=60s
-
-        example: until now range query
-            query=http_requests_total&start=2018-01-20T00:00:00.000Z&step=60s
-            query=http_requests_total&start=2018-01-20T00:00:00.000Z&end=now&step=60s
-        """
-
         base_url = self.configuration["url"]
         columns = [
             {"friendly_name": "timestamp", "type": TYPE_DATETIME, "name": "timestamp"},
@@ -205,13 +185,11 @@ class Prometheus(BaseQueryRunner):
         try:
             error = None
             query = query.strip()
-            # for backward compatibility
             query = "query={}".format(query) if not query.startswith("query=") else query
 
             payload = parse_qs(query)
             query_type = "query_range" if "step" in payload.keys() else "query"
 
-            # for the range of until now
             if query_type == "query_range" and ("end" not in payload.keys() or "now" in payload["end"]):
                 date_now = self._get_datetime_now()
                 payload.update({"end": [date_now]})

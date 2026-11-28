@@ -273,11 +273,6 @@ class TestAlertSubscriptionresourceDelete(BaseTestCase):
 
 class TestAlertOptionsPassThrough(BaseTestCase):
     def test_unknown_option_keys_survive_create_and_read(self):
-        # Incidental behaviour today, and a link depends on it: veodyn-api
-        # stamps `kpi_id` into an alert's options so a managed alert can say
-        # which KPI it belongs to. AlertListResource.post stores req["options"]
-        # verbatim and serialize_alert returns the whole dict. If upstream ever
-        # adds option validation this test names the cause.
         query = self.factory.create_query()
         db.session.commit()
         options = {"column": "foo", "op": "<", "value": 5, "selector": "last", "kpi_id": "on-time-performance"}
@@ -292,11 +287,6 @@ class TestAlertOptionsPassThrough(BaseTestCase):
 
 class TestAlertConditionChangeResetsState(BaseTestCase):
     def test_new_options_clear_the_carried_over_state(self):
-        # should_notify compares the new evaluation against the state left by
-        # the OLD condition, and AlertResource.post could rewrite options but
-        # not state. Re-arming at a new threshold could therefore suppress the
-        # first notification (old and new both `triggered`) or emit a recovery
-        # belonging to a condition that no longer exists.
         alert = self.factory.create_alert(options={"column": "foo", "op": "<", "value": 5})
         alert.state = Alert.TRIGGERED_STATE
         alert.last_triggered_at = utcnow()
@@ -309,9 +299,6 @@ class TestAlertConditionChangeResetsState(BaseTestCase):
         )
 
         self.assertEqual(rv.status_code, 200)
-        # UNKNOWN, not OK. check_alerts_for_query skips the UNKNOWN -> OK
-        # notification, so resetting this way cannot manufacture a spurious
-        # recovery message.
         self.assertEqual(alert.state, Alert.UNKNOWN_STATE)
         self.assertIsNone(alert.last_triggered_at)
 
@@ -340,13 +327,6 @@ class TestAlertConditionChangeResetsState(BaseTestCase):
         self.assertEqual(alert.last_triggered_at, triggered_at)
 
     def test_editing_only_the_notification_wording_does_not_re_arm_the_alert(self):
-        # custom_subject and custom_body live in `options` and are saved through
-        # this same endpoint (client/app/pages/alert/AlertEdit.jsx passes them to
-        # onNotificationTemplateChange, which merges them into options). A reset
-        # keyed on "options differs at all" therefore fired on a pure wording
-        # edit: the alert dropped to UNKNOWN, and the very next evaluation
-        # satisfied `new_state != alert.state` and delivered the SAME alert a
-        # second time. Only the condition keys count.
         alert = self.factory.create_alert(
             options={"column": "foo", "op": "<", "value": 5, "custom_subject": "before"}
         )
@@ -367,8 +347,6 @@ class TestAlertConditionChangeResetsState(BaseTestCase):
         self.assertEqual(alert.last_triggered_at, triggered_at)
 
     def test_reposting_the_same_query_id_as_a_string_does_not_re_arm_the_alert(self):
-        # "7" and 7 name the same foreign key. Comparing them raw made a write
-        # that changed nothing reset a breached alert, which then notified again.
         alert = self.factory.create_alert(options={"column": "foo", "op": "<", "value": 5})
         alert.state = Alert.TRIGGERED_STATE
         db.session.commit()

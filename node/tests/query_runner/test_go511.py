@@ -81,7 +81,6 @@ class TestGo511(TestCase):
         self.assertEqual(data["rows"], [{}])
 
     def test_sends_a_non_default_user_agent(self):
-        # The live edge answers 403 to requests' own `python-requests/*` User-Agent.
         with patch("redash.query_runner.go511.requests.get", return_value=mock_response(SAMPLE_INCIDENTS)) as get:
             self.runner.run_query('{"resource": "incidents"}', None)
 
@@ -90,7 +89,6 @@ class TestGo511(TestCase):
         self.assertTrue(user_agent.startswith("Redash/"))
 
     def test_closures_is_not_offered(self):
-        # The upstream /api/closures endpoint is a 404: the resource does not exist.
         data, error = self.runner.run_query('{"resource": "closures"}', None)
         self.assertIsNone(data)
         self.assertIn("Unknown resource", error)
@@ -104,9 +102,6 @@ class TestGo511(TestCase):
         self.assertIn("500 Server Error", error)
 
     def test_missing_api_key_fails_before_any_request(self):
-        # A pre-existing row saved before api_key became required can still
-        # have it empty; this must fail as configuration rather than sending
-        # a live request carrying an empty key to GO511.
         runner = Go511({})
         with patch("redash.query_runner.go511.requests.get") as get:
             data, error = runner.run_query('{"resource": "incidents"}', None)

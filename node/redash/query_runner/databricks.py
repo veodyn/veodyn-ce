@@ -61,7 +61,6 @@ class Databricks(BaseSQLQueryRunner):
             "properties": {
                 "host": {"type": "string"},
                 "http_path": {"type": "string", "title": "HTTP Path"},
-                # We're using `http_password` here for legacy reasons
                 "http_password": {"type": "string", "title": "Access Token"},
             },
             "order": ["host", "http_path", "http_password"],
@@ -79,11 +78,8 @@ class Databricks(BaseSQLQueryRunner):
             THRIFTTRANSPORT="2",
             SPARKSERVERTYPE="3",
             AUTHMECH=3,
-            # Use the query as is without rewriting:
             UseNativeQuery="1",
-            # Automatically reconnect to the cluster if an error occurs
             AutoReconnect="1",
-            # Minimum interval between consecutive polls for query execution status (1ms)
             AsyncExecPollInterval="1",
             UserAgentEntry=user_agent,
             HOST=self.configuration["host"],
@@ -163,7 +159,6 @@ class Databricks(BaseSQLQueryRunner):
         schema = {}
         cursor = self._get_cursor()
 
-        # load tables first, otherwise tables without columns are not showed
         cursor.tables(schema=database_name)
 
         for table in cursor:

@@ -1,12 +1,3 @@
-"""
-GBFS (bikeshare) query runner.
-
-Generic GBFS consumer: resolves station_information / station_status feed
-URLs from a system's gbfs.json discovery document.
-
-Discovery URL example, per the GBFS spec: https://gbfs.example.org/gbfs.json
-"""
-
 import requests
 
 from redash.query_runner import register
@@ -94,8 +85,6 @@ class GBFS(BaseResourceRunner):
     def _discover_feeds(self):
         discovery = self._get_json(self.discovery_url)
         data = discovery.get("data") or {}
-        # GBFS 1.x/2.x nest feeds under a language key; GBFS 3.x puts them
-        # directly under data.
         feeds = (data.get(self.language) or {}).get("feeds") or data.get("feeds") or []
         return {feed.get("name"): feed.get("url") for feed in feeds if feed.get("url")}
 
@@ -116,7 +105,6 @@ class GBFS(BaseResourceRunner):
         if resource in ("station_information", "station_status"):
             return self._fetch_feed_stations(feeds, resource)
 
-        # stations_joined
         info_records, info_raw = self._fetch_feed_stations(feeds, "station_information")
         status_records, status_raw = self._fetch_feed_stations(feeds, "station_status")
 

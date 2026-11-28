@@ -1,18 +1,3 @@
-"""Two admins disabling each other at the same moment.
-
-POST /api/users/<id>/disable refuses to disable your own account, and that
-refusal was once read as making the endpoint safe by construction. It does not:
-two enabled admins each disabling the other both pass it, and each one counts a
-state where somebody else is still administering the organization. Both commit
-and nobody is.
-
-Real threads, real transactions, one session each. Flask-SQLAlchemy scopes its
-session per thread, so pushing an app context inside the thread is what makes
-these two transactions rather than one pretending to be two, and the bug lives
-in what the database does with two. The pattern is the one in
-tests/models/test_api_key_concurrency.py.
-"""
-
 import threading
 import time
 from unittest.mock import patch
@@ -52,13 +37,6 @@ class TestConcurrentDisableCannotEmptyTheAdmins(BaseTestCase):
             raise errors[0]
 
     def disable_request(self, org_slug, actor_id, target_id, outcomes):
-        """One request, on its own client, from its own thread.
-
-        A client of its own matters: authenticating writes the session cookie,
-        and two threads sharing one test client would each be logged in as
-        whoever wrote last.
-        """
-
         def body():
             actor = User.query.get(actor_id)
             client = self.app.test_client()
@@ -85,15 +63,6 @@ class TestConcurrentDisableCannotEmptyTheAdmins(BaseTestCase):
         real_count = permissions.enabled_admin_count
 
         def slow_count(org):
-            # The delay goes AFTER the count and before the commit, which is
-            # where the race actually lives: each request has to have read its
-            # "somebody else is still an admin" while the other request has
-            # written but not committed. Delaying before the count instead
-            # leaves the two threads racing over microseconds, and this test
-            # passed against a version with no lock at all until it moved.
-            #
-            # Under the org lock only one request is ever in here, and the
-            # second one blocks before it writes anything, so nothing deadlocks.
             count = real_count(org)
             time.sleep(1)
             return count

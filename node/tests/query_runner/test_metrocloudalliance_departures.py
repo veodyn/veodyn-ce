@@ -4,12 +4,8 @@ from unittest.mock import Mock, patch
 from redash.query_runner.metrocloudalliance import MetroCloudAlliance
 from redash.query_runner.metrocloudalliance_departures import flatten_departures
 
-T0 = 1_787_356_000  # an arbitrary epoch second; only the differences matter
+T0 = 1_787_356_000
 
-# One stop, two routes, shaped like the live payload: a bus with a prediction
-# that stands in for a planned slot plus planned slots with no prediction, and
-# a route whose predictions block carries the literal `false` MCA sends for
-# times_minutes when only timestamps are known.
 STOP = {
     "carrier_code": "CT",
     "carrier_id": 7,
@@ -62,19 +58,15 @@ class TestFlattenDepartures(TestCase):
     def test_a_prediction_replaces_the_planned_slot_it_matches(self):
         rows = [r for r in flatten_departures([STOP]) if r["route"] == "12"]
 
-        # 39 min predicted against 37 min planned: one row, realtime, and the
-        # planned slot is remembered on it rather than emitted beside it.
         self.assertEqual(rows[0]["is_realtime"], True)
         self.assertEqual(rows[0]["scheduled_at"], "2026-08-22T00:23:40Z")
         self.assertEqual(rows[0]["rt_provider"], "Swiftly")
-        # The 77 min slot had no prediction and stays planned.
         self.assertEqual(rows[1]["is_realtime"], False)
         self.assertEqual(rows[1]["scheduled_at"], rows[1]["departure_at"])
 
     def test_a_prediction_far_from_any_slot_is_its_own_trip(self):
         rows = [r for r in flatten_departures([STOP]) if r["route"] == "14"]
 
-        # 20 min predicted, 5 min planned: fifteen minutes apart is two buses.
         self.assertEqual([r["is_realtime"] for r in rows], [False, True])
         self.assertIsNone(rows[1]["scheduled_at"])
 

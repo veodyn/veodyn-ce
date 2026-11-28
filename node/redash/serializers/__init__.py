@@ -1,9 +1,3 @@
-"""
-This will eventually replace all the `to_dict` methods of the different model
-classes we have. This will ensure cleaner code and better
-separation of concerns.
-"""
-
 from flask_login import current_user
 from funcy import project
 from rq.job import JobStatus
@@ -56,21 +50,6 @@ def public_dashboard(dashboard):
         ("name", "layout", "dashboard_filters_enabled", "updated_at", "created_at", "options"),
     )
 
-    # A widget whose query is archived is left out entirely rather than served
-    # stripped of its query. Archiving is what the product's delete button does,
-    # and an anonymous reader is not entitled to learn that something used to be
-    # here: an empty tile is itself a disclosure, and one the reader can date.
-    # Omitting the row is what makes an archived query indistinguishable from a
-    # widget nobody ever added. It is also the only choice that renders, since
-    # the grid looks for text and then for a visualization and a widget carrying
-    # neither falls through to nothing inside a cell that keeps its position.
-    #
-    # DELETE /api/queries/<id> never reaches this filter, because Query.archive
-    # deletes the widgets on its way out. POST /api/queries/<id> sets is_archived
-    # like any other field and leaves them, so the read is the only place that
-    # covers both. Textboxes have no visualization, so the outer joins leave them
-    # nothing to judge and the first branch keeps them; anything else the joins
-    # cannot resolve is dropped, which is the safe direction here.
     widget_list = (
         models.Widget.query.filter(models.Widget.dashboard_id == dashboard.id)
         .outerjoin(models.Visualization)
@@ -91,12 +70,6 @@ _LATEST = object()
 
 
 def public_visualization(visualization, result=_LATEST, status=None, parameters=None):
-    """Serialize a visualization for an anonymous reader holding a share token.
-
-    Same field set public_widget already exposes, so an embed leaks no more than
-    a shared dashboard does: no query text, no api_key, no owner. The result is
-    projected the way any api-user read of a query result is.
-    """
     query = visualization.query_rel
 
     res = {
@@ -191,15 +164,6 @@ def serialize_query(
         "is_safe": query.parameterized.is_safe,
     }
 
-    # A query's api_key is a permanent bearer credential, not metadata: whoever
-    # holds it can read this query's results anonymously, and the only way to
-    # revoke it is to regenerate it for every holder at once. So it travels the
-    # same way the visualization embed token does, to an admin or the owner and
-    # to nobody else (QueryResource.get attaches that one; the comment there
-    # says the same thing).
-    #
-    # Default off so a caller nobody updated omits it. Flipping this to True for
-    # convenience restores the disclosure in full.
     if with_api_key:
         d["api_key"] = query.api_key
 
@@ -368,7 +332,6 @@ class DashboardSerializer(Serializer):
 
 
 def serialize_job(job):
-    # TODO: this is mapping to the old Job class statuses. Need to update the client side and remove this
     STATUSES = {
         JobStatus.QUEUED: 1,
         JobStatus.STARTED: 2,

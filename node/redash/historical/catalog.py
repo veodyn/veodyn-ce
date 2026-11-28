@@ -35,12 +35,6 @@ def _lookup_table_name(client, query_id):
 
 
 def get_or_create_table_name(client, query_id, query_name, data_source_id):
-    """
-    Resolve the (never-changing, rename-proof) historical table name for a query.
-
-    The slug is generated once, at first capture, and persisted here — later
-    renames of the query must never orphan its accumulated history.
-    """
     ensure_database(client)
     ensure_catalog_table(client)
 

@@ -31,7 +31,6 @@ def setup_logging():
     logging.getLogger().addHandler(handler)
     logging.getLogger().setLevel(settings.LOG_LEVEL)
 
-    # Make noisy libraries less noisy
     if settings.LOG_LEVEL != "DEBUG":
         for name in [
             "passlib",
@@ -61,15 +60,9 @@ migrate = Migrate(compare_type=True)
 statsd_client = StatsClient(host=settings.STATSD_HOST, port=settings.STATSD_PORT, prefix=settings.STATSD_PREFIX)
 limiter = Limiter(key_func=get_remote_address, storage_uri=settings.LIMITER_STORAGE)
 
-# settings.QUERY_RUNNERS is a funcy-lazy generator; materialize it once so it
-# can both drive the import loop and be checked for membership afterwards.
 query_runner_imports = list(settings.QUERY_RUNNERS)
 import_query_runners(query_runner_imports)
 if "redash.query_runner.legacy_types" in query_runner_imports:
-    # Build the old-type-string aliases only after every runner module in
-    # this process has imported and registered, so alias creation cannot
-    # depend on where legacy_types happens to sit in
-    # REDASH_ENABLED_QUERY_RUNNERS. See query_runner/legacy_types.py.
     from redash.query_runner.legacy_types import register_legacy_aliases
 
     register_legacy_aliases()

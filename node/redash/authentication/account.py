@@ -11,28 +11,12 @@ from redash.utils import base_url
 logger = logging.getLogger(__name__)
 serializer = URLSafeTimedSerializer(settings.SECRET_KEY)
 
-# One salt per purpose. Without them all three link kinds were the same string,
-# so a verification link mailed to a user was byte-for-byte a password-reset
-# credential and could be replayed against the reset endpoint. itsdangerous
-# folds the salt into the signing key, so a token minted for one purpose fails
-# signature validation against another.
 INVITE_SALT = "invite"
 RESET_SALT = "reset"
 VERIFY_SALT = "verify"
 
 
 def password_stamp(user):
-    """A short digest of the user's current password hash.
-
-    Signing this alongside the user id is what gives these tokens single-use
-    semantics without a new column: setting a password changes the hash, so
-    every token minted before that stops validating. A digest rather than the
-    hash itself, so no credential material travels in the URL.
-
-    `or ""` covers an invited user who has never had a password. The value is
-    stable across the GET and the POST of one invite flow and changes exactly
-    once, when the POST sets the password.
-    """
     return hashlib.sha256((user.password_hash or "").encode()).hexdigest()[:16]
 
 
@@ -62,13 +46,6 @@ def reset_link_for_user(user):
 
 
 def validate_token(token, salt):
-    """Return (user_id, stamp) for a token minted under `salt`.
-
-    The stamp is not checked here, because checking it needs the user and the
-    id is what says which user to load. _resolve_token_user in
-    handlers/authentication.py does both halves together; nothing else should
-    call this without following it with that comparison.
-    """
     max_token_age = settings.INVITATION_TOKEN_MAX_AGE
     user_id, stamp = serializer.loads(token, max_age=max_token_age, salt=salt)
     return user_id, stamp
@@ -84,12 +61,6 @@ def send_verify_email(user, org):
 
 
 def send_invite_email(inviter, invited, invite_url, org):
-    # base_url(org) is the same call the setup link (invite_url, above) is
-    # built from. The "Your Redash account is" line used to be built
-    # separately with url_for('redash.index', ..., _external=True), which
-    # resolves to this API's own host rather than UI_BASE_URL, same family
-    # of bug as the "/" redirect loop (settings/__init__.py). Passing it
-    # through the same base_url() keeps both links pointed at one place.
     context = dict(inviter=inviter, invited=invited, org=org, invite_url=invite_url, base_url=base_url(org))
     html_content = render_template("emails/invite.html", **context)
     text_content = render_template("emails/invite.txt", **context)

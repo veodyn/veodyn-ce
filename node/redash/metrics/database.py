@@ -43,7 +43,6 @@ def after_execute(conn, elt, multiparams, params, result):
     elif action in ["Update", "Insert", "Delete"]:
         name = elt.table.name
     else:
-        # create/drop tables, sqlalchemy internal schema queries, etc
         return
 
     action = action.lower()

@@ -104,13 +104,6 @@ class FakeRunner(BaseResourceRunner):
 
 
 class TestSyntax(TestCase):
-    """
-    Runners on the JSON query format must say so. The BaseQueryRunner default
-    is "sql", and clients act on it: the query editor picks its language mode
-    from this field, and a SQL builder in front of Redash reads it to decide
-    whether it may aim a query here at all.
-    """
-
     def test_base_runner_reports_json(self):
         self.assertEqual(FakeRunner({}).syntax, "json")
 
@@ -154,29 +147,11 @@ class TestBaseResourceRunner(TestCase):
 
 class TestSerializeResult(TestCase):
     def test_serialize_result_returns_dict(self):
-        # Modern Redash contract: run_query returns a dict, not a JSON string,
-        # since a string would double-encode in the JSONText column and blank
-        # the UI.
         columns, rows = to_redash_table([{"a": 1}])
         self.assertEqual(serialize_result(columns, rows), {"columns": columns, "rows": rows})
 
 
 class TestHistoricalCaptureSchemaFields(TestCase):
-    """
-    Every RIITS runner's admin-UI toggle must match the flag the capture hook
-    reads (`data_source.options.get("enable_historical_capture")`).
-
-    The two capture fields are no longer added by build_configuration_schema
-    itself: the central redash.query_runner.add_historical_capture_fields
-    helper adds them to every runner's served schema, so these assertions go
-    through to_dict() (the augmented path) rather than configuration_schema()
-    directly.
-
-    RIITSApi itself moved to the veodyn-pack-riits distribution and is no
-    longer importable from this fork; its own capture-toggle coverage now
-    lives with the runner in that pack.
-    """
-
     def _assert_has_capture_fields(self, properties):
         self.assertEqual(
             properties["enable_historical_capture"],
@@ -203,5 +178,4 @@ class TestHistoricalCaptureSchemaFields(TestCase):
         self._assert_has_capture_fields(Geotab.to_dict()["configuration_schema"]["properties"])
 
     def test_static_geojson_runner_exposes_capture_toggle(self):
-        # This runner calls build_configuration_schema(..., include_redis=False).
         self._assert_has_capture_fields(StaticGeoJSON.to_dict()["configuration_schema"]["properties"])

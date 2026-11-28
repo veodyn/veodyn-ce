@@ -179,19 +179,6 @@ class DataSource(BelongsToOrgMixin, db.Model):
     def create_with_group(cls, *args, **kwargs):
         data_source = cls(*args, **kwargs)
         groups = [data_source.org.default_group]
-        # settings.ADDITIONAL_DATA_SOURCE_GROUPS is empty unless a deployment sets it, so
-        # this loop does nothing and the behaviour is upstream's. See that setting's own
-        # comment for why it exists: without it a data source is reachable only from the
-        # default group, and a least-privilege service account cannot be moved out of that
-        # group without losing access to every data source created after it was seeded.
-        # A name matching no group is skipped rather than raising, because creating a data
-        # source must not start failing when an unrelated group is renamed or deleted.
-        #
-        # Not .first(): groups.name carries no unique constraint and POST /api/groups
-        # accepts a name that already exists, so a duplicated name made this an arbitrary
-        # pick by insertion order. An ambiguous name grants access to whichever row came
-        # first, which is not a decision this should be making silently, so both zero
-        # matches and more than one are skipped and logged.
         for name in settings.ADDITIONAL_DATA_SOURCE_GROUPS:
             matches = Group.query.filter(Group.org == data_source.org, Group.name == name).all()
             if len(matches) != 1:
@@ -315,7 +302,6 @@ class DataSource(BelongsToOrgMixin, db.Model):
     def get_by_name(cls, name):
         return cls.query.filter(cls.name == name).one()
 
-    # XXX examine call sites to see if a regular SQLA collection would work better
     @property
     def groups(self):
         groups = DataSourceGroup.query.filter(DataSourceGroup.data_source == self)
@@ -324,7 +310,6 @@ class DataSource(BelongsToOrgMixin, db.Model):
 
 @generic_repr("id", "data_source_id", "group_id", "view_only")
 class DataSourceGroup(db.Model):
-    # XXX drop id, use datasource/group as PK
     id = primary_key("DataSourceGroup")
     data_source_id = Column(key_type("DataSource"), db.ForeignKey("data_sources.id"))
     data_source = db.relationship(DataSource, back_populates="data_source_groups")
@@ -416,12 +401,8 @@ class QueryResult(db.Model, BelongsToOrgMixin):
 
 
 def should_schedule_next(previous_iteration, now, interval, time=None, day_of_week=None, failures=0):
-    # if previous_iteration is None, it means the query has never been run before
-    # so we should schedule it immediately
     if previous_iteration is None:
         return True
-    # if time exists then interval > 23 hours (82800s)
-    # if day_of_week exists then interval > 6 days (518400s)
     if time is None:
         ttl = int(interval)
         next_iteration = previous_iteration + datetime.timedelta(seconds=ttl)
@@ -429,10 +410,6 @@ def should_schedule_next(previous_iteration, now, interval, time=None, day_of_we
         hour, minute = time.split(":")
         hour, minute = int(hour), int(minute)
 
-        # The following logic is needed for cases like the following:
-        # - The query scheduled to run at 23:59.
-        # - The scheduler wakes up at 00:01.
-        # - Using naive implementation of comparing timestamps, it will skip the execution.
         normalized_previous_iteration = previous_iteration.replace(hour=hour, minute=minute)
 
         if normalized_previous_iteration > previous_iteration:
@@ -520,10 +497,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
         self.is_archived = True
         self.schedule = None
 
-        # Embed tokens on these visualizations are revoked by
-        # revoke_share_tokens_when_target_is_archived on the way out, not here.
-        # This method is not the only way is_archived gets set, so a revoke
-        # written here would only cover the callers who came through it.
         for vis in self.visualizations:
             for w in vis.widgets:
                 db.session.delete(w)
@@ -565,7 +538,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
                 joinedload(Query.latest_query_data).load_only("runtime", "retrieved_at"),
             )
             .filter(cls.id.in_(query_ids))
-            # Adding outer joins to be able to order by relationship
             .outerjoin(User, User.id == Query.user_id)
             .outerjoin(QueryResult, QueryResult.id == Query.latest_query_data_id)
             .options(contains_eager(Query.user), contains_eager(Query.latest_query_data))
@@ -639,8 +611,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
                 if query.schedule.get("disabled"):
                     continue
 
-                # Skip queries that have None for all schedule values. It's unclear whether this
-                # something that can happen in practice, but we have a test case for it.
                 if all(value is None for value in query.schedule.values()):
                     continue
 
@@ -679,14 +649,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
 
     @classmethod
     def _do_multi_byte_search(cls, all_queries, term, limit=None):
-        # term examples:
-        #    - word
-        #    - name:word
-        #    - query:word
-        #    - "multiple words"
-        #    - name:"multiple words"
-        #    - word1 word2 word3
-        #    - word1 "multiple word" query:"select foo"
         tokens = re.findall(r'(?:([^:\s]+):)?(?:"([^"]+)"|(\S+))', term)
         conditions = []
         for token in tokens:
@@ -733,16 +695,13 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
         )
 
         if multi_byte_search:
-            # Since tsvector doesn't work well with CJK languages, use `ilike` too
             return cls._do_multi_byte_search(all_queries, term, limit)
 
-        # sort the result using the weight as defined in the search vector column
         return all_queries.search(term, sort=True).limit(limit)
 
     @classmethod
     def search_by_user(cls, term, user, limit=None, multi_byte_search=False):
         if multi_byte_search:
-            # Since tsvector doesn't work well with CJK languages, use `ilike` too
             return cls._do_multi_byte_search(cls.by_user(user), term, limit)
 
         return cls.by_user(user).search(term, sort=True).limit(limit)
@@ -795,7 +754,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
 
     @classmethod
     def update_latest_result(cls, query_result):
-        # TODO: Investigate how big an impact this select-before-update makes.
         queries = Query.query.filter(
             Query.query_hash == query_result.query_hash,
             Query.data_source == query_result.data_source,
@@ -804,7 +762,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
 
         for q in queries:
             q.latest_query_data = query_result
-            # don't auto-update the updated_at timestamp
             q.skip_updated_at = True
             db.session.add(q)
 
@@ -830,13 +787,12 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
         ]
         kwargs = {a: getattr(self, a) for a in forked_list}
 
-        # Query.create will add default TABLE visualization, so use constructor to create bare copy of query
         forked_query = Query(name="Copy of (#{}) {}".format(self.id, self.name), user=user, **kwargs)
 
         for v in sorted(self.visualizations, key=lambda v: v.id):
             forked_v = v.copy()
             forked_v["query_rel"] = forked_query
-            fv = Visualization(**forked_v)  # it will magically add it to `forked_query.visualizations`
+            fv = Visualization(**forked_v)
             db.session.add(fv)
 
         db.session.add(forked_query)
@@ -859,12 +815,10 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
 
     @hybrid_property
     def lowercase_name(self):
-        "Optional property useful for sorting purposes."
         return self.name.lower()
 
     @lowercase_name.expression
     def lowercase_name(cls):
-        "The SQLAlchemy expression for the property above."
         return func.lower(cls.name)
 
     @property
@@ -877,28 +831,6 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
 
     @property
     def dashboard_api_keys(self):
-        """Every live dashboard token that authorizes reading this query.
-
-        has_access_to_object treats membership in this list as the whole
-        authorization decision, and QueryResultResource.post runs no data
-        source group check behind it, so anything listed here is executable by
-        whoever holds the token. That makes the archived conditions below part
-        of the access rule and not a display filter.
-
-        A query's archive does not revoke the token of a dashboard it sits on,
-        and it should not: the dashboard is still there, it is one widget on it
-        that is gone. DELETE /api/queries/<id> deletes those widgets, but the
-        generic update path leaves them in place, so this is the only thing
-        standing between a dashboard token and a query its owner deleted.
-
-        The dashboard's own archive is checked for the same reason
-        ApiKey.resolve_share_token checks it. Archiving revokes the keys on the
-        way out, which already makes them unusable, so this is what holds if
-        some path ever sets the column without going through a flush.
-
-        coalesce because is_archived is nullable and rows predating its default
-        can hold NULL, which no comparison would keep.
-        """
         query = """SELECT api_keys.api_key
                    FROM api_keys
                    JOIN dashboards ON object_id = dashboards.id
@@ -987,7 +919,6 @@ OPERATORS = {
     "<=": lambda v, t: v <= t,
     "==": lambda v, t: v == t,
     "!=": lambda v, t: v != t,
-    # backward compatibility
     "greater than": lambda v, t: v > t,
     "less than": lambda v, t: v < t,
     "equals": lambda v, t: v == t,
@@ -996,9 +927,6 @@ OPERATORS = {
 
 def next_state(op, value, threshold):
     if isinstance(value, bool):
-        # If it's a boolean cast to string and lower case, because upper cased
-        # boolean value is Python specific and most likely will be confusing to
-        # users.
         value = str(value).lower()
         value_is_number = False
     else:
@@ -1061,23 +989,6 @@ class Alert(TimestampMixin, BelongsToOrgMixin, db.Model):
         return super(Alert, cls).get_by_id_and_org(object_id, org, Query)
 
     def _selected_value(self, data):
-        """The one number this alert's selector picks out of a result.
-
-        None means there is nothing to compare, which every caller turns into
-        UNKNOWN rather than comparing against.
-
-        The guard is applied to the row the selector actually reads. The old
-        code tested `column in rows[0]` and then let the min and max branches
-        index every other row, so a column missing from a later row raised
-        KeyError out of evaluate() (the surrounding try catches only
-        ValueError), while a column present only in the last row read as
-        UNKNOWN under a selector that never looks at the first.
-
-        Raises ValueError or TypeError for a cell min/max cannot order: a
-        non-numeric string raises the first, a JSON array or object the second.
-        Callers catch both and answer UNKNOWN. The old loop let TypeError escape
-        `evaluate()` entirely, because its `except ValueError` did not name it.
-        """
         rows = data["rows"]
         if not rows:
             return None
@@ -1089,10 +1000,6 @@ class Alert(TimestampMixin, BelongsToOrgMixin, db.Model):
             cells = [row[column] for row in rows if row.get(column) is not None]
             if not cells:
                 return None
-            # `key=float` rather than a list of floats: the cell is returned as
-            # it was stored, so QUERY_RESULT_VALUE reports 3 and not 3.0 for an
-            # integer column. next_state() casts to float itself, so the
-            # comparison is unchanged.
             pick = min if selector == "min" else max
             return pick(cells, key=float)
 
@@ -1128,16 +1035,9 @@ class Alert(TimestampMixin, BelongsToOrgMixin, db.Model):
         try:
             result_value = self._selected_value(data)
         except (ValueError, TypeError):
-            # The same min/max input that makes evaluate() answer UNKNOWN: a
-            # non-numeric string raises ValueError, a JSON array or object
-            # TypeError. Both are caught, because rendering happens on a path
-            # that never coerced the column before, so an uncaught one here
-            # would fail the whole notification for a query whose result merely
-            # contains a nested value. The message still goes out, with an empty
-            # QUERY_RESULT_VALUE.
             result_value = None
 
-        result_table = []  # A two-dimensional array which can rendered as a table in Mustache
+        result_table = []
         for row in data["rows"]:
             result_table.append([row[col["name"]] for col in data["columns"]])
         context = {
@@ -1195,7 +1095,6 @@ class Dashboard(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model
     name = Column(db.String(100))
     user_id = Column(key_type("User"), db.ForeignKey("users.id"))
     user = db.relationship(User)
-    # layout is no longer used, but kept so we know how to render old dashboards.
     layout = Column(MutableList.as_mutable(JSONB), default=[])
     dashboard_filters_enabled = Column(db.Boolean, default=False)
     is_archived = Column(db.Boolean, default=False, index=True)
@@ -1215,25 +1114,10 @@ class Dashboard(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model
         return utils.slugify(self.name)
 
     def share_target_is_archived(self):
-        """Whether the product treats this dashboard as deleted.
-
-        Read from the database rather than off this instance. A mint loads its
-        target and only then takes the per object lock, so by the time it holds
-        that lock the copy it is carrying can be older than an archive that was
-        queued ahead of it, and that stale copy still says the dashboard is
-        live. ApiKey.get_or_create_for_object and ApiKey.resolve_share_token
-        are the two callers, and both need the current answer, not the one that
-        was true when the row was loaded.
-        """
         return bool(db.session.query(Dashboard.is_archived).filter(Dashboard.id == self.id).scalar())
 
     @classmethod
     def all(cls, org, group_ids, user_id, include_archived=False):
-        # include_archived switches the listing over to archived dashboards
-        # instead of widening it to both, which is what Query.all_queries does
-        # with the identically named argument. Archiving is the product's
-        # delete, so nothing wants a listing that mixes live dashboards with
-        # deleted ones; the archive is a separate view of its own.
         query = (
             Dashboard.query.options(joinedload(Dashboard.user).load_only("id", "name", "details", "email"))
             .distinct(cls.lowercase_name, Dashboard.created_at, Dashboard.slug)
@@ -1254,7 +1138,6 @@ class Dashboard(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model
 
     @classmethod
     def search(cls, org, groups_ids, user_id, search_term, include_archived=False):
-        # TODO: switch to FTS
         return cls.all(org, groups_ids, user_id, include_archived=include_archived).filter(
             cls.name.ilike("%{}%".format(search_term))
         )
@@ -1325,12 +1208,10 @@ class Dashboard(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model
 
     @hybrid_property
     def lowercase_name(self):
-        "Optional property useful for sorting purposes."
         return self.name.lower()
 
     @lowercase_name.expression
     def lowercase_name(cls):
-        "The SQLAlchemy expression for the property above."
         return func.lower(cls.name)
 
 
@@ -1340,7 +1221,6 @@ class Visualization(TimestampMixin, BelongsToOrgMixin, db.Model):
     id = primary_key("Visualization")
     type = Column(db.String(100))
     query_id = Column(key_type("Query"), db.ForeignKey("queries.id"))
-    # query_rel and not query, because db.Model already has query defined.
     query_rel = db.relationship(Query, back_populates="visualizations")
     name = Column(db.String(255))
     description = Column(db.String(4096), nullable=True)
@@ -1356,13 +1236,6 @@ class Visualization(TimestampMixin, BelongsToOrgMixin, db.Model):
         return super(Visualization, cls).get_by_id_and_org(object_id, org, Query)
 
     def share_target_is_archived(self):
-        """Whether the product treats this visualization as deleted.
-
-        A visualization carries no archive flag of its own: archiving its query
-        is what takes it out of the product, and this row survives that
-        untouched. See Dashboard.share_target_is_archived for why the answer is
-        read from the database rather than off the instance in hand.
-        """
         return bool(db.session.query(Query.is_archived).filter(Query.id == self.query_id).scalar())
 
     def copy(self):
@@ -1403,29 +1276,6 @@ class Widget(TimestampMixin, BelongsToOrgMixin, db.Model):
         }
 
 
-# Provenance of an event row, carried inside additional_properties and read
-# back by handlers.events.serialize_event. Three states, not two:
-#
-#   True    the row arrived through POST /api/events, so its contents are
-#           whatever a browser said they were
-#   False   the server recorded it itself (handlers.base.record_event stamps
-#           every writer that goes through it, authentication.log_user_logged_in
-#           stamps itself)
-#   absent  unknown, and it stays unknown
-#
-# The third state is the point. Every row written before this key existed
-# carries no marker, so reading a missing marker as "the server wrote this"
-# would extend the server's credibility to the whole historical table:
-# ordinary client page views, which is exactly what the key separates out, and
-# any forged privilege action already sitting there. What is guaranteed is
-# narrower than it looks. Rows written from here on can be told apart, and a
-# row carrying no marker is never reported as the server's own. Nothing can be
-# guaranteed about the contents of a legacy row, because everything a browser
-# posted to the events route before this landed in additional_properties
-# verbatim, this key included.
-#
-# It lives here rather than in a handler because two importers need it and
-# redash.handlers.base and redash.authentication already import each other.
 CLIENT_SUBMITTED_KEY = "client_submitted"
 
 
@@ -1494,7 +1344,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
     api_key = Column(db.String(255), index=True, default=lambda: generate_token(40))
     active = Column(db.Boolean, default=True)
     expires_at = Column(db.DateTime(True), nullable=True)
-    # 'object' provided by GFKBase
     object_id = Column(key_type("ApiKey"))
     created_by_id = Column(key_type("User"), db.ForeignKey("users.id"), nullable=True)
     created_by = db.relationship(User)
@@ -1502,11 +1351,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
     __tablename__ = "api_keys"
     __table_args__ = (
         db.Index("api_keys_object_type_object_id", "object_type", "object_id"),
-        # One live credential per object, enforced by the database rather than
-        # by the read-then-insert in get_or_create_for_object. Two concurrent
-        # share requests otherwise both find nothing and both insert, and the
-        # loser of that race is a live external link revocation cannot reach.
-        # Partial, so revoked keys accumulate harmlessly.
         db.Index(
             "api_keys_one_active_key_per_object",
             "object_type",
@@ -1518,18 +1362,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
 
     @classmethod
     def _lock_object(cls, object):
-        """Serialize minting and revoking for one object against each other.
-
-        Transaction scoped, so it is released on commit or rollback and there
-        is no unlock to forget. Without it the two are idempotent only when
-        they run one after the other: two mints both read nothing and both
-        insert, and a revoke that reads before a concurrent insert commits
-        leaves that key live with nothing in the product able to withdraw it.
-
-        The lock covers the object, not the table, so sharing two dashboards at
-        once does not queue. hashtext gives the object type a stable int4 to sit
-        in the first half of the advisory lock key.
-        """
         cls._lock_by_id(object.__class__.__tablename__, object.id)
 
     @classmethod
@@ -1563,32 +1395,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
 
     @classmethod
     def resolve_share_token(cls, api_key, object_cls, org):
-        """Resolve a share token to (key, object, outcome), saying why it failed.
-
-        Outcome is one of "ok", "not_found", "revoked", "expired". It is meant
-        for the event log only: callers must answer the same status for every
-        outcome that is not "ok", because a status that distinguishes "expired"
-        from "unknown" confirms the token existed, which is a probing oracle.
-
-        A token is a credential for one object of one type in one organization,
-        so all three are part of resolving it. The org matters because it comes
-        from the slug in the route: resolve on the token alone and a link minted
-        where public URLs are disabled can be redeemed under an org where they
-        are not, and the read is recorded against the wrong tenant.
-
-        The object is loaded here rather than through the generic foreign key,
-        which has no cascade and so survives its target. A key pointing at a
-        deleted row resolves to not_found instead of handing the caller a None
-        to dereference, which would answer 500 where every other refusal
-        answers 404 and would say the token was real.
-
-        The key comes back even when nothing else does, so the refusal can be
-        recorded against the tenant that owns it rather than the one named in
-        the URL.
-
-        object_cls has to implement share_target_is_archived. Only Dashboard
-        and Visualization are shareable, and both do.
-        """
         key = cls.query.filter(cls.api_key == api_key).first()
 
         if key is None:
@@ -1603,17 +1409,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
             return key, None, "not_found"
 
         if object.share_target_is_archived():
-            # Archiving is what the product's delete button does, and it leaves
-            # the row in place, so a token that outlived one keeps serving
-            # something its owner believes is gone. Refused here as well as at
-            # the mint, because the two are not the same guarantee: minting
-            # cannot see an archive that happens after it, and a revoke racing
-            # a mint can miss a key that did not exist when it read the list.
-            # This is the boundary that holds whatever the write paths did.
-            #
-            # Reported as not_found, not revoked: what disappeared is the
-            # object, not the credential. Every outcome answers the same 404,
-            # so the distinction only ever reaches the event log.
             return key, object, "not_found"
 
         if not key.active:
@@ -1625,7 +1420,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
 
     @classmethod
     def all_active_for_object(cls, object):
-        """Every live share token for one object, oldest first."""
         return cls.query.filter(
             cls.object_type == object.__class__.__tablename__,
             cls.object_id == object.id,
@@ -1643,34 +1437,10 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
         return k
 
     class TargetArchived(Exception):
-        """Raised when a share token is asked for something already deleted.
-
-        Deleted in either sense. Archiving is the product's delete for a
-        dashboard or a query, and a visualization is deleted outright, row and
-        all. Publishing either one is publishing something that is not there,
-        and handlers answer 404 for both.
-        """
+        pass
 
     @classmethod
     def _target_has_left_the_org(cls, object, org):
-        """Whether the object is no longer a live row in that organization.
-
-        Read from the database and under the per object lock, for the reason
-        share_target_is_archived is: the ordering that has to be survived is
-        the one where a delete took the lock first, so the copy this caller
-        loaded still says the row is there when it is not.
-
-        Checked as well as the archive, not instead of it, because the two are
-        different disappearances. A visualization has no archive flag and its
-        delete leaves the parent query alone, so an archive check alone sees a
-        live parent and lets the mint through. What it inserts is an active key
-        for a row that is gone: a token that 404s on first use, and an orphan
-        the share dialog can no longer load in order to revoke.
-
-        get_by_id_and_org is what the handlers loaded the object with in the
-        first place, so this asks the same question again rather than a
-        narrower one, and it covers the organization as well as the row.
-        """
         try:
             object.__class__.get_by_id_and_org(object.id, org)
         except NoResultFound:
@@ -1680,33 +1450,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
 
     @classmethod
     def get_or_create_for_object(cls, object, user):
-        """Return the object's live share token, minting one only if none exists.
-
-        Minting has to be idempotent, because get_by_object answers with a
-        single key: a bare create_for_object on a second share leaves two active
-        rows, revocation reaches one of them, and the other is a working
-        external link the product can no longer withdraw. Sharing twice
-        therefore hands back the same token.
-
-        Re-sharing is how the terms of that one link change, not how a rival to
-        it gets issued. The caller assigns expires_at to the key returned here,
-        so a second share carrying an expiry sets one on the token already in
-        the wild, and a second share carrying none clears it. The token itself
-        is stable either way, so no copy anyone was handed stops matching.
-
-        Idempotent under concurrency and not only in sequence: callers queue on
-        the object, and the partial unique index catches anything that inserts
-        without taking that lock. On a conflict the row that landed is the one
-        every caller has to agree on, so it is re-read rather than raised.
-
-        Raises TargetArchived if the object has been archived or deleted. Both
-        checks are under the lock and against the database, not against the
-        caller's copy, because the ordering they have to survive is the one
-        where the archive or the delete got the lock first: this caller loaded
-        a live object, waited, and would otherwise mint a link to something
-        that is now gone, with that writer's own revoke already run and unable
-        to reach a key that did not exist when it read the list.
-        """
         cls._lock_object(object)
 
         if cls._target_has_left_the_org(object, user.org):
@@ -1732,17 +1475,6 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
 
     @classmethod
     def deactivate_for_object(cls, object):
-        """Revoke every live share token for an object, and return them.
-
-        All of them, not the first: an object can already carry more than one
-        active key from before minting became idempotent, and get_by_object
-        hides all but one. Revoking one at a time would leave a live link with
-        nothing in the product able to reach it, which is the state this
-        classmethod exists to clean up as well as to avoid.
-
-        Takes the same per-object lock minting takes, so a share that is in
-        flight cannot land behind this read and survive the revoke.
-        """
         cls._lock_object(object)
 
         keys = cls.all_active_for_object(object).all()
@@ -1756,47 +1488,21 @@ class ApiKey(TimestampMixin, GFKBase, db.Model):
 
 @listens_for(db.session, "before_flush")
 def revoke_share_tokens_when_target_is_archived(session, flush_context, instances):
-    """Withdraw external links the moment the thing they point at is archived.
-
-    Here rather than in the handlers that archive, because is_archived is an
-    ordinary column and both Dashboard and Query are written through a generic
-    setattr loop over request fields (update_model in handlers/base.py). Any
-    request carrying the field archives, whether or not it went through
-    DashboardResource.delete or Query.archive, so a revoke that lives in those
-    two places is a revoke every other path walks straight past. This one
-    cannot be walked past: nothing reaches the api_keys table without a flush.
-
-    Only the false to true edge, read off the attribute history, so re-saving
-    something that was already archived does not queue on the per object lock
-    again for nothing. When the previous value was never loaded the history
-    cannot say, and the edge is assumed, because revoking twice costs a lock
-    and not revoking costs a live link.
-
-    Pairs with ApiKey.get_or_create_for_object. Both take the same per object
-    lock, so a share request in flight either lands first and is revoked here,
-    or waits and then finds its target archived and refuses. Neither half is
-    sufficient alone, and ApiKey.resolve_share_token is what holds if some
-    third path ever archives without going through a flush at all.
-    """
     for object in session.dirty:
         if not isinstance(object, (Dashboard, Query)):
             continue
 
         history = db.inspect(object).attrs.is_archived.history
 
-        # Untouched by this flush, or set to something that is not archived.
         if not history.added or object.is_archived is not True:
             continue
 
-        # Already archived on the way in: this save changed something else.
         if history.deleted and history.deleted[0] is True:
             continue
 
         if isinstance(object, Dashboard):
             ApiKey.deactivate_for_object(object)
         else:
-            # A query is not shared itself. Its visualizations are, and they
-            # survive its archive with no flag of their own to go by.
             for visualization in sorted(object.visualizations, key=lambda visualization: visualization.id):
                 ApiKey.deactivate_for_object(visualization)
 
@@ -1893,7 +1599,6 @@ class AlertSubscription(TimestampMixin, db.Model):
         if self.destination:
             return self.destination.notify(alert, query, user, new_state, app, host, metadata)
         else:
-            # User email subscription, so create an email destination object
             config = {"addresses": self.user.email}
             schema = get_configuration_schema_for_destination_type("email")
             options = ConfigurationContainer(config, schema)
@@ -1948,6 +1653,5 @@ def init_db():
     )
 
     db.session.add_all([default_org, admin_group, default_group])
-    # XXX remove after fixing User.group_ids
     db.session.commit()
     return default_org, admin_group, default_group

@@ -90,7 +90,6 @@ class TestPrometheus(TestCase):
 
     @mock.patch("redash.query_runner.prometheus.Prometheus._create_cert_file")
     def test_get_prometheus_kwargs(self, create_cert_file_mock: mock.MagicMock):
-        # 1. case: without ssl attributes
         prometheus = Prometheus({"url": "url"})
 
         create_cert_file_mock.return_value = None
@@ -108,7 +107,6 @@ class TestPrometheus(TestCase):
 
         create_cert_file_mock.reset_mock()
 
-        # 2. case: with ssl attributes
         create_cert_file_return_dict = {
             "ca_cert_File": "ca_cert_file.crt",
             "cert_File": "cert_file.crt",
@@ -138,7 +136,6 @@ class TestPrometheus(TestCase):
 
     @mock.patch("redash.query_runner.prometheus.NamedTemporaryFile")
     def test_create_cert_file(self, named_temporary_file_mock: mock.MagicMock):
-        # 1. case: with none value
         prometheus = Prometheus({"url": "url"})
 
         context_manager_mock = named_temporary_file_mock().__enter__()
@@ -150,7 +147,6 @@ class TestPrometheus(TestCase):
 
         named_temporary_file_mock.reset_mock()
 
-        # 2. case: with a valid key
         prometheus = Prometheus({"url": "url", "key": "dmFsdWU="})
 
         context_manager_mock = named_temporary_file_mock().__enter__()
@@ -163,7 +159,6 @@ class TestPrometheus(TestCase):
 
     @mock.patch("redash.query_runner.prometheus.os")
     def test_cleanup_cert_files(self, os_mock: mock.MagicMock):
-        # 1. case: no file found or verify is bool
         prometheus = Prometheus(
             {
                 "url": "url",
@@ -179,7 +174,6 @@ class TestPrometheus(TestCase):
         os_mock.path.exists.assert_not_called()
         os_mock.remove.assert_not_called()
 
-        # 2. case: files found and deleted
         os_mock.path.exists.return_value = True
         prometheus._cleanup_cert_files({"verify": "ca_cert_file", "cert": ("cert_file", "cert_key_file")})
 
@@ -220,7 +214,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock: mock.MagicMock,
         requests_get_mock: mock.MagicMock,
     ):
-        # 1. case: successful test connection
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -235,7 +228,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 2. case: unsuccessful test connection
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -250,7 +242,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 3. case: unsuccessful test connection with raised exception
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -271,7 +262,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock: mock.MagicMock,
         requests_get_mock: mock.MagicMock,
     ):
-        # 1. case: successful get schema
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -286,7 +276,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 2. case: successful get empty schema
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -301,7 +290,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 3. case: unsuccessful get schema with an exception
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -322,7 +310,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock: mock.MagicMock,
         requests_get_mock: mock.MagicMock,
     ):
-        # 1. case: successful run instant query
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -367,7 +354,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 2. case: successful run instant query with empty result
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -385,7 +371,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 3. case: successful run range query with start and end
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
         timestamp_expected_8000 = datetime.fromtimestamp(1516938000.781)
@@ -452,7 +437,6 @@ class TestPrometheus(TestCase):
         cleanup_cert_files_mock.reset_mock()
         requests_get_mock.reset_mock()
 
-        # 4. case: successful run range query with start and without end
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
@@ -521,7 +505,6 @@ class TestPrometheus(TestCase):
         data = None
         error = None
 
-        # 5. case: run query with exception
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 

@@ -79,13 +79,6 @@ def full_table_name(schema, name):
 
 
 def build_schema(query_result, schema):
-    # By default we omit the public schema name from the table name. But there are
-    # edge cases, where this might cause conflicts. For example:
-    # * We have a schema named "main" with table "users".
-    # * We have a table named "main.users" in the public schema.
-    # (while this feels unlikely, this actually happened)
-    # In this case if we omit the schema name for the public table, we will have
-    # a conflict.
     table_names = set(
         map(
             lambda r: full_table_name(r["table_schema"], r["table_name"]),
@@ -196,7 +189,6 @@ class PostgreSQL(BaseSQLQueryRunner):
     @classmethod
     def custom_json_encoder(cls, dec, o):
         if isinstance(o, Range):
-            # From: https://github.com/psycopg/psycopg2/pull/779
             if o._bounds is None:
                 return ""
 
@@ -214,11 +206,6 @@ class PostgreSQL(BaseSQLQueryRunner):
         build_schema(results, schema)
 
     def _get_tables(self, schema):
-        """
-        relkind constants from https://www.postgresql.org/docs/current/catalog-pg-class.html
-        m = materialized view
-        """
-
         query = """
         SELECT s.nspname AS table_schema,
                c.relname AS table_name,
@@ -381,13 +368,6 @@ class Redshift(PostgreSQL):
         return annotated
 
     def _get_tables(self, schema):
-        # Use svv_columns to include internal & external (Spectrum) tables and views data for Redshift
-        # https://docs.aws.amazon.com/redshift/latest/dg/r_SVV_COLUMNS.html
-        # Use HAS_SCHEMA_PRIVILEGE(), SVV_EXTERNAL_SCHEMAS and HAS_TABLE_PRIVILEGE() to filter
-        # out tables the current user cannot access.
-        # https://docs.aws.amazon.com/redshift/latest/dg/r_HAS_SCHEMA_PRIVILEGE.html
-        # https://docs.aws.amazon.com/redshift/latest/dg/r_SVV_EXTERNAL_SCHEMAS.html
-        # https://docs.aws.amazon.com/redshift/latest/dg/r_HAS_TABLE_PRIVILEGE.html
         query = """
         WITH tables AS (
             SELECT DISTINCT table_name,

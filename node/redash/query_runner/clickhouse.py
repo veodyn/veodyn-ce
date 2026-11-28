@@ -128,8 +128,6 @@ class ClickHouse(BaseSQLQueryRunner):
             if not r.ok:
                 raise Exception(r.text)
 
-            # In certain situations the response body can be empty even if the query was successful, for example
-            # when creating temporary tables.
             if not r.text:
                 return {}
 
@@ -170,7 +168,7 @@ class ClickHouse(BaseSQLQueryRunner):
         response = self._send_query(query, session_id, session_check)
 
         columns = []
-        columns_int64 = []  # db converts value to string if its type equals UInt64
+        columns_int64 = []
         columns_totals = {}
 
         meta = response.get("meta", [])
@@ -210,12 +208,9 @@ class ClickHouse(BaseSQLQueryRunner):
             return data, error
 
         try:
-            # If just one query was given no session is needed
             if len(queries) == 1:
                 data = self._clickhouse_query(queries[0])
             else:
-                # If more than one query was given, a session is needed. Parameter session_check must be false
-                # for the first query
                 session_id = "redash_{}".format(uuid4().hex)
 
                 data = self._clickhouse_query(queries[0], session_id, session_check=False)

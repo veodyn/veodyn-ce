@@ -22,12 +22,6 @@ inline_metadata_template = """<?xml version="1.0" encoding="UTF-8"?><md:EntityDe
 
 
 def get_saml_client(org):
-    """
-    Return SAML configuration.
-
-    The configuration is a hash for use by saml2.config.Config
-    """
-
     saml_type = org.get_setting("auth_saml_type")
     entity_id = org.get_setting("auth_saml_entity_id")
     sso_url = org.get_setting("auth_saml_sso_url")
@@ -55,11 +49,7 @@ def get_saml_client(org):
                         (acs_url, BINDING_HTTP_POST),
                     ]
                 },
-                # Don't verify that the incoming requests originate from us via
-                # the built-in cache for authn request ids in pysaml2
                 "allow_unsolicited": True,
-                # Don't sign authn requests, since signed requests only make
-                # sense in a situation where you control both the SP and IdP
                 "authn_requests_signed": False,
                 "logout_requests_signed": True,
                 "want_assertions_signed": True,
@@ -130,9 +120,6 @@ def idp_initiated(org_slug=None):
         authn_response.ava["LastName"][0],
     )
 
-    # This is what as known as "Just In Time (JIT) provisioning".
-    # What that means is that, if a user in a SAML assertion
-    # isn't in the user store, we create that user first, then log them in
     user = create_and_login_user(current_org, name, email)
     if user is None:
         return logout_and_redirect_to_index()
@@ -160,19 +147,11 @@ def sp_initiated(org_slug=None):
     _, info = saml_client.prepare_for_authenticate(nameid_format=nameid_format)
 
     redirect_url = None
-    # Select the IdP URL to send the AuthN request to
     for key, value in info["headers"]:
         if key == "Location":
             redirect_url = value
     response = redirect(redirect_url, code=302)
 
-    # NOTE:
-    #   I realize I _technically_ don't need to set Cache-Control or Pragma:
-    #     https://stackoverflow.com/a/5494469
-    #   However, Section 3.2.3.2 of the SAML spec suggests they are set:
-    #     http://docs.oasis-open.org/security/saml/v2.0/saml-bindings-2.0-os.pdf
-    #   We set those headers here as a "belt and suspenders" approach,
-    #   since enterprise environments don't always conform to RFCs
     response.headers["Cache-Control"] = "no-cache, no-store"
     response.headers["Pragma"] = "no-cache"
     return response

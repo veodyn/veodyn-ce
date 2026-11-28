@@ -1,5 +1,3 @@
-"""Shared builders for the GTFS-Realtime websocket and HTTP protobuf tests."""
-
 from unittest.mock import MagicMock
 
 try:
@@ -45,7 +43,6 @@ ROUTE_LABELS = {"10": "Blue Line", "20": "Green Line"}
 
 
 def fake_ws(messages):
-    """Context manager whose recv() yields messages then times out."""
     ws = MagicMock()
     iterator = iter(messages)
 
@@ -75,7 +72,6 @@ def build_vehicle_entity(
     with_position=True,
     trip_id=None,
 ):
-    """One FeedEntity carrying a VehiclePosition, leaving unset fields unset."""
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
     entity = gtfs_realtime_pb2.FeedEntity()
@@ -101,7 +97,6 @@ def build_vehicle_entity(
 
 
 def build_feed_message(entities, version="2.0"):
-    """A FeedMessage wrapping entities. version=None omits the required header field."""
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
     feed = gtfs_realtime_pb2.FeedMessage()
@@ -123,7 +118,6 @@ def build_stop_time_update(
     departure_delay=None,
     departure_time=None,
 ):
-    """One TripUpdate.StopTimeUpdate, leaving unset fields unset."""
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
     stu = gtfs_realtime_pb2.TripUpdate.StopTimeUpdate()
@@ -154,13 +148,12 @@ def build_trip_update_entity(
     timestamp=None,
     stop_time_updates=(),
 ):
-    """One FeedEntity carrying a TripUpdate, leaving unset fields unset."""
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
     entity = gtfs_realtime_pb2.FeedEntity()
     entity.id = entity_id
     trip_update = entity.trip_update
-    trip_update.trip.SetInParent()  # trip is a required field of TripUpdate, even when empty
+    trip_update.trip.SetInParent()
     if trip_id is not None:
         trip_update.trip.trip_id = trip_id
     if route_id is not None:
@@ -189,17 +182,12 @@ def build_alert_entity(
     active_periods=(),
     informed_entities=(),
 ):
-    """One FeedEntity carrying an Alert, leaving unset fields unset.
-
-    active_periods: list of (start, end) tuples, either may be None to leave unset.
-    informed_entities: list of (route_id, stop_id) tuples, either may be None.
-    """
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
     entity = gtfs_realtime_pb2.FeedEntity()
     entity.id = entity_id
     alert = entity.alert
-    alert.SetInParent()  # force presence even when every field below is left unset
+    alert.SetInParent()
     if cause is not None:
         alert.cause = cause
     if effect is not None:
@@ -228,8 +216,6 @@ def build_alert_entity(
 
 
 def fake_response(content, raise_error=None):
-    """A requests.Response stand-in exposing only what _fetch_http reads: a
-    streamed, chunked body via iter_content, matching the real requests API."""
     response = MagicMock()
     response.raise_for_status.side_effect = raise_error
 

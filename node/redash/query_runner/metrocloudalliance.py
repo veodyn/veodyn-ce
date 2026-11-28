@@ -1,15 +1,3 @@
-"""
-MetroCloudAlliance (MCA) query runner.
-
-Real-time transit predictions, scheduled stop times, stop/network search,
-carriers, lines/routes, vehicle locations, service alerts, the federated
-realtime sources and the Analytics-module reports for whatever transit
-network the account is provisioned against.
-
-The API key must be entered when creating the data source; it is not
-shipped as a default.
-"""
-
 import time
 from functools import partial
 
@@ -52,10 +40,6 @@ class MetroCloudAlliance(BaseResourceRunner):
     def warm_worker(cls):
         warm_terminal_indexes(base_profile_set(), public_naming.cache_dir(), public_naming.archive_fetch)
 
-    # Resources whose vendor endpoint 400s on a missing param rather than
-    # treating it as unset - checked in _fetch before the request goes out,
-    # so a missing one fails as "this field is required" instead of a vendor
-    # "Bad Parameter" response.
     required_resource_params = {
         "reports": ("type",),
         "stoptimes": ("iline",),
@@ -99,9 +83,6 @@ class MetroCloudAlliance(BaseResourceRunner):
         self.api_key = self.configuration.get("api_key", "")
 
     def run_query(self, query, user):
-        # self.base_url always ends in "/" (see __init__), so an empty
-        # persisted value would not read as missing; check the raw
-        # configuration value instead.
         error = require_configured(
             self.type(),
             base_url=self.configuration.get("base_url", DEFAULT_BASE_URL),

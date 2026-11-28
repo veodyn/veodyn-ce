@@ -6,19 +6,6 @@ from tests import BaseTestCase
 
 
 class TestPublicDashboardWithAnArchivedQuery(BaseTestCase):
-    """A dashboard's share token must not keep serving an archived query.
-
-    Archiving a query withdraws the embed tokens on its own visualizations, but
-    that same query is usually also a widget on a dashboard, and the dashboard
-    carries a token of its own that nothing about the query's archive touches.
-
-    The two archive paths differ. DELETE /api/queries/<id> runs Query.archive,
-    which deletes the widgets outright, so a public dashboard is left with
-    nothing to serve. POST /api/queries/<id> copies is_archived onto the model
-    like any other field, the widgets stay, and the read side is the only thing
-    left that can refuse them.
-    """
-
     ARCHIVED_QUERY_NAME = "Headcount by department"
     ARCHIVED_QUERY_DESCRIPTION = "Who reports to whom, and how many of them"
     ARCHIVED_VISUALIZATION_NAME = "Headcount pie"
@@ -93,9 +80,6 @@ class TestPublicDashboardWithAnArchivedQuery(BaseTestCase):
         self.assertEqual([live_query_id], self.served_query_ids(res))
 
     def test_still_serves_a_textbox_widget_that_has_no_query_at_all(self):
-        # The archived widget is found by joining widgets to queries, and a
-        # textbox joins to nothing. A filter written on the query column alone
-        # answers unknown for that row and drops it.
         dashboard, doomed, _ = self.create_dashboard_with_two_widgets()
         self.factory.create_widget(dashboard=dashboard, visualization=None, text="Read me first")
         db.session.commit()
@@ -109,9 +93,6 @@ class TestPublicDashboardWithAnArchivedQuery(BaseTestCase):
         self.assertIn("Read me first", [w["text"] for w in res.json["widgets"]])
 
     def test_the_delete_path_takes_the_widget_with_it(self):
-        # Query.archive deletes the widgets, so this path never reaches the
-        # serializer's filter at all. Asserted so that an archive() which stops
-        # deleting them shows up here rather than as a live leak.
         dashboard, doomed, live = self.create_dashboard_with_two_widgets()
         archived_query_id = doomed.query_rel.id
         live_query_id = live.query_rel.id

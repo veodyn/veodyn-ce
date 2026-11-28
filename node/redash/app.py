@@ -5,8 +5,6 @@ from redash import settings
 
 
 class Redash(Flask):
-    """A custom Flask app for Redash"""
-
     def __init__(self, *args, **kwargs):
         kwargs.update(
             {
@@ -16,9 +14,7 @@ class Redash(Flask):
             }
         )
         super(Redash, self).__init__(__name__, *args, **kwargs)
-        # Make sure we get the right referral address even behind proxies like nginx.
         self.wsgi_app = ProxyFix(self.wsgi_app, x_for=settings.PROXIES_COUNT, x_host=1)
-        # Configure Redash using our settings
         self.config.from_object("redash.settings")
 
 
@@ -41,7 +37,6 @@ def create_app():
     sentry.init()
     app = Redash()
 
-    # Check and update the cached version for use by the client
     reset_new_version_status()
 
     security.init_app(app)

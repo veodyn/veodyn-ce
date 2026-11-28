@@ -1,11 +1,3 @@
-"""
-Historical capture toggles must reach every registered source type, not only
-the connectors that go through build_configuration_schema. These tests cover
-the central helper (redash/query_runner/__init__.py) and the two call sites
-that serve it: BaseQueryRunner.to_dict() and
-get_configuration_schema_for_query_runner_type.
-"""
-
 from unittest import TestCase
 
 from redash.query_runner import (
@@ -94,15 +86,6 @@ class TestAddHistoricalCaptureFields(TestCase):
 
 
 class TestReExportSurfaceSurvivesTheModuleSplit(TestCase):
-    """
-    redash.query_runner used to be one file; it is now several, re-exported
-    through __init__.py. The private connector pack is the only distribution
-    that imports from redash.query_runner directly, and these four names (the
-    redash-specific request/tunnel helpers a connector might need) are the
-    ones worth guaranteeing here on top of what the rest of this file already
-    covers.
-    """
-
     def test_request_and_tunnel_helpers_import_from_the_package_root(self):
         from redash.query_runner import (
             UnacceptableAddressException,

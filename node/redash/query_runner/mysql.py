@@ -240,7 +240,6 @@ class Mysql(BaseSQLQueryRunner):
                     data = cursor.fetchall()
                     desc = cursor.description
 
-            # TODO - very similar to pg.py
             if desc is not None:
                 columns = self.fetch_columns([(i[0], types_map.get(i[1], None)) for i in desc])
                 rows = [dict(zip((column["name"] for column in columns), row)) for row in data]

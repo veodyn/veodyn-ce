@@ -3,10 +3,6 @@ from tests import BaseTestCase
 
 
 class TestJsonDumps(BaseTestCase):
-    """
-    NaN, Inf, and -Inf are sanitized to None.
-    """
-
     def test_data_with_nan_is_sanitized(self):
         input_data = {
             "columns": [

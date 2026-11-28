@@ -13,7 +13,9 @@ from redash.handlers.users import invite_user
 manager = AppGroup(help="Users management commands.")
 
 
-@manager.command(name="grant_admin")
+@manager.command(name="grant_admin", help="""
+    Grant admin access to user EMAIL.
+    """)
 @argument("email")
 @option(
     "--org",
@@ -22,9 +24,6 @@ manager = AppGroup(help="Users management commands.")
     help="the organization the user belongs to, (leave blank for " "'default').",
 )
 def grant_admin(email, organization="default"):
-    """
-    Grant admin access to user EMAIL.
-    """
     try:
         org = models.Organization.get_by_slug(organization)
         admin_group = org.admin_group
@@ -41,7 +40,9 @@ def grant_admin(email, organization="default"):
         print("User [%s] not found." % email)
 
 
-@manager.command()
+@manager.command(help="""
+    Create user EMAIL with display name NAME.
+    """)
 @argument("email")
 @argument("name")
 @option(
@@ -79,9 +80,6 @@ def create(
     password=None,
     organization="default",
 ):
-    """
-    Create user EMAIL with display name NAME.
-    """
     print("Creating user (%s, %s) in organization %s..." % (email, name, organization))
     print("Admin: %r" % is_admin)
     print("Login with Google Auth: %r\n" % google_auth)
@@ -103,7 +101,9 @@ def create(
         exit(1)
 
 
-@manager.command(name="create_root")
+@manager.command(name="create_root", help="""
+    Create root user.
+    """)
 @argument("email")
 @argument("name")
 @option(
@@ -126,9 +126,6 @@ def create(
     help="Password for root user who don't use Google Auth (leave blank for prompt).",
 )
 def create_root(email, name, google_auth=False, password=None, organization="default"):
-    """
-    Create root user.
-    """
     print("Creating root user (%s, %s) in organization %s..." % (email, name, organization))
     print("Login with Google Auth: %r\n" % google_auth)
 
@@ -175,7 +172,9 @@ def create_root(email, name, google_auth=False, password=None, organization="def
         exit(1)
 
 
-@manager.command()
+@manager.command(help="""
+    Delete user EMAIL.
+    """)
 @argument("email")
 @option(
     "--org",
@@ -184,9 +183,6 @@ def create_root(email, name, google_auth=False, password=None, organization="def
     help="The organization the user belongs to (leave blank for all" " organizations).",
 )
 def delete(email, organization=None):
-    """
-    Delete user EMAIL.
-    """
     if organization:
         org = models.Organization.get_by_slug(organization)
         deleted_count = models.User.query.filter(models.User.email == email, models.User.org == org.id).delete()
@@ -196,7 +192,9 @@ def delete(email, organization=None):
     print("Deleted %d users." % deleted_count)
 
 
-@manager.command()
+@manager.command(help="""
+    Resets password for EMAIL to PASSWORD.
+    """)
 @argument("email")
 @argument("password")
 @option(
@@ -206,9 +204,6 @@ def delete(email, organization=None):
     help="The organization the user belongs to (leave blank for all " "organizations).",
 )
 def password(email, password, organization=None):
-    """
-    Resets password for EMAIL to PASSWORD.
-    """
     if organization:
         org = models.Organization.get_by_slug(organization)
         user = models.User.query.filter(models.User.email == email, models.User.org == org).first()
@@ -225,7 +220,9 @@ def password(email, password, organization=None):
         exit(1)
 
 
-@manager.command()
+@manager.command(help="""
+    Sends an invitation to the given NAME and EMAIL from INVITER_EMAIL.
+    """)
 @argument("email")
 @argument("name")
 @argument("inviter_email")
@@ -243,9 +240,6 @@ def password(email, password, organization=None):
     help="Comma separated list of groups (leave blank for default).",
 )
 def invite(email, name, inviter_email, groups, is_admin=False, organization="default"):
-    """
-    Sends an invitation to the given NAME and EMAIL from INVITER_EMAIL.
-    """
     org = models.Organization.get_by_slug(organization)
     groups = build_groups(org, groups, is_admin)
     try:
@@ -265,7 +259,7 @@ def invite(email, name, inviter_email, groups, is_admin=False, organization="def
         print("The inviter [%s] was not found." % inviter_email)
 
 
-@manager.command(name="list")
+@manager.command(name="list", help="List all users")
 @option(
     "--org",
     "organization",
@@ -274,7 +268,6 @@ def invite(email, name, inviter_email, groups, is_admin=False, organization="def
 )
 @option("--json", "as_json", is_flag=True, default=False, help="Output as JSON")
 def list_command(organization=None, as_json=False):
-    """List all users"""
     if organization:
         org = models.Organization.get_by_slug(organization)
         users = models.User.query.filter(models.User.org == org)

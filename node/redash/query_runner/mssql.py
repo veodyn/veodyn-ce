@@ -18,12 +18,9 @@ try:
 except ImportError:
     enabled = False
 
-# from _mssql.pyx ## DB-API type definitions & http://www.freetds.org/tds.html#types ##
 types_map = {
     1: TYPE_STRING,
     2: TYPE_STRING,
-    # Type #3 supposed to be an integer, but in some cases decimals are returned
-    # with this type. To be on safe side, marking it as float.
     3: TYPE_FLOAT,
     4: TYPE_DATETIME,
     5: TYPE_FLOAT,
@@ -150,10 +147,8 @@ class SqlServer(BaseSQLQueryRunner):
             connection.commit()
         except pymssql.Error as e:
             try:
-                # Query errors are at `args[1]`
                 error = e.args[1]
             except IndexError:
-                # Connection errors are `args[0][1]`
                 error = e.args[0][1]
             data = None
         except (KeyboardInterrupt, JobTimeoutException):

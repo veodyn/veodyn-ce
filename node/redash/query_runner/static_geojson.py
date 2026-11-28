@@ -1,37 +1,3 @@
-"""
-Static GeoJSON query runner.
-
-Serves static geographic datasets (rail lines, bus routes, service areas, or
-any other named feature layers) from a directory of GeoJSON files plus a
-manifest. No external calls: the data is read from disk, from the directory
-named by the data source's required `data_path` configuration.
-
-Query format (JSON):
-
-    {
-        "layers": ["<layer_id>", "<layer_id_2>"],
-        "filter": {"line": ["A_Line", "B_Line"]},
-        "format": "rows"          # rows (default) | featurecollection
-    }
-
-Also supports a discovery resource:
-
-    {"resource": "list"}          # enumerate available datasets
-
-Output formats:
-- rows: one row per feature, columns layer, feature_id, name, line, mode,
-  color, geometry_type, geometry (GeoJSON geometry as a string), properties
-  (remaining props as JSON), bbox. Unioning several layers concatenates their
-  features; the `layer` column distinguishes sources. This is what the MAP_GEO
-  visualization consumes.
-- featurecollection: a single row / single `geojson` column holding the merged
-  FeatureCollection string, ready to drop into L.geoJSON().
-
-Data directory layout: a `manifest.json` naming the layers, plus one GeoJSON
-FeatureCollection file per layer, beside it. See
-`redash/query_runner/geo_data/README.md` for the manifest schema.
-"""
-
 import json
 import logging
 import os
@@ -46,13 +12,10 @@ from redash.query_runner.connector_base import (
 
 logger = logging.getLogger(__name__)
 
-# Thin, consistent column set so a union across differently-shaped layers stays
-# clean; anything not lifted here is kept in the `properties` JSON column.
 LIFTED_PROPS = ("id", "line", "name", "mode", "color")
 
 
 def geometry_bbox(geometry):
-    """Compute [minLng, minLat, maxLng, maxLat] for a GeoJSON geometry."""
     coords = geometry.get("coordinates")
     xs, ys = [], []
 
@@ -110,7 +73,6 @@ class StaticGeoJSON(BaseResourceRunner):
         )
 
     def _load_manifest(self):
-        """Load manifest.json: {layer_id: {"file": ..., "title": ..., ...}, ...}."""
         with open(os.path.join(self.data_dir, "manifest.json")) as fh:
             raw = json.load(fh)
         if not isinstance(raw, dict) or isinstance(raw.get("layers"), list):
@@ -122,8 +84,6 @@ class StaticGeoJSON(BaseResourceRunner):
         return raw
 
     def test_connection(self):
-        # Data is local, not fetched: just confirm the manifest and every
-        # referenced file are present and parseable.
         for key, meta in self.manifest.items():
             path = os.path.join(self.data_dir, meta["file"])
             with open(path) as fh:
@@ -143,7 +103,6 @@ class StaticGeoJSON(BaseResourceRunner):
         return True
 
     def _collect_features(self, layers, filters):
-        """Return [(layer_key, feature), ...] across the requested layers."""
         collected = []
         for key in layers:
             if key not in self.manifest:
@@ -175,9 +134,6 @@ class StaticGeoJSON(BaseResourceRunner):
     def run_query(self, query, user):
         from redash.query_runner.connector_validation import parse_object_query
 
-        # _params is unused here (this runner reads layers/filter/format off
-        # the query root, not off params), but it is still unpacked so the
-        # shape check on params runs for this runner too.
         config, _params, error = parse_object_query(query)
         if error:
             return None, error

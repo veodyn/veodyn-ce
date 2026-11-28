@@ -1,10 +1,3 @@
-"""Getting from a URL to a set of GTFS tables safely: transport, and archive bounds.
-
-The 50 MB transport cap bounds only the compressed bytes on the wire, so the
-declared expansion of the archive is checked separately before anything is
-parsed.
-"""
-
 import io
 import zipfile
 from unittest import TestCase
@@ -94,8 +87,6 @@ class TestTransport(TestCase):
 
 class TestDecompressionBounds(TestCase):
     def test_a_member_that_expands_absurdly_is_rejected_before_it_is_read(self):
-        # 2 MB of one byte deflates to a few kilobytes, well past the ratio
-        # limit: the classic small zip that costs a worker its memory.
         body = build_archive({"stops.txt": "x" * (2 * 1024 * 1024)})
         data, error, _get = run_query('{"resource": "list"}', body=body)
         self.assertIsNone(data)
@@ -109,9 +100,6 @@ class TestDecompressionBounds(TestCase):
         self.assertIn(str(MAX_COMPRESSION_RATIO), error)
 
     def test_the_declared_aggregate_is_checked_before_a_single_member_is_read(self):
-        # Reading stops.txt alone stays inside the patched ceiling, so only the
-        # central-directory sum can reject this. Without it the query succeeds
-        # and the archive's declared expansion goes unexamined.
         body = build_archive({"stops.txt": STOPS, "huge.txt": "x" * 5000}, compression=ZIP_STORED)
         with patch("redash.query_runner.gtfs_static_tables.MAX_UNCOMPRESSED_BYTES", 1000):
             data, error, _get = run_query('{"table": "stops"}', body=body)
@@ -127,10 +115,6 @@ class TestDecompressionBounds(TestCase):
         self.assertIn(FEED_URL, error)
 
     def test_a_small_compressible_member_is_not_mistaken_for_a_bomb(self):
-        # An ordinary calendar_dates.txt is thousands of near-identical rows and
-        # deflates past 200:1 on its own, so the ratio test needs its size floor
-        # or it rejects a real feed. The ratio is asserted here, so this test
-        # cannot quietly stop exercising the floor.
         body = build_archive({"calendar_dates.txt": "date,exception_type\n" + "20260101,1\n" * 2000})
         info = zipfile.ZipFile(io.BytesIO(body)).infolist()[0]
         self.assertGreater(info.file_size // info.compress_size, MAX_COMPRESSION_RATIO)
@@ -147,8 +131,6 @@ class TestDecompressionBounds(TestCase):
         self.assertGreater(MAX_UNCOMPRESSED_BYTES, MAX_FEED_BYTES)
 
     def test_a_single_pathological_field_is_a_query_error_not_a_traceback(self):
-        # csv refuses a field past its own limit. Stored rather than deflated,
-        # so this reaches the csv reader instead of tripping the ratio guard.
         giant = "stop_id,stop_name\nS1," + ("ab" * 100000) + "\n"
         body = build_archive({"stops.txt": giant}, compression=ZIP_STORED)
         data, error, _get = run_query('{"table": "stops"}', body=body)
@@ -172,8 +154,6 @@ class TestMemberCeiling(TestCase):
 
 
 class TestDecompressionBudget(TestCase):
-    """The bound that does not take the archive's word for anything."""
-
     def _archive(self, members):
         return zipfile.ZipFile(io.BytesIO(build_archive(members)))
 
@@ -220,11 +200,6 @@ class TestDecompressionBudget(TestCase):
         self.assertEqual(DecompressionBudget(FEED_URL).limit, MAX_UNCOMPRESSED_BYTES)
 
     def test_a_member_that_under_declares_its_size_cannot_read_past_the_declaration(self):
-        # Probed rather than assumed: CPython's ZipExtFile stops at the size the
-        # central directory declares, so a member lying low is truncated, not
-        # expanded, even with the CRC forged to match. If that ever changes,
-        # this test fails and the counting reader above becomes the load
-        # bearing bound rather than the second one.
         payload = ("stop_id,stop_name\n" + "S1,Union\n" * 2000).encode("utf-8")
         body = build_archive({"stops.txt": payload.decode("utf-8")})
         data, error, _get = run_query('{"table": "stops"}', body=forge_declared_size(body, 40, payload))

@@ -150,23 +150,10 @@ def content_disposition_filenames(attachment_filename):
 class QueryResultListResource(BaseResource):
     @require_permission("execute_query")
     def post(self):
-        """
-        Execute a query (or retrieve recent results).
-
-        :qparam string query: The query text to execute
-        :qparam number query_id: The query object to update with the result (optional)
-        :qparam number max_age: If query results less than `max_age` seconds old are available,
-                                return them, otherwise execute the query; if omitted or -1, returns
-                                any cached result, or executes if not available. Set to zero to
-                                always execute.
-        :qparam number data_source_id: ID of data source to query
-        :qparam object parameters: A set of parameter values to apply to the query.
-        """
         params = request.get_json(force=True)
 
         query = params["query"]
         max_age = params.get("max_age", -1)
-        # max_age might have the value of None, in which case calling int(None) will fail
         if max_age is None:
             max_age = -1
         max_age = int(max_age)
@@ -215,15 +202,6 @@ class QueryDropdownsResource(BaseResource):
 
         related_queries_ids = [p["queryId"] for p in query.parameters if p["type"] == "query"]
         if int(dropdown_query_id) not in related_queries_ids:
-            # An API-key principal cannot take this branch. The check below
-            # authorizes against the DATA SOURCE, which has no api_key attribute,
-            # so has_access falls through to the group comparison, and a query
-            # key's principal carries its data source's group ids
-            # (authentication.get_user_from_api_key). That satisfied it, which
-            # made one query's key a reader of every sibling query's dropdown
-            # values. The check on the line above is the correct shape: it
-            # authorizes against the Query, which does have an api_key, so it
-            # takes the object-comparison path and matches only its own query.
             if current_user.is_api_user():
                 abort(403, message="An API key may only read dropdowns for its own query's parameters.")
             dropdown_query = get_object_or_404(models.Query.get_by_id_and_org, dropdown_query_id, self.current_org)
@@ -257,21 +235,10 @@ class QueryResultResource(BaseResource):
 
     @require_any_of_permission(("view_query", "execute_query"))
     def post(self, query_id):
-        """
-        Execute a saved query.
-
-        :param number query_id: The ID of the query whose results should be fetched.
-        :param object parameters: The parameter values to apply to the query.
-        :qparam number max_age: If query results less than `max_age` seconds old are available,
-                                return them, otherwise execute the query; if omitted or -1, returns
-                                any cached result, or executes if not available. Set to zero to
-                                always execute.
-        """
         params = request.get_json(force=True, silent=True) or {}
         parameter_values = params.get("parameters", {})
 
         max_age = params.get("max_age", -1)
-        # max_age might have the value of None, in which case calling int(None) will fail
         if max_age is None:
             max_age = -1
         max_age = int(max_age)
@@ -304,25 +271,6 @@ class QueryResultResource(BaseResource):
 
     @require_any_of_permission(("view_query", "execute_query"))
     def get(self, query_id=None, query_result_id=None, filetype="json"):
-        """
-        Retrieve query results.
-
-        :param number query_id: The ID of the query whose results should be fetched
-        :param number query_result_id: the ID of the query result to fetch
-        :param string filetype: Format to return. One of 'json', 'xlsx', or 'csv'. Defaults to 'json'.
-
-        :<json number id: Query result ID
-        :<json string query: Query that produced this result
-        :<json string query_hash: Hash code for query text
-        :<json object data: Query output
-        :<json number data_source_id: ID of data source that produced this result
-        :<json number runtime: Length of execution time in seconds
-        :<json string retrieved_at: Query retrieval date/time, in ISO format
-        """
-        # TODO:
-        # This method handles two cases: retrieving result by id & retrieving result by query id.
-        # They need to be split, as they have different logic (for example, retrieving by query id
-        # should check for query parameters and shouldn't cache the result).
         should_cache = query_result_id is not None
 
         query_result = None
@@ -428,14 +376,10 @@ class QueryResultResource(BaseResource):
         return make_response(serialize_query_result_to_xlsx(query_result), 200, headers)
 
 
-# tasks/general.py enqueues this through rq's decorator, so the job carries no
-# meta and its first positional argument is the only place the data source id
-# exists.
 SCHEMA_JOB_FUNC = "redash.tasks.general.get_schema"
 
 
 def _job_data_source_id(job):
-    """The data source a job is about, or None."""
     if job.func_name == SCHEMA_JOB_FUNC:
         return job.args[0] if job.args else None
     return (job.meta or {}).get("data_source_id")
@@ -443,34 +387,6 @@ def _job_data_source_id(job):
 
 class JobResource(BaseResource):
     def _fetch_own_job(self, job_id, allow_admin=False):
-        """Fetch a job this caller is entitled to, or 404.
-
-        404 and not 403, throughout and including an id that does not exist, so
-        the endpoint does not tell a caller which job ids are real.
-
-        Two kinds of job reach here and they are authorized differently.
-
-        A query job records its owner and org at enqueue time (the `meta` dict
-        in tasks/queries/execution.py), where `user_id` is whatever
-        `current_user.id` was: an integer for a session user, the key string for
-        an ApiUser, which is what makes one comparison serve both. Its owner may
-        read it, and an admin may cancel it.
-
-        Anyone with view access to the QUERY may also poll it, and that is not
-        generosity. enqueue_query reuses an in-flight job for an identical
-        query, so two readers of one saved query share a job id and only the
-        first is its owner; without this the second gets a 404 for a query they
-        can open. Access is checked against the Query object, which carries an
-        api_key, so a query key takes the object-comparison path rather than the
-        group one (see plans/004).
-
-        A SCHEMA job records nothing at all: tasks/general.py enqueues through
-        rq's decorator, which sets no meta, and the schema browser polls it here
-        (services/redash/data-sources.ts). An owner-only rule made every
-        uncached schema load and every refresh answer 404. Those are authorized
-        against the data source they name, which is exactly what the endpoint
-        that creates them already requires.
-        """
         try:
             job = Job.fetch(job_id)
         except NoSuchJobError:
@@ -506,15 +422,9 @@ class JobResource(BaseResource):
         return job
 
     def get(self, job_id, query_id=None):
-        """
-        Retrieve info about a running query job.
-        """
         job = self._fetch_own_job(job_id)
         return serialize_job(job)
 
     def delete(self, job_id, query_id=None):
-        """
-        Cancel a query job in progress.
-        """
         job = self._fetch_own_job(job_id, allow_admin=True)
         job.cancel()

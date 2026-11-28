@@ -1,26 +1,5 @@
-"""
-One row per departure out of MetroCloudAlliance's predictions payload.
-
-`v2/realtime/predictions` answers one record per stop, each carrying a
-`routes` list in which every route holds two timetables: `schedule.times_ts`
-(the planned departures) and `predictions.times_ts` (what the realtime
-provider currently expects). The `predictions` resource hands that through
-as one row per stop with `routes` as a JSON string, which is right for a map
-and useless for a departure board.
-
-This turns it into the shape a board wants: a row per (stop, route, time),
-with an absolute `departure_at`, a `is_realtime` flag, and for a prediction
-that matches a planned slot, the `scheduled_at` it is standing in for. A
-prediction is matched to the nearest unclaimed planned slot within
-MATCH_WINDOW_SECONDS; a planned slot that has a prediction is not emitted a
-second time, so a board does not show "3 min" and "12:15 pm" for one bus.
-"""
-
 from datetime import datetime, timezone
 
-# A realtime departure more than this far from a planned slot is its own
-# trip, not that slot running late or early. Three minutes matches what the
-# realtime provider itself treats as "on time" for a bus stop.
 MATCH_WINDOW_SECONDS = 180
 
 DEPARTURE_COLUMNS = [
@@ -48,13 +27,6 @@ def _iso(ts):
 
 
 def _timestamps(block, now):
-    """
-    Epoch seconds out of a `schedule` or `predictions` block.
-
-    `times_ts` is the list MCA fills in; `times_minutes` is a comma list the
-    older clients read and is sometimes the literal false, so it is only a
-    fallback when the timestamps are absent.
-    """
     if not isinstance(block, dict):
         return []
     times = block.get("times_ts")
@@ -72,11 +44,6 @@ def _timestamps(block, now):
 
 
 def _match(predicted, planned):
-    """
-    Pair each prediction with the nearest unclaimed planned slot inside the
-    window. Returns (pairs, unmatched planned), where pairs is a list of
-    (prediction_ts, planned_ts or None).
-    """
     free = list(planned)
     pairs = []
     for p in predicted:
@@ -91,12 +58,6 @@ def _match(predicted, planned):
 
 
 def flatten_departures(records, now=None):
-    """
-    The predictions records, as one row per departure, sorted by time.
-
-    `now` (epoch seconds) is only consulted when a block carries
-    `times_minutes` and no `times_ts`.
-    """
     rows = []
     for stop in records:
         if not isinstance(stop, dict):

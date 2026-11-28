@@ -4,10 +4,6 @@ import os
 from contextlib import contextmanager
 from unittest import TestCase
 
-# Under pytest-xdist each worker gets its own postgres database and its own
-# pair of redis databases, because the suite empties both between every test.
-# gw0 takes redis 2 and 3, gw1 takes 4 and 5, and so on; redis ships 16
-# databases, so this holds to -n 7. Serial runs keep upstream's 5 and 6.
 _worker = os.environ.get("PYTEST_XDIST_WORKER")
 _slot = int(_worker[2:]) if _worker else None
 
@@ -21,7 +17,6 @@ else:
 os.environ["REDASH_REDIS_URL"] = os.environ.get("REDASH_REDIS_URL", "redis://localhost:6379/0").replace(
     "/0", "/{}".format(_redash_db)
 )
-# Use different url for RQ to avoid DB being cleaned up:
 os.environ["RQ_REDIS_URL"] = os.environ["REDASH_REDIS_URL"].replace(
     "/{}".format(_redash_db), "/{}".format(_rq_db)
 )
@@ -31,12 +26,10 @@ if _worker:
         os.environ.get("REDASH_DATABASE_URL", "postgresql://postgres@postgres/tests") + "_" + _worker
     )
 
-# Dummy values for oauth login
 os.environ["REDASH_GOOGLE_CLIENT_ID"] = "dummy"
 os.environ["REDASH_GOOGLE_CLIENT_SECRET"] = "dummy"
 os.environ["REDASH_MULTI_ORG"] = "true"
 
-# Make sure rate limit is enabled
 os.environ["REDASH_RATELIMIT_ENABLED"] = "true"
 
 os.environ["REDASH_ENFORCE_CSRF"] = "false"
@@ -70,12 +63,6 @@ _app = None
 
 
 def create_worker_database():
-    """Create this xdist worker's own database, once, before anything connects.
-
-    The CI job creates `tests`; the per-worker `tests_gwN` are ours to make.
-    Each worker owns its own name, so there is nothing to race against and any
-    error here is a real one worth surfacing.
-    """
     from sqlalchemy import create_engine, text
 
     url = os.environ["REDASH_DATABASE_URL"]
@@ -90,11 +77,6 @@ def create_worker_database():
 
 
 def get_test_app():
-    """One app and one schema for the whole session.
-
-    create_app() costs ~38ms and building the schema costs ~100ms, and the
-    original setUp paid both per test, which was ~95% of the suite's runtime.
-    """
     global _app
     if _app is None:
         from sqlalchemy.orm import configure_mappers
@@ -104,10 +86,6 @@ def get_test_app():
         app = create_app()
         app.config["TESTING"] = True
         with app.app_context():
-            # sqlalchemy_searchable attaches the search-trigger DDL to
-            # after_create when mappers are configured, which is lazy. Building
-            # the schema before that leaves queries.search_vector with no
-            # trigger and every full-text search test finds nothing.
             configure_mappers()
             db.drop_all()
             db.create_all()
@@ -116,11 +94,6 @@ def get_test_app():
 
 
 def reset_tables():
-    """Empty every table between tests, in place of drop_all + create_all.
-
-    TRUNCATE ... RESTART IDENTITY leaves the same state a fresh schema does
-    (no rows, sequences back to 1) for about a seventh of the cost.
-    """
     db.session.rollback()
     tables = ", ".join('"{}"'.format(name) for name in db.metadata.tables)
     db.session.execute(db.text("TRUNCATE {} RESTART IDENTITY CASCADE".format(tables)))

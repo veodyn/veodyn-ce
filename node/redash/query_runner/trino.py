@@ -30,7 +30,6 @@ except ImportError:
 
 
 def _convert_row_types(value):
-    """Convert NamedRowTuple instances to dicts so ROW fields are serialized with their names."""
     if isinstance(value, NamedRowTuple):
         names = value.__annotations__.get("names", [])
         return {
@@ -164,7 +163,6 @@ class Trino(BaseQueryRunner):
         return catalogs
 
     def _get_trino_user(self, user):
-        """Determine the Trino user based on impersonation settings."""
         default_user = self.configuration.get("username")
 
         if not self.configuration.get("impersonation") or user is None:

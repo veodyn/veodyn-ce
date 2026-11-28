@@ -23,7 +23,6 @@ class RedashSQLAlchemy(SQLAlchemy):
             options["pool_pre_ping"] = True
         if settings.SQLALCHEMY_DISABLE_POOL:
             options["poolclass"] = NullPool
-            # Remove options NullPool does not support:
             options.pop("max_overflow", None)
         return options
 
@@ -32,20 +31,13 @@ db = RedashSQLAlchemy(
     session_options={"expire_on_commit": False},
     engine_options={"json_serializer": json_dumps, "json_deserializer": json_loads},
 )
-# Make sure the SQLAlchemy mappers are all properly configured first.
-# This is required by SQLAlchemy-Searchable as it adds DDL listeners
-# on the configuration phase of models.
 db.configure_mappers()
 
-# listen to a few database events to set up functions, trigger updates
-# and indexes for the full text search
 make_searchable(db.metadata, options={"regconfig": "pg_catalog.simple"})
 
 
 class SearchBaseQuery(BaseQuery, SearchQueryMixin):
-    """
-    The SQA query class to use when full text search is wanted.
-    """
+    pass
 
 
 @vectorizer(db.Integer)
@@ -60,9 +52,6 @@ def uuid_vectorizer(column):
 
 Column = functools.partial(db.Column, nullable=False)
 
-# AccessPermission and Change use a 'generic foreign key' approach to refer to
-# either queries or dashboards.
-# TODO replace this with association tables.
 _gfk_types = {}
 
 
@@ -72,10 +61,6 @@ def gfk_type(cls):
 
 
 class GFKBase:
-    """
-    Compatibility with 'generic foreign key' approach Peewee used.
-    """
-
     object_type = Column(db.String(255))
     object_id = Column(db.Integer)
 

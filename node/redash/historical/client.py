@@ -7,15 +7,6 @@ logger = logging.getLogger(__name__)
 
 
 class ClickHouseHistoricalClient:
-    """
-    Minimal ClickHouse HTTP-interface client for the historical capture pipeline.
-
-    Deliberately mirrors query_runner/clickhouse.py's request pattern (bare
-    `requests.post`, `FORMAT JSON` / `FORMAT JSONEachRow`) rather than adding a
-    new dependency or reusing that runner's instance methods, which are bound
-    to a query-runner instance rather than reusable standalone.
-    """
-
     def __init__(self, url, user="default", password="", database="historical", timeout=30, verify=True):
         self.url = url
         self.user = user
@@ -33,7 +24,6 @@ class ClickHouseHistoricalClient:
         }
 
     def execute(self, statement):
-        """Run a statement with no expected tabular response (CREATE/ALTER/INSERT)."""
         try:
             response = requests.post(
                 self.url,
@@ -50,7 +40,6 @@ class ClickHouseHistoricalClient:
         return response.text
 
     def query_json(self, query):
-        """Run a SELECT and parse a FORMAT JSON response into {"meta": [...], "data": [...]}."""
         text = self.execute(query.rstrip().rstrip(";") + "\nFORMAT JSON")
         if not text:
             return {"meta": [], "data": []}
@@ -60,7 +49,6 @@ class ClickHouseHistoricalClient:
         return response
 
     def get_columns(self, table_name):
-        """Return {column_name: ch_type} for a table, or None if it doesn't exist yet."""
         database, _, table = table_name.partition(".")
         result = self.query_json(
             "SELECT name, type FROM system.columns WHERE database = '{}' AND table = '{}'".format(
@@ -73,7 +61,6 @@ class ClickHouseHistoricalClient:
         return {row["name"]: row["type"] for row in rows}
 
     def insert_jsoneachrow(self, table_name, rows):
-        """Insert a batch of dict rows via a single FORMAT JSONEachRow statement."""
         if not rows:
             return
         body = "\n".join(json.dumps(row, default=str) for row in rows)

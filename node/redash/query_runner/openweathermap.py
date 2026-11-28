@@ -1,16 +1,3 @@
-"""
-OpenWeatherMap query runner.
-
-Current weather conditions by latitude/longitude. The familiar
-temp/pressure/humidity/conditions columns are lifted to the top level, with
-the full nested payload preserved as JSON.
-
-The App ID (API key) must be entered when creating the data source; it is
-not shipped as a default. Latitude and longitude are per-query params with
-no built-in location, since a default would bake one region into every
-install.
-"""
-
 import json
 
 import requests
@@ -28,10 +15,6 @@ from redash.query_runner.connector_validation import (
 
 DEFAULT_BASE_URL = "https://api.openweathermap.org/data/2.5/weather"
 
-# Null Island: a syntactically valid, real-nowhere coordinate. OpenWeatherMap
-# returns real (if uninteresting) data there, so test_connection exercises
-# the request wiring without a customer's actual location baked into the
-# connector.
 NOOP_LAT = "0.0"
 NOOP_LON = "0.0"
 

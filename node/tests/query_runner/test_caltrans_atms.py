@@ -1,18 +1,3 @@
-"""
-Fixture-based tests for the `caltrans_atms` connector: no live network.
-
-The webinit.txt fixture below reuses real row text (spacing included) from a
-live District 7 fetch made while implementing this connector, covering the
-three row shapes that fetch actually contains: the common one (id+name
-merged into one token), the rare one where a short id leaves id and name as
-separate tokens (`771396`), and one where the name itself contains a 2+
-space run and so contributes an extra token of its own (`717294`). See
-`caltrans_atms_parse.py`'s module docstring and
-`docs/superpowers/specs/2026-09-23-freeway-speed-segments-design-implementation-notes.md`
-for how that fixed what this connector actually ports from the prior
-`riits_tiles` experiment.
-"""
-
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
@@ -77,13 +62,9 @@ class TestParseWebinit(TestCase):
 
     def test_cms_and_shield_rows_are_not_stations(self):
         ids = {s["vds_id"] for s in parse_webinit(WEBINIT_FIXTURE)}
-        self.assertNotIn("767472", ids)  # the CMS row's id
+        self.assertNotIn("767472", ids)
 
     def test_unparseable_rows_are_skipped_not_raised(self):
-        # Both "999999 BROKEN ROW" (no route/direction token at all) and
-        # "888888 BAD FIELDS" (route/direction present, postmile not
-        # numeric) must be absent, and parsing the rest of the fixture must
-        # not raise.
         ids = {s["vds_id"] for s in parse_webinit(WEBINIT_FIXTURE)}
         self.assertNotIn("999999", ids)
         self.assertNotIn("888888", ids)
@@ -170,17 +151,12 @@ class TestCaltransATMS(TestCase):
         self.assertEqual(no_data_row["color_code"], "0")
         self.assertEqual(set(no_data_row), set(expected_columns))
 
-        # Undocumented code 9: no_data, but the raw speed is kept verbatim,
-        # never nulled and never guessed at (Decision 4).
         undocumented_row = rows["771396"]
         self.assertEqual(undocumented_row["status"], "no_data")
         self.assertEqual(undocumented_row["color_code"], "9")
         self.assertEqual(undocumented_row["speed_mph"], 34.0)
 
     def test_a_no_data_row_leading_the_response_does_not_drop_columns(self):
-        # 717294 (code 0, no_data) sorts before 767455 (code 2, ok) once
-        # webupdate.txt is reordered; to_fixed_table must not infer a
-        # narrower schema from whichever row happens to come first.
         reordered = "\n".join(
             [
                 "VDS  717294  0   0   0   0",

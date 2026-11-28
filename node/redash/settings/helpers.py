@@ -20,7 +20,6 @@ def set_from_string(s):
 
 
 def parse_boolean(s):
-    """Takes a string and returns the equivalent as a boolean value."""
     s = s.strip().lower()
     if s in ("yes", "true", "on", "1"):
         return True
@@ -45,7 +44,6 @@ def int_or_none(value):
 
 
 def add_decode_responses_to_redis_url(url):
-    """Make sure that the Redis URL includes the `decode_responses` option."""
     parsed = urlparse(url)
 
     query = "decode_responses=True"

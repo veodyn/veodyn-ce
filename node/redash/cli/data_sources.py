@@ -16,7 +16,7 @@ from redash.utils.configuration import ConfigurationContainer
 manager = AppGroup(help="Data sources management commands.")
 
 
-@manager.command(name="list")
+@manager.command(name="list", help="List currently configured data sources.")
 @click.option(
     "--org",
     "organization",
@@ -24,7 +24,6 @@ manager = AppGroup(help="Data sources management commands.")
     help="The organization the user belongs to (leave blank for " "all organizations).",
 )
 def list_command(organization=None):
-    """List currently configured data sources."""
     if organization:
         org = models.Organization.get_by_slug(organization)
         data_sources = models.DataSource.query.filter(models.DataSource.org == org)
@@ -57,7 +56,7 @@ def validate_data_source_type(type):
         exit(1)
 
 
-@manager.command()
+@manager.command(help="Test connection to data source by issuing a trivial query.")
 @click.argument("name")
 @click.option(
     "--org",
@@ -66,7 +65,6 @@ def validate_data_source_type(type):
     help="The organization the user belongs to " "(leave blank for 'default').",
 )
 def test(name, organization="default"):
-    """Test connection to data source by issuing a trivial query."""
     try:
         org = models.Organization.get_by_slug(organization)
         data_source = models.DataSource.query.filter(
@@ -85,7 +83,7 @@ def test(name, organization="default"):
         exit(1)
 
 
-@manager.command()
+@manager.command(help="Create new data source.")
 @click.argument("name", default=None, required=False)
 @click.option("--type", default=None, help="new type for the data source")
 @click.option("--options", default=None, help="updated options for the data source")
@@ -96,8 +94,6 @@ def test(name, organization="default"):
     help="The organization the user belongs to (leave blank for " "'default').",
 )
 def new(name=None, type=None, options=None, organization="default"):
-    """Create new data source."""
-
     if name is None:
         name = click.prompt("Name")
 
@@ -170,7 +166,7 @@ def new(name=None, type=None, options=None, organization="default"):
     print("Id: {}".format(data_source.id))
 
 
-@manager.command()
+@manager.command(help="Delete data source by name.")
 @click.argument("name")
 @click.option(
     "--org",
@@ -179,7 +175,6 @@ def new(name=None, type=None, options=None, organization="default"):
     help="The organization the user belongs to (leave blank for " "'default').",
 )
 def delete(name, organization="default"):
-    """Delete data source by name."""
     try:
         org = models.Organization.get_by_slug(organization)
         data_source = models.DataSource.query.filter(
@@ -200,7 +195,7 @@ def update_attr(obj, attr, new_value):
         setattr(obj, attr, new_value)
 
 
-@manager.command()
+@manager.command(help="Edit data source settings (name, options, type).")
 @click.argument("name")
 @click.option("--name", "new_name", default=None, help="new name for the data source")
 @click.option("--options", default=None, help="updated options for the data source")
@@ -212,7 +207,6 @@ def update_attr(obj, attr, new_value):
     help="The organization the user belongs to (leave blank for " "'default').",
 )
 def edit(name, new_name=None, options=None, type=None, organization="default"):
-    """Edit data source settings (name, options, type)."""
     try:
         if type is not None:
             validate_data_source_type(type)

@@ -125,7 +125,6 @@ class QueryTest(BaseTestCase):
         self.assertEqual(1, len(queries))
 
     def test_save_updates_updated_at_field(self):
-        # This should be a test of ModelTimestampsMixin, but it's easier to test in context of existing model... :-\
         one_day_ago = utcnow().date() - datetime.timedelta(days=1)
         q = self.factory.create_query(created_at=one_day_ago, updated_at=one_day_ago)
         db.session.flush()
@@ -334,7 +333,6 @@ class TestQueryByUser(BaseTestCase):
 
         queries = Query.by_user(self.factory.user)
 
-        # not using self.assertIn/NotIn because otherwise this fails :O
         self.assertTrue(q in list(queries))
         self.assertFalse(q2 in list(queries))
 
@@ -344,7 +342,6 @@ class TestQueryByUser(BaseTestCase):
 
         queries = Query.by_user(self.factory.user)
 
-        # not using self.assertIn/NotIn because otherwise this fails :O
         self.assertTrue(q in queries)
         self.assertFalse(q2 in queries)
 
@@ -354,7 +351,6 @@ class TestQueryByUser(BaseTestCase):
 
         queries = Query.by_user(self.factory.user)
 
-        # not using self.assertIn/NotIn because otherwise this fails :O
         self.assertTrue(q in queries)
         self.assertFalse(q2 in queries)
 
@@ -368,11 +364,9 @@ class TestQueryFork(BaseTestCase):
         self.assertEqual(forked_q.id, forked_v.query_rel.id)
 
     def test_fork_with_visualizations(self):
-        # prepare original query and visualizations
         data_source = self.factory.create_data_source(group=self.factory.create_group())
         query = self.factory.create_query(data_source=data_source, description="this is description")
 
-        # create default TABLE - query factory does not create it
         self.factory.create_visualization(query_rel=query, name="Table", description="", type="TABLE", options={})
 
         visualization_chart = self.factory.create_visualization(
@@ -423,18 +417,15 @@ class TestQueryFork(BaseTestCase):
         self.assertEqual(forked_query.user, fork_user)
         self.assertEqual(forked_query.description, query.description)
         self.assertTrue(forked_query.name.startswith("Copy"))
-        # num of TABLE must be 1. default table only
         self.assertEqual(count_table, 1)
         self.assertEqual(forked_table.name, "Table")
         self.assertEqual(forked_table.description, "")
         self.assertEqual(forked_table.options, {})
 
     def test_fork_from_query_that_has_no_visualization(self):
-        # prepare original query and visualizations
         data_source = self.factory.create_data_source(group=self.factory.create_group())
         query = self.factory.create_query(data_source=data_source, description="this is description")
 
-        # create default TABLE - query factory does not create it
         self.factory.create_visualization(query_rel=query, name="Table", description="", type="TABLE", options={})
 
         fork_user = self.factory.create_user()

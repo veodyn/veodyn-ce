@@ -83,10 +83,6 @@ class VisualizationResource(BaseResource):
                 "object_type": "Visualization",
             }
         )
-        # Same transaction as the delete. ApiKey reaches the visualization
-        # through a generic foreign key with no cascade, so a key left behind
-        # is a live credential for a row that no longer exists, and the share
-        # endpoint can no longer load the visualization in order to revoke it.
         models.ApiKey.deactivate_for_object(vis)
         models.db.session.delete(vis)
         models.db.session.commit()
@@ -95,16 +91,6 @@ class VisualizationResource(BaseResource):
 class VisualizationShareResource(BaseResource):
     @require_any_of_permission(("admin", "publish_visualization"))
     def post(self, visualization_id):
-        """
-        Allow anonymous access to a visualization.
-
-        :param visualization_id: The numeric ID of the visualization to share.
-        :<json string expires_at: Optional ISO 8601 time after which the link stops working.
-        :>json api_key: The token to use when reading it anonymously.
-
-        No public_url is returned: the viewer page is served by the frontend,
-        which composes the URL from this token.
-        """
         vis = get_object_or_404(models.Visualization.get_by_id_and_org, visualization_id, self.current_org)
         require_admin_or_owner(vis.query_rel.user_id)
 
@@ -113,22 +99,9 @@ class VisualizationShareResource(BaseResource):
 
         expires_at = parse_expires_at(request.get_json(force=True, silent=True))
 
-        # Idempotent on purpose, and this is the default path rather than an
-        # edge case here: nothing the frontend reads carries the token until
-        # the owning query is refetched, so the dialog offers "create" on every
-        # open. A bare create would mint one orphan per click, each of them a
-        # live external link revocation could not reach. Assigning expires_at
-        # to the returned key is therefore how the terms of that one link
-        # change, and an absent expires_at clears a previously set expiry.
         try:
             api_key = models.ApiKey.get_or_create_for_object(vis, self.current_user)
         except models.ApiKey.TargetArchived:
-            # Two ways to be gone, and both raise this. Either the query is
-            # archived, which is what takes a visualization out of the product
-            # since it carries no flag of its own, or the visualization row was
-            # deleted while this request queued on the per object lock behind
-            # the delete. See DashboardShareResource.post for why the answer is
-            # 404 rather than 400.
             abort(404)
 
         api_key.expires_at = expires_at
@@ -147,16 +120,8 @@ class VisualizationShareResource(BaseResource):
 
     @require_any_of_permission(("admin", "publish_visualization"))
     def delete(self, visualization_id):
-        """
-        Disable anonymous access to a visualization.
-
-        :param visualization_id: The numeric ID of the visualization to unshare.
-        """
         vis = get_object_or_404(models.Visualization.get_by_id_and_org, visualization_id, self.current_org)
         require_admin_or_owner(vis.query_rel.user_id)
-        # Every live key, not just the first. See the dashboard resource: a
-        # visualization shared twice before minting became idempotent carries
-        # an orphan nothing in the UI can show or withdraw.
         revoked = models.ApiKey.deactivate_for_object(vis)
 
         if revoked:
@@ -172,23 +137,14 @@ class VisualizationShareResource(BaseResource):
 
 
 class PublicVisualizationResource(BaseResource):
-    # See PublicDashboardResource: not login_required, so that a token which
-    # does not resolve still reaches the handler and gets recorded.
     decorators = [csp_allows_embeding]
 
     def get(self, token):
-        """
-        Retrieve a public visualization and its query's latest result.
-
-        :param token: A share token for a visualization.
-        """
         api_key, vis, outcome = models.ApiKey.resolve_share_token(token, models.Visualization, self.current_org)
 
         if outcome == "ok" and self.current_org.get_setting("disable_public_urls"):
             outcome = "disabled"
 
-        # See PublicDashboardResource: recorded against the org that owns the
-        # key rather than the org named in the route.
         record_public_read(
             api_key.org if api_key else self.current_org,
             self.current_user,

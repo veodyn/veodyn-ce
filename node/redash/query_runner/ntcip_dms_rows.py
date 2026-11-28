@@ -1,17 +1,3 @@
-"""
-Row and column shape for the NTCIP DMS runner's three resources.
-
-Split out of `ntcip_dms_poll.py`, which owns the SNMP transport and the
-deadline loop, to keep both files under the repo's 300-line limit and to
-give this fix its own seam. `RESOURCE_COLUMN_TYPES` declares a fixed type
-per column rather than letting `connector_base.to_redash_table` infer one
-from whichever row happens to be first: a device that errors or is skipped
-decodes every field to None, so inference from the first record would type
-a numeric column like height_mm or brightness_level as a string whenever
-the first row in a table is unhealthy. `to_typed_table` below is what
-`ntcip_dms.py` calls instead of `connector_base.to_redash_table`.
-"""
-
 from redash.query_runner import TYPE_INTEGER, TYPE_STRING
 from redash.query_runner.connector_tables import to_fixed_table
 from redash.query_runner.ntcip_dms_decode import (
@@ -26,12 +12,6 @@ DECODE_FUNCS = {
     "dms_message": decode_dms_message,
 }
 
-# The fixed column set per resource, exactly as the spec's table declares
-# it and matching each decode function's own return keys (checked: every
-# key a decode function returns appears here, and no others). Every row
-# built by this module, healthy, error or skipped alike, starts from one of
-# these templates, so the first row in a result table never has a narrower
-# key set than a later one.
 RESOURCE_COLUMNS = {
     "dms_identity": [
         "device",
@@ -71,12 +51,6 @@ RESOURCE_COLUMNS = {
     ],
 }
 
-# Declared per-column type, read by to_typed_table instead of inferred from
-# a sample row. door_open and error_status decode to a list of bit names
-# (see ntcip_dms_decode.decode_door_open/decode_short_error_status), which
-# to_typed_table flattens to a JSON string the same way connector_base did,
-# so they are typed as strings here, not a list type no Redash column type
-# covers.
 RESOURCE_COLUMN_TYPES = {
     "dms_identity": {
         "device": TYPE_STRING,
@@ -133,9 +107,4 @@ def healthy_row(resource, device, values):
 
 
 def to_typed_table(resource, rows):
-    """
-    Fixed columns and types for one resource. The generic implementation is
-    connector_tables.to_fixed_table; this keeps the resource-keyed signature
-    the runner calls.
-    """
     return to_fixed_table(RESOURCE_COLUMNS[resource], RESOURCE_COLUMN_TYPES[resource], rows)

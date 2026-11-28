@@ -42,7 +42,6 @@ class TestQueryResultsContentDispositionHeaders(BaseTestCase):
         query = self.factory.create_query(name="עברית", latest_query_data=query_result)
 
         rv = self.make_request("get", "/api/queries/{}/results.json".format(query.id))
-        # This is what gunicorn will do with it
         try:
             rv.headers["Content-Disposition"].encode("ascii")
         except Exception as e:
@@ -452,9 +451,6 @@ class TestQueryDropdownsResource(BaseTestCase):
         ds2 = self.factory.create_data_source(group=self.factory.org.admin_group, view_only=False)
         unrelated_dropdown_query = self.factory.create_query(data_source=ds2)
 
-        # unrelated_dropdown_query has not been associated with query
-        # user does not have direct access to unrelated_dropdown_query
-
         rv = self.make_request(
             "get",
             "/api/queries/{}/dropdowns/{}".format(query.id, unrelated_dropdown_query.id),
@@ -469,9 +465,6 @@ class TestQueryDropdownsResource(BaseTestCase):
         data = {"rows": [], "columns": [{"name": "whatever"}]}
         query_result = self.factory.create_query_result(data=data)
         unrelated_dropdown_query = self.factory.create_query(latest_query_data=query_result)
-
-        # unrelated_dropdown_query has not been associated with query
-        # user has direct access to unrelated_dropdown_query
 
         rv = self.make_request(
             "get",
@@ -489,9 +482,6 @@ class TestQueryDropdownsResource(BaseTestCase):
         options = {"parameters": [{"name": "param", "type": "query", "queryId": dropdown_query.id}]}
         query = self.factory.create_query(options=options)
 
-        # dropdown_query has been associated with query
-        # user has access to query
-
         rv = self.make_request("get", "/api/queries/{}/dropdowns/{}".format(query.id, dropdown_query.id))
 
         self.assertEqual(rv.status_code, 200)
@@ -501,9 +491,6 @@ class TestQueryDropdownsResource(BaseTestCase):
         dropdown_query = self.factory.create_query(data_source=ds2)
         options = {"parameters": [{"name": "param", "type": "query", "queryId": dropdown_query.id}]}
         query = self.factory.create_query(data_source=ds2, options=options)
-
-        # dropdown_query has been associated with query
-        # user doesnt have access to either query
 
         rv = self.make_request("get", "/api/queries/{}/dropdowns/{}".format(query.id, dropdown_query.id))
 

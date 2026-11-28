@@ -1,21 +1,3 @@
-"""
-Static GTFS query runner.
-
-Fetches a GTFS zip archive over HTTP and serves the `.txt` tables inside it as
-query results, so schedule data (stops, routes, trips, stop_times, calendar)
-is queryable beside the realtime vehicle feeds.
-
-Query format (JSON):
-
-    {"resource": "list"}                       # tables in the archive
-    {"table": "stops"}                         # every row of one table
-    {"table": "stops", "columns": ["stop_id", "stop_lat", "stop_lon"]}
-    {"table": "trips", "filter": {"route_id": ["12", "14"]}}
-
-Filter values are compared as strings, and several keys AND together. The
-archive is fetched once per query; there is no cache.
-"""
-
 import csv
 import io
 import json
@@ -95,8 +77,6 @@ class GtfsStatic(BaseResourceRunner):
                     "default": DEFAULT_MAX_ROWS,
                     "minimum": 1,
                     "maximum": MAX_ROWS_CEILING,
-                    # Whole numbers only, without declaring type integer, which
-                    # the app's form maps to a text input rather than a number.
                     "multipleOf": 1,
                 },
             },
@@ -159,7 +139,6 @@ class GtfsStatic(BaseResourceRunner):
         return list(projection)
 
     def _read_table(self, archive, table, member, projection, filters, max_rows, budget):
-        """Stream one table, filtering then capping, so an oversized table is never held whole."""
         records = []
         truncated = False
         with open_table(archive, member, budget) as text:
@@ -230,9 +209,6 @@ class GtfsStatic(BaseResourceRunner):
         return data, None
 
     def get_schema(self, get_stats=False):
-        # The archive lives behind an HTTP fetch, so the schema browser
-        # documents the query format rather than downloading it; {"resource":
-        # "list"} is how the tables themselves are discovered.
         return [
             {
                 "name": "__ Query Format __",

@@ -17,7 +17,6 @@ def split_sql_statements(query):
         idx = len(stmt.tokens) - 1
         while idx >= 0:
             tok = stmt.tokens[idx]
-            # we expect that trailing comments already are removed
             if not tok.is_whitespace:
                 if sqlparse.utils.imt(tok, t=sqlparse.tokens.Punctuation) and tok.value == ";":
                     stmt.tokens[idx] = sqlparse.sql.Token(sqlparse.tokens.Whitespace, " ")
@@ -26,7 +25,6 @@ def split_sql_statements(query):
         return stmt
 
     def is_empty_statement(stmt):
-        # copy statement object. `copy.deepcopy` fails to do this, so just re-parse it
         st = sqlparse.engine.FilterStack()
         st.stmtprocess.append(sqlparse.filters.StripCommentsFilter())
         stmt = next(st.run(str(stmt)), None)
@@ -45,7 +43,7 @@ def split_sql_statements(query):
     if len(result) > 0:
         return result
 
-    return [""]  # if all statements were empty - return a single empty statement
+    return [""]
 
 
 def combine_sql_statements(queries):

@@ -1,11 +1,3 @@
-"""Four independent authorization gaps in the inherited Redash layer.
-
-Grouped because each is a few lines and they share nothing else. Every test
-here was observed to fail with its own fix reverted; see
-plans/003-close-authorization-gaps-implementation-notes.md for which revert
-produced which failure.
-"""
-
 import time
 
 from flask import request
@@ -22,12 +14,6 @@ from tests import BaseTestCase
 
 
 class TestObjectPermissionsListGetRequiresOwner(BaseTestCase):
-    """Defect A: the ACL read had no authorization call at all.
-
-    Its own post and delete both call require_admin_or_owner ten lines away, so
-    get was the outlier. The response is a roster of identifiable people.
-    """
-
     def test_owner_still_reads_the_acl(self):
         query = self.factory.create_query()
 
@@ -52,13 +38,6 @@ class TestObjectPermissionsListGetRequiresOwner(BaseTestCase):
         self.assertEqual(403, rv.status_code)
 
     def test_a_grantee_with_modify_access_is_refused_too(self):
-        """The narrow behaviour change, pinned rather than left to be noticed.
-
-        A user granted MODIFY reads can_edit as true, so the frontend offers
-        them the permissions dialog. They could never grant or revoke through
-        it, because post and delete are owner-only; now they cannot read it
-        either, which is the consistent half of that.
-        """
         query = self.factory.create_query()
         grantee = self.factory.create_user()
         AccessPermission.grant(
@@ -74,12 +53,6 @@ class TestObjectPermissionsListGetRequiresOwner(BaseTestCase):
 
 
 class TestRevokeGranteeIsOrgScoped(BaseTestCase):
-    """Defect B: the grantee lookup was a bare primary-key read.
-
-    User.query.get has no organization filter, so a user_id belonging to a
-    different organization resolved and the request answered 200.
-    """
-
     def test_a_user_id_from_another_org_is_refused(self):
         query = self.factory.create_query()
         outsider = self.factory.create_user(org=self.factory.create_org())
@@ -105,10 +78,6 @@ class TestRevokeGranteeIsOrgScoped(BaseTestCase):
         )
         models.db.session.flush()
 
-        # The status assertion is what makes this test discriminate. Without it
-        # it passes either way: the outsider held no grant on this object, so
-        # the unscoped lookup revoked nothing even before the fix, and only the
-        # refusal itself is observable.
         refused = self.make_request(
             "delete",
             "/api/queries/{}/acl".format(query.id),
@@ -122,20 +91,8 @@ class TestRevokeGranteeIsOrgScoped(BaseTestCase):
 
 
 class TestJobOwnership(BaseTestCase):
-    """Defect C: the job status and cancel endpoints had no ownership check.
-
-    404 rather than 403 throughout, so the endpoints do not confirm which job
-    ids exist.
-    """
-
     def setUp(self):
         super().setUp()
-        # A data source in its own group, and an owner who is in that group.
-        # Access to the QUERY is one of the ways to poll its job, because
-        # enqueue_query reuses an in-flight job and only the first of two
-        # readers owns it. On the factory's shared data source every user can
-        # read every query, so the refusals below would pass for the wrong
-        # reason.
         self.group = self.factory.create_group()
         self.source = self.factory.create_data_source(group=self.group)
         self.owner = self.factory.create_user(group_ids=[self.group.id])
@@ -176,23 +133,11 @@ class TestJobOwnership(BaseTestCase):
         )
 
     def test_an_unknown_job_id_is_404_rather_than_an_error(self):
-        # Deliberately not UUID-shaped: the route takes any string, and a real
-        # UUID literal here trips the repo's credential-shaped-literal guard
-        # (tests/query_runner/test_no_embedded_credentials.py).
         rv = self.make_request("get", "/api/jobs/no-such-job")
 
         self.assertEqual(404, rv.status_code)
 
     def test_a_schema_job_is_pollable_by_anyone_who_may_see_the_data_source(self):
-        """The regression an owner-only rule caused, and the reason for the
-        second branch in _fetch_own_job.
-
-        tasks/general.py enqueues get_schema through rq's decorator, so the job
-        carries no meta at all: no org, no owner. The schema browser polls it
-        through this same endpoint (services/redash/data-sources.ts), so
-        failing closed on a missing owner returned 404 for every uncached
-        schema load and every refresh.
-        """
         rv = self.make_request(
             "get",
             "/api/data_sources/{}/schema?refresh=true".format(self.factory.data_source.id),
@@ -221,8 +166,6 @@ class TestJobOwnership(BaseTestCase):
         self.assertEqual(404, polled.status_code)
 
     def test_a_second_reader_of_the_same_query_may_poll_its_shared_job(self):
-        """enqueue_query reuses an in-flight job for an identical query, so two
-        readers of one saved query share a job id and only the first owns it."""
         query = self.factory.create_query(user=self.factory.user)
         first = self.make_request(
             "post",
@@ -239,12 +182,6 @@ class TestJobOwnership(BaseTestCase):
         self.assertEqual(200, polled.status_code)
 
     def test_an_admin_may_read_and_cancel(self):
-        """The plan asked for admin on delete only. That asymmetry cannot exist:
-        has_access_to_groups returns True for anyone holding the admin
-        permission (permissions.py:378), so an admin reaches every query in the
-        org and therefore every saved query's job. Pinned as the decision it
-        actually is rather than the one the plan guessed at.
-        """
         job_id = self.enqueue()
         admin = self.factory.create_admin()
 
@@ -259,14 +196,6 @@ class TestJobOwnership(BaseTestCase):
 
 
 class TestSecretComparisonVerdictUnchanged(BaseTestCase):
-    """Defect D: compare_digest replaced ==, and must not change any verdict.
-
-    Timing is not unit-testable here. What is testable, and what actually
-    breaks when one of these is rewritten, is whether a correct credential
-    still authenticates and a wrong one still does not. All four converted
-    sites are covered.
-    """
-
     def setUp(self):
         super().setUp()
         self.query = self.factory.create_query(api_key="q" * 40)
@@ -283,7 +212,6 @@ class TestSecretComparisonVerdictUnchanged(BaseTestCase):
         correct = sign(self.query.api_key, self.path, self.expires)
 
         self.assertIsNotNone(self.load_with_signature(correct))
-        # Same length as a real digest, so nothing but the comparison decides it.
         self.assertIsNone(self.load_with_signature("0" * len(correct)))
 
     def test_user_signature_verdicts(self):
@@ -301,13 +229,6 @@ class TestSecretComparisonVerdictUnchanged(BaseTestCase):
             self.assertIsNone(get_user_from_api_key("z" * 40, self.query.id))
 
     def test_a_non_ascii_credential_is_refused_rather_than_erroring(self):
-        """The regression the first cut of this shipped.
-
-        hmac.compare_digest raises TypeError on a str holding a non-ASCII
-        character, and every one of these values is attacker-supplied, so
-        `?api_key=<non-ASCII>` answered 500 where a wrong ASCII key answers 404.
-        secret_equal encodes to bytes, which never raise on content.
-        """
         hostile = "á" * 40
 
         rv = self.get_request("/api/queries/{}?api_key={}".format(self.query.id, hostile), org=self.factory.org)
@@ -320,5 +241,4 @@ class TestSecretComparisonVerdictUnchanged(BaseTestCase):
     def test_has_access_to_object_verdicts(self):
         self.assertEqual(view_only, has_access_to_object(self.query, self.query.api_key, view_only))
         self.assertFalse(has_access_to_object(self.query, "z" * 40, view_only))
-        # Neither side present must not read as a match.
         self.assertFalse(has_access_to_object(self.query, None, view_only))

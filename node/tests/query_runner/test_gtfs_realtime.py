@@ -63,7 +63,7 @@ class TestGtfsRealtime(TestCase):
         rows = data["rows"]
         self.assertEqual(len(rows), 2)
         by_id = {row["vehicle_id"]: row for row in rows}
-        self.assertEqual(by_id["1150-1161"]["latitude"], 10.06)  # newer update won
+        self.assertEqual(by_id["1150-1161"]["latitude"], 10.06)
         self.assertEqual(by_id["2200-1"]["line"], "Green Line")
         self.assertNotIn("_ts", rows[0])
 
@@ -96,13 +96,6 @@ class TestWsDependencyMissing(TestCase):
 
 
 class TestSchemaBrowser(TestCase):
-    """
-    get_schema() reads meta["doc_params"]/meta["doc_returns"] (BaseResourceRunner,
-    connector_base.py), not "params"/"returns"/"description". A resources dict using
-    the wrong keys silently produces an empty params node and no returns node at all,
-    while every sibling connector still shows both, so this must not regress.
-    """
-
     def test_vehicle_positions_params_and_returns_are_populated(self):
         runner = GtfsRealtime({"feed_url": "wss://feed.example.org/ws/vehicle_positions/{routes}"})
         schema = runner.get_schema()

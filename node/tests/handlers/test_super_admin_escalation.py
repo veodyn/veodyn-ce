@@ -1,22 +1,3 @@
-"""Routes to super_admin that do not go through a group's permission list.
-
-Refusing the string in POST /api/groups/<id> closed one of them. These cover
-the rest:
-
-- group membership, which grants everything the group carries without the
-  string ever being written, and the builtin admin group carries "super_admin"
-  (Group.ADMIN_PERMISSIONS) in every organization that exists
-- the group's NAME, which SAML resolves membership by, so renaming a group is
-  choosing who the identity provider is about to put in it
-- the account endpoints, where an invite link, a password reset link or another
-  user's api_key is the account rather than a report about it
-
-Every test acts as a plain admin, one holding "admin" and not "super_admin".
-factory.create_admin() puts its user in the builtin admin group, so a test
-written with it is a super admin acting and would pass against code that
-refuses nobody. That is the whole reason this file has its own fixture.
-"""
-
 from redash.models import Group, User, db
 from tests.handlers.test_group_privileges import GroupPrivilegeTestCase
 
@@ -36,9 +17,6 @@ class SuperAdminEscalationTestCase(GroupPrivilegeTestCase):
 
 class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase):
     def test_refuses_an_admin_joining_the_builtin_admin_group(self):
-        # The escalation that needs no setup at all: init_db gives every
-        # organization an admin group carrying ADMIN_PERMISSIONS, so
-        # "super_admin" is already sitting there waiting to be joined.
         admin, _ = self.create_admin_only_user()
         self.assertIn("super_admin", self.factory.admin_group.permissions)
 
@@ -49,9 +27,6 @@ class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase
         self.assertNotIn(self.factory.admin_group.id, User.query.get(admin.id).group_ids)
 
     def test_an_admin_cannot_reach_a_super_admin_endpoint_by_joining_the_group(self):
-        # Same end-to-end shape as the permission-list test next door, because
-        # the permission being refused is worth nothing on its own: what an
-        # attacker wants is the endpoint on the far side of it.
         admin, _ = self.create_admin_only_user()
 
         self.assertEqual(self.status_code_for_super_admin_endpoint(admin), 403)
@@ -72,9 +47,6 @@ class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase
         self.assertNotIn(target.id, User.query.get(admin.id).group_ids)
 
     def test_refuses_an_admin_removing_a_member_from_a_super_admin_group(self):
-        # The mirror image, and the reason removal is refused too: an admin who
-        # could empty the super admin groups would be able to lock their
-        # holders out and then be the only route back in.
         admin, _ = self.create_admin_only_user()
         super_admin = self.factory.create_admin()
         db.session.commit()
@@ -87,8 +59,6 @@ class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase
         self.assertIn(self.factory.admin_group.id, User.query.get(super_admin.id).group_ids)
 
     def test_refuses_an_admin_deleting_a_group_that_carries_super_admin(self):
-        # Deleting a group revokes from every member at once, so it is the
-        # third door into the same room.
         admin, _ = self.create_admin_only_user()
         target = self.factory.create_group(permissions=["view_query", "super_admin"])
         db.session.commit()
@@ -100,8 +70,6 @@ class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase
         self.assertIsNotNone(Group.query.get(target.id))
 
     def test_refuses_an_admin_adding_a_super_admin_group_by_rewriting_their_own_membership(self):
-        # POST /api/users/<id> writes group_ids directly, so it is the members
-        # endpoint under another name and answers to the same refusal.
         admin, admin_group = self.create_admin_only_user()
 
         response = self.make_request(
@@ -116,8 +84,6 @@ class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase
         self.assertNotIn(self.factory.admin_group.id, User.query.get(admin.id).group_ids)
 
     def test_lets_an_admin_resend_a_membership_that_includes_no_restricted_group(self):
-        # Only the ids that move are checked. An admin re-saving a user has to
-        # keep working, or the refusal would read as a bug rather than a policy.
         admin, admin_group = self.create_admin_only_user()
         ordinary = self.factory.create_group(permissions=["view_query"])
         db.session.commit()
@@ -155,8 +121,6 @@ class TestSuperAdminIsNotReachableThroughMembership(SuperAdminEscalationTestCase
 
 
 class TestSuperAdminAccountsAreNotAdminReachable(SuperAdminEscalationTestCase):
-    """An account is reachable without any permission being edited at all."""
-
     def setUp(self):
         super().setUp()
         self.admin, _ = self.create_admin_only_user()
@@ -167,10 +131,6 @@ class TestSuperAdminAccountsAreNotAdminReachable(SuperAdminEscalationTestCase):
         return self.make_request(method, path.format(self.super_admin.id), user=self.admin, **kwargs)
 
     def test_an_api_key_is_a_credential_for_the_whole_account(self):
-        # Why the api_key field is gated rather than merely tidy: presented as a
-        # key, it authenticates as its owner carrying every permission they
-        # hold (authentication.get_user_from_api_key). Handing an admin a super
-        # admin's key is handing them super_admin, so the read is the grant.
         key = User.query.get(self.super_admin.id).api_key
 
         response = self.get_request(
@@ -214,8 +174,6 @@ class TestSuperAdminAccountsAreNotAdminReachable(SuperAdminEscalationTestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_refuses_an_admin_changing_a_super_admins_email(self):
-        # The takeover the public password reset flow finishes: point the
-        # account at an address you control and ask for a new password.
         response = self.as_admin("post", "/api/users/{}", data={"email": "taken.over@example.com"})
 
         self.assertEqual(response.status_code, 403)

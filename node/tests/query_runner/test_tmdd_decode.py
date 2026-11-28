@@ -1,24 +1,3 @@
-"""
-The TMDD v3.03d response decoder.
-
-Two things this module is deliberately built to catch, because both fail
-SILENTLY rather than loudly:
-
-1. A response whose children are namespace-qualified. TMDD declares
-   elementFormDefault="unqualified", so a center that writes a default
-   `xmlns` on the root produces a document that parses, has the right root
-   tag, and matches nothing underneath. A decoder searching bare names finds
-   zero records and reports "the center had no signs". Two fixtures pin that
-   as an error instead.
-2. A column set inferred from the first record. SPARSE_FIRST_RECORD puts the
-   sparse device first on purpose.
-
-The expected column set is written out LITERALLY, in test_tmdd_columns, and
-imported here. Comparing the decoder's output to the decoder's own
-RESOURCE_COLUMNS passes when a column is missing from both, which is the
-shared-omission defect this codebase has shipped before.
-"""
-
 import json
 import unittest
 
@@ -44,8 +23,6 @@ from tests.query_runner.tmdd_malformed_fixtures import (
 
 class TestTheFixturesThemselves(unittest.TestCase):
     def test_every_conformant_fixture_actually_conforms(self):
-        # Without this, the decode tests below only prove the decoder agrees
-        # with XML this repository wrote for it.
         for name, (xml, element) in CONFORMANT_FIXTURES.items():
             with self.subTest(fixture=name):
                 assert_conforms(xml, element)
@@ -57,8 +34,6 @@ class TestTheColumnContract(unittest.TestCase):
         self.assertEqual(len(records), 2)
         for record in records:
             self.assertEqual(set(record), set(EXPECTED_COLUMNS["dms_inventory"]))
-        # The sparse record is first, and its optional fields are absent
-        # rather than borrowed from the fuller record after it.
         self.assertEqual(records[0]["device_id"], "DMS-002")
         self.assertIsNone(records[0]["roadway"])
         self.assertIsNone(records[0]["direction"])
@@ -76,12 +51,6 @@ class TestTheColumnContract(unittest.TestCase):
 
 class TestEventShape(unittest.TestCase):
     def test_repeats_keep_their_content_across_every_element_detail(self):
-        # Two things at once, and the fixture had to change for the second.
-        # Asserting only len() passes against [{}, {}, {}], which discards
-        # every branch value while the suite stays green. And the fourth
-        # entry comes from the SECOND element-detail: while every description
-        # sat in the first, `descriptions` could stop traversing the outer
-        # repeat and this list would be unchanged.
         record = decode("events", CONTENT_IN_BOTH_DETAILS)[0]
         self.assertEqual(
             json.loads(record["descriptions"]),
@@ -94,16 +63,11 @@ class TestEventShape(unittest.TestCase):
         )
 
     def test_the_flat_description_comes_from_the_event_comment(self):
-        # Two paths compete for this column: event-comments/event-comment,
-        # which is the one the decoder reads, and the first
-        # additional-text/description. They carried the same string, so the
-        # column could regress to the other path with the suite green.
         record = decode("events", CONTENT_IN_BOTH_DETAILS)[0]
         self.assertEqual(record["description"], "Center comment on EVT-000123")
 
     def test_every_location_branch_is_kept_whole_across_both_details(self):
         locations = json.loads(decode("events", CONTENT_IN_BOTH_DETAILS)[0]["locations"])
-        # The third is the second detail's, on a third branch of the choice.
         self.assertEqual(
             [location["kind"] for location in locations],
             ["location-on-link", "area-location", "geo-location"],
@@ -139,21 +103,11 @@ class TestEventShape(unittest.TestCase):
         self.assertEqual(record["start_time"], "2026-08-07T14:30:00+00:00")
 
     def test_the_flat_place_columns_stay_with_the_first_detail(self):
-        # The second detail now carries a location of its own, at a different
-        # place. `direction` and the coordinates read the FIRST detail only,
-        # and the full cardinality is in `locations`. Without a second detail
-        # carrying anything, that documented rule was untested.
         record = decode("events", CONTENT_IN_BOTH_DETAILS)[0]
         self.assertEqual(record["latitude_raw"], 47606200)
         self.assertNotEqual(record["latitude_raw"], 47000000)
 
     def test_the_diverging_per_detail_times_are_all_kept(self):
-        # event-element-detail repeats 0..64 and each carries its own
-        # required update-time, so the flat update_time cannot represent them.
-        #
-        # The flat one is the RECORD-level event-reference/update-time and is
-        # deliberately none of the per-detail values: while it matched the
-        # first detail's, this column could regress to the per-detail path.
         record = decode("events", CONTENT_IN_BOTH_DETAILS)[0]
         self.assertEqual(record["update_time"], "2026-08-07T15:45:00+00:00")
         self.assertEqual(
@@ -174,18 +128,12 @@ class TestEventShape(unittest.TestCase):
 
 class TestTheDeviceRoadwayPaths(unittest.TestCase):
     def test_the_dms_roadway_uses_the_device_paths_not_the_event_paths(self):
-        # A DMS record has no location-on-link structure. Applying the event
-        # precedence here returns None for every device.
         self.assertEqual(decode("dms_inventory", DEVICE_WITH_ROUTE_DESIGNATOR)[0]["roadway"], "I-5")
 
     def test_the_dms_roadway_falls_back_to_the_link_name(self):
-        # Proves the precedence above is a precedence and not a single path:
-        # this device has link-name and no route-designator.
         self.assertEqual(decode("dms_inventory", DEVICE_WITH_ONLY_LINK_NAME)[0]["roadway"], "State Route 167")
 
     def test_the_device_type_is_the_request_discriminator_not_the_sign_hardware(self):
-        # dms-sign-type is "vmsFull" in this fixture. It is sign hardware
-        # technology and must not be conflated with Device-type.
         self.assertEqual(decode("dms_inventory", ONE_DEVICE_AT_KNOWN_COORDS)[0]["device_type"], "dynamic message sign")
 
 
@@ -195,12 +143,8 @@ class TestNamespaceHandling(unittest.TestCase):
             decode("events", FOREIGN_NAMESPACE_RESPONSE)
 
     def test_a_qualified_child_element_is_not_silently_read_as_empty(self):
-        # A center that wrongly declares a default xmlns produces children in
-        # the TMDD namespace. Returning zero rows would read as "no events".
         with self.assertRaises(TMDDResponseError) as caught:
             decode("events", DEFAULT_XMLNS_RESPONSE)
-        # Assert on the diagnosis, not just on the failure. Any raise at all
-        # would also come from a document that is merely malformed.
         self.assertIn("namespace-qualified", str(caught.exception))
 
     def test_a_soap_envelope_is_unwrapped(self):
@@ -222,8 +166,6 @@ class TestDegenerateInput(unittest.TestCase):
         self.assertEqual(decode("dms_inventory", NON_CONFORMANT_EMPTY_RESPONSE), [])
 
     def test_a_body_that_is_not_xml_is_reported_as_a_response_error(self):
-        # A proxy returning a plain-text error page is the common case, and
-        # the raw ParseError names a byte offset rather than the connector.
         with self.assertRaises(TMDDResponseError):
             decode("dms_inventory", b"502 Bad Gateway")
 

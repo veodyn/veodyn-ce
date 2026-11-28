@@ -6,12 +6,11 @@ from redash import models
 manager = AppGroup(help="Organization management commands.")
 
 
-@manager.command(name="set_google_apps_domains")
+@manager.command(name="set_google_apps_domains", help="""
+    Sets the allowable domains to the comma separated list DOMAINS.
+    """)
 @argument("domains")
 def set_google_apps_domains(domains):
-    """
-    Sets the allowable domains to the comma separated list DOMAINS.
-    """
     organization = models.Organization.query.first()
     k = models.Organization.SETTING_GOOGLE_APPS_DOMAINS
     organization.settings[k] = domains.split(",")
@@ -45,9 +44,8 @@ def create(name, slug="default"):
         exit(1)
 
 
-@manager.command(name="list")
+@manager.command(name="list", help="List all organizations")
 def list_command():
-    """List all organizations"""
     orgs = models.Organization.query
     for i, org in enumerate(orgs.order_by(models.Organization.name)):
         if i > 0:

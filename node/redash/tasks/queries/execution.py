@@ -128,7 +128,7 @@ def enqueue_query(
             break
 
         except redis.WatchError:
-            continue  # silent-ok: optimistic-lock retry, bounded by try_count above
+            continue
         finally:
             pipe.reset()
 
@@ -161,12 +161,10 @@ class QueryExecutor:
             else None
         )  # fmt: skip
 
-        # Close DB connection to prevent holding a connection for a long time while the query is executing.
         models.db.session.close()
         self.query_hash = gen_query_hash(self.query)
         self.is_scheduled_query = is_scheduled_query
         if self.is_scheduled_query:
-            # Load existing tracker or create a new one if the job was created before code update:
             models.scheduled_queries_executions.update(self.query_model.id)
 
     def run(self):
@@ -227,7 +225,7 @@ class QueryExecutor:
 
             updated_query_ids = models.Query.update_latest_result(query_result)
 
-            models.db.session.commit()  # make sure that alert sees the latest query result
+            models.db.session.commit()
             self._log_progress("checking_alerts")
             for query_id in updated_query_ids:
                 check_alerts_for_query.delay(query_id, self.metadata)
@@ -272,8 +270,6 @@ class QueryExecutor:
         return models.DataSource.query.get(self.data_source_id)
 
 
-# user_id is added last as a keyword argument for backward compatability -- to support executing previously submitted
-# jobs before the upgrade to this version.
 def execute_query(
     query,
     data_source_id,

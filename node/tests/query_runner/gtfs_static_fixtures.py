@@ -1,9 +1,3 @@
-"""Builders for the static GTFS runner tests.
-
-Fixture archives are built in memory rather than checked in, so what each test
-feeds the runner is readable beside the assertion.
-"""
-
 import binascii
 import codecs
 import io
@@ -25,11 +19,6 @@ DEFAULT_MEMBERS = {"stops.txt": STOPS, "routes.txt": ROUTES, "trips.txt": TRIPS}
 
 
 def build_archive(members=None, bom=False, compression=zipfile.ZIP_DEFLATED):
-    """A GTFS zip as bytes. bom=True prefixes every member with a UTF-8 BOM.
-
-    compression=ZIP_STORED keeps the declared ratio at 1:1, for fixtures that
-    are large or repetitive but are not meant to trip the zip-bomb guard.
-    """
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression) as archive:
         for name, text in (DEFAULT_MEMBERS if members is None else members).items():
@@ -39,11 +28,6 @@ def build_archive(members=None, bom=False, compression=zipfile.ZIP_DEFLATED):
 
 
 def forge_declared_size(body, size, payload):
-    """Rewrite a single-member archive's central directory to under-declare its size.
-
-    The CRC is rewritten to match the truncated prefix, so the forgery is the
-    strongest form: nothing downstream can spot it by checksum.
-    """
     raw = bytearray(body)
     start = raw.rindex(b"PK\x01\x02")
     raw[start + 16 : start + 20] = struct.pack("<I", binascii.crc32(payload[:size]) & 0xFFFFFFFF)
@@ -52,12 +36,6 @@ def forge_declared_size(body, size, payload):
 
 
 class BoundedLines:
-    """A line source that fails the test if it is advanced past `limit` lines.
-
-    Stands in for the archive member stream so a test can prove the row cap
-    short-circuits the read rather than materializing the table and slicing it.
-    """
-
     def __init__(self, lines, limit):
         self.lines = iter(lines)
         self.limit = limit
@@ -81,7 +59,6 @@ class BoundedLines:
 
 
 def run_query(query, body=None, config=None, raise_error=None):
-    """Run one query against a mocked archive fetch, returning (data, error, get_mock)."""
     runner = GtfsStatic({"gtfs_url": FEED_URL, **(config or {})})
     with patch("redash.query_runner.gtfs_static.requests.get") as get:
         get.return_value = fake_response(build_archive() if body is None else body, raise_error=raise_error)

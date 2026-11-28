@@ -25,9 +25,6 @@ class TestConfigurationSchema(TestCase):
         self.assertNotIn("default", self.schema["properties"]["community"])
 
     def test_community_description_warns_about_cleartext(self):
-        # The description must actually say the community string travels in
-        # the clear and recommend network isolation: Task 6 renders this text
-        # verbatim in the data source form, so its wording is load-bearing.
         description = self.schema["properties"]["community"]["description"].lower()
         self.assertIn("plain text", description)
         self.assertIn("isolat", description)
@@ -189,9 +186,6 @@ class TestValidatePollingLimits(TestCase):
         self.assertIn("per_device_timeout", error)
 
     def test_max_devices_is_checked_before_per_device_timeout(self):
-        # Both fields are invalid at once; the error names max_devices, not
-        # per_device_timeout, so a caller fixing one field at a time is not
-        # sent to the wrong one first.
         error = validate_polling_limits(-1, -1)
         self.assertIn("max_devices", error)
 
@@ -215,7 +209,7 @@ class TestNtcipDmsInit(TestCase):
         runner = NtcipDms(
             {"community": "public", "default_devices": VALID_DEVICES, "max_devices": 1.5}
         )
-        self.assertIsNotNone(runner.devices)  # device-list validation is independent
+        self.assertIsNotNone(runner.devices)
         self.assertIn("max_devices", runner.limits_error)
 
     def test_negative_per_device_timeout_stores_the_error_rather_than_raising(self):

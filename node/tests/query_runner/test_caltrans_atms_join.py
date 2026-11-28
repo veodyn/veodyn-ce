@@ -1,23 +1,3 @@
-"""
-Fixture-backed SQL test for the "Live join" query documented in
-docs/docs/connectors.md's Caltrans ATMS worked example: joins the static
-segment layer (as `StaticGeoJSON._feature_to_row` actually shapes it) to a
-live `readings` row (as `caltrans_atms_rows.reading_row` actually shapes
-it) over a `results` data source, the same harness
-test_query_results_spatial.py::TestSpatialJoinAcrossQueries uses for the
-non-spatial "Spatial joins across query results" example.
-
-This exists because the design spec's own join SQL
-(docs/superpowers/specs/2026-09-23-freeway-speed-segments-design.md,
-"Live join") references `seg.vds_id_from`/`seg.route`/`seg.direction` as if
-they were lifted top-level columns. They are not: `_feature_to_row` lifts
-only `id`/`line`/`name`/`mode`/`color`, so everything the geometry builder
-puts in a feature's `properties` travels as a JSON string column instead.
-The corrected query, using SQLite's built-in `json_extract` (no SpatiaLite
-needed, the join key is an exact id, not a spatial predicate), is what
-docs/docs/connectors.md actually documents, and what this test proves runs.
-"""
-
 import json
 from datetime import datetime, timezone
 
@@ -62,9 +42,6 @@ JOIN cached_query_{r} r
 
 class TestCaltransATMSLiveJoin(BaseTestCase):
     def _segment_row(self):
-        # Built through the real StaticGeoJSON row-shaping code, not a
-        # hand-typed guess at its output, so this test breaks if that
-        # shaping ever changes.
         runner = StaticGeoJSON({"data_path": "/unused"})
         return runner._feature_to_row("caltrans_d7_vds_segments", SEGMENT_FEATURE)
 
@@ -101,8 +78,6 @@ class TestCaltransATMSLiveJoin(BaseTestCase):
         self.assertEqual(self._run("1", 15)["color"], "#c62828")
 
     def test_gray_for_no_data_regardless_of_the_raw_speed_value(self):
-        # color_code 0 is undocumented -> no_data, even though a raw speed
-        # value came through; the gray fallback must not be fooled by it.
         self.assertEqual(self._run("0", 62)["color"], "#9e9e9e")
 
     def test_name_is_route_and_direction_read_out_of_the_json_properties_column(self):

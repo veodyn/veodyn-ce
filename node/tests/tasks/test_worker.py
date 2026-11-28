@@ -41,9 +41,6 @@ class TestWorkerMetrics(BaseTestCase):
 
     @patch("rq.Worker.execute_job")
     def test_worker_records_failure_metrics(self, _, incr):
-        """
-        Force superclass execute_job to do nothing and set status to JobStatus.Failed to simulate query failure
-        """
         query = self.factory.create_query()
 
         with Connection(rq_redis_connection):

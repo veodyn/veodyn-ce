@@ -53,8 +53,6 @@ def _load_query(user, query_id):
     if user.org_id != query.org_id:
         raise PermissionError("Query id {} not found.".format(query.id))
 
-    # TODO: this duplicates some of the logic we already have in the redash.handlers.query_results.
-    # We should merge it so it's consistent.
     if not has_access(query.data_source, user, view_only):
         raise PermissionError("You do not have access to query id {}.".format(query.id))
 
@@ -152,7 +150,6 @@ def create_table(connection, table_name, query_results):
 
 
 def disable_extension_loading(connection):
-    """Turn extension loading back off, discarding the connection if that fails."""
     try:
         connection.enable_load_extension(False)
     except (AttributeError, sqlite3.Error) as exc:
@@ -161,7 +158,6 @@ def disable_extension_loading(connection):
 
 
 def load_spatialite(connection):
-    """Load SpatiaLite into a SQLite connection. Returns False when it is unavailable."""
     library = settings.SPATIALITE_LIBRARY_PATH
     enabled = False
     loaded = False
@@ -173,7 +169,6 @@ def load_spatialite(connection):
     except (AttributeError, sqlite3.Error) as exc:
         logger.warning("SpatiaLite (%s) not loaded, spatial functions are unavailable: %s", library, exc)
     finally:
-        # Loading stays enabled for exactly one call, never while user SQL runs.
         if enabled:
             disable_extension_loading(connection)
     return loaded

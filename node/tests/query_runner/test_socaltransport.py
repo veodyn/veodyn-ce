@@ -50,9 +50,6 @@ class TestSoCalTransport(TestCase):
         self.assertEqual(get.call_args.kwargs["params"]["node_id"], "12345")
 
     def test_missing_node_id_fails_before_any_request(self):
-        # node_id has always been a required per-query param, but nothing
-        # enforced that: a query without it silently sent an empty node_id
-        # to socaltransport.org.
         with patch("redash.query_runner.socaltransport.requests.get") as get:
             data, error = self.runner.run_query('{"resource": "node_time"}', None)
 
@@ -61,9 +58,6 @@ class TestSoCalTransport(TestCase):
         get.assert_not_called()
 
     def test_missing_base_url_fails_before_any_request(self):
-        # SoCalTransport had no require_configured guard at all: base_url is
-        # its only configuration field, and an empty persisted value must
-        # fail as configuration rather than sending a malformed request.
         runner = SoCalTransport({"base_url": ""})
         with patch("redash.query_runner.socaltransport.requests.get") as get:
             data, error = runner.run_query('{"resource": "node_time", "params": {"node_id": "44241"}}', None)

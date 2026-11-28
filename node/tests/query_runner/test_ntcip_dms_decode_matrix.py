@@ -1,19 +1,3 @@
-"""
-Tests that anchor the OID/enum/bitmap constants in `ntcip_dms_decode` to
-`docs/superpowers/specs/2026-08-04-ntcip-1203-oid-matrix.md`.
-
-The EXPECTED_* values below are transcribed by hand from the matrix, not
-derived from the production module. Comparing the production constant
-against a copy of the truth living in this file (rather than against
-itself) is the point: a test that reads SIGN_TYPE_NAMES and then asserts
-decode_sign_type agrees with SIGN_TYPE_NAMES cannot fail no matter what the
-dictionary says, because both sides of the assertion move together.
-
-Decode *function* behavior (missing values, unknown values, full rows) is
-covered separately in test_ntcip_dms_decode.py; this file only pins the
-constants themselves.
-"""
-
 from unittest import TestCase
 
 from redash.query_runner.ntcip_dms_decode import (
@@ -24,7 +8,6 @@ from redash.query_runner.ntcip_dms_decode import (
     SIGN_TYPE_NAMES,
 )
 
-# dmsSignType enumeration, matrix lines 28-43.
 EXPECTED_SIGN_TYPE_NAMES = {
     1: "other",
     2: "bos",
@@ -40,7 +23,6 @@ EXPECTED_SIGN_TYPE_NAMES = {
     134: "portableVMSFull",
 }
 
-# dmsMessageStatus enumeration, matrix lines 149-160.
 EXPECTED_MESSAGE_STATUS_NAMES = {
     1: "notUsed",
     2: "modifying",
@@ -52,8 +34,6 @@ EXPECTED_MESSAGE_STATUS_NAMES = {
     8: "notUsedReq",
 }
 
-# shortErrorStatus bitmap, matrix lines 72-92. Bit 0 is reserved and
-# intentionally absent from this list.
 EXPECTED_SHORT_ERROR_STATUS_BITS = [
     (1, "communications_error"),
     (2, "power_error"),
@@ -71,9 +51,6 @@ EXPECTED_SHORT_ERROR_STATUS_BITS = [
     (14, "humidity_warning"),
 ]
 
-# Which fields each resource fetches, per the matrix's three resource
-# sections. Task 4 uses this table to build each resource's PDU, so a
-# silent drift here would under- or over-fetch a device unnoticed.
 EXPECTED_RESOURCE_FIELDS = {
     "dms_identity": [
         "sys_name",
@@ -99,12 +76,6 @@ EXPECTED_RESOURCE_FIELDS = {
 
 
 class TestOidMatrix(TestCase):
-    """Guards the exact OIDs the matrix specifies, including the two
-    corrections a previous draft got wrong: sysName/sysDescr are RFC 1213
-    objects with well-known OIDs outside the 1203 tree, and current
-    brightness is dmsIllumBrightLevelStatus, never a "BrightnessLevel"
-    object (which does not exist)."""
-
     def test_sys_name_and_sys_descr_are_rfc1213_oids(self):
         self.assertEqual(OIDS["sys_name"], "1.3.6.1.2.1.1.5.0")
         self.assertEqual(OIDS["sys_descr"], "1.3.6.1.2.1.1.1.0")
@@ -133,8 +104,6 @@ class TestOidMatrix(TestCase):
         self.assertNotIn("dms_illum_brightness_values", OIDS)
 
     def test_current_message_is_the_currentbuffer_table_row(self):
-        # Memory type 5 (currentBuffer), message number 1: the row index is
-        # "5.1", appended to the column OID, not a bare scalar column.
         self.assertEqual(OIDS["dms_message_multi_string"], "1.3.6.1.4.1.1206.4.2.3.5.8.1.3.5.1")
         self.assertEqual(OIDS["dms_message_status"], "1.3.6.1.4.1.1206.4.2.3.5.8.1.9.5.1")
         self.assertTrue(OIDS["dms_message_multi_string"].endswith(".5.1"))
