@@ -40,7 +40,6 @@ from redash.permissions import (
 from redash.serializers import QuerySerializer
 from redash.utils import collect_parameters_from_request
 
-# Ordering map for relationships
 order_map = {
     "name": "lowercase_name",
     "-name": "-lowercase_name",
@@ -66,12 +65,6 @@ order_results = partial(_order_results, default_order="-created_at", allowed_ord
 @routes.route(org_scoped_rule("/api/queries/format"), methods=["POST"])
 @login_required
 def format_sql_query(org_slug=None):
-    """
-    Formats an SQL query using the Python ``sqlparse`` formatter.
-
-    :<json string query: The SQL text to format
-    :>json string query: Formatted SQL text
-    """
     arguments = request.get_json(force=True)
     query = arguments.get("query", "")
 
@@ -86,14 +79,6 @@ def format_sql_query(org_slug=None):
 class QuerySearchResource(BaseResource):
     @require_permission("view_query")
     def get(self):
-        """
-        Search query text, names, and descriptions.
-
-        :qparam string q: Search term
-        :qparam number include_drafts: Whether to include draft in results
-
-        Responds with a list of :ref:`query <query-response-label>` objects.
-        """
         term = request.args.get("q", "")
         if not term:
             return []
@@ -102,7 +87,6 @@ class QuerySearchResource(BaseResource):
 
         self.record_event({"action": "search", "object_type": "query", "term": term})
 
-        # this redirects to the new query list API that is aware of search
         new_location = url_for(
             "queries",
             q=term,
@@ -115,28 +99,12 @@ class QuerySearchResource(BaseResource):
 class QueryRecentResource(BaseResource):
     @require_permission("view_query")
     def get(self):
-        """
-        Retrieve up to 10 queries recently modified by the user.
-
-        Responds with a list of :ref:`query <query-response-label>` objects.
-        """
-
         results = models.Query.by_user(self.current_user).order_by(models.Query.updated_at.desc()).limit(10)
         return QuerySerializer(results, with_last_modified_by=False, with_user=False).serialize()
 
 
 class BaseQueryListResource(BaseResource):
     def get_queries(self, search_term):
-        # include_drafts=False so a draft is listed only for its own author.
-        # Upstream passes True here, which returned everyone's drafts and left
-        # is_draft with no effect on this endpoint at all: publishing a query
-        # changed nothing anybody could see. The model still includes the
-        # caller's own drafts, via or_(is_draft.is_(False), user_id == user_id),
-        # so authors keep finding their unfinished work here.
-        #
-        # This is a listing rule, not an access rule. QueryResource.get gates on
-        # data source access and never looks at is_draft, so a draft remains
-        # openable by link to anyone who could open it before.
         if search_term:
             results = models.Query.search(
                 search_term,
@@ -151,26 +119,12 @@ class BaseQueryListResource(BaseResource):
 
     @require_permission("view_query")
     def get(self):
-        """
-        Retrieve a list of queries.
-
-        :qparam number page_size: Number of queries to return per page
-        :qparam number page: Page number to retrieve
-        :qparam number order: Name of column to order by
-        :qparam number q: Full text search term
-
-        Responds with an array of :ref:`query <query-response-label>` objects.
-        """
-        # See if we want to do full-text search or just regular queries
         search_term = request.args.get("q", "")
 
         queries = self.get_queries(search_term)
 
         results = filter_by_tags(queries, models.Query.tags)
 
-        # order results according to passed order parameter,
-        # special-casing search queries where the database
-        # provides an order by search rank
         ordered_results = order_results(results, fallback=not bool(search_term))
 
         page = request.args.get("page", 1, type=int)
@@ -220,38 +174,6 @@ def require_access_to_dropdown_queries(user, query_def):
 class QueryListResource(BaseQueryListResource):
     @require_permission("create_query")
     def post(self):
-        """
-        Create a new query.
-
-        :<json number data_source_id: The ID of the data source this query will run on
-        :<json string query: Query text
-        :<json string name:
-        :<json string description:
-        :<json string schedule: Schedule interval, in seconds, for repeated execution of this query
-        :<json object options: Query options
-
-        .. _query-response-label:
-
-        :>json number id: Query ID
-        :>json number latest_query_data_id: ID for latest output data from this query
-        :>json string name:
-        :>json string description:
-        :>json string query: Query text
-        :>json string query_hash: Hash of query text
-        :>json string schedule: Schedule interval, in seconds, for repeated execution of this query
-        :>json string api_key: Key for public access to this query's results.
-        :>json boolean is_archived: Whether this query is displayed in indexes and search results or not.
-        :>json boolean is_draft: Whether this query is a draft or not
-        :>json string updated_at: Time of last modification, in ISO format
-        :>json string created_at: Time of creation, in ISO format
-        :>json number data_source_id: ID of the data source this query will run on
-        :>json object options: Query options
-        :>json number version: Revision version (for update conflict avoidance)
-        :>json number user_id: ID of query creator
-        :>json number last_modified_by_id: ID of user who last modified this query
-        :>json string retrieved_at: Time when query results were last retrieved, in ISO format (may be null)
-        :>json number runtime: Runtime of last query execution, in seconds (may be null)
-        """
         query_def = request.get_json(force=True)
         key = pop_key(query_def)
         data_source = models.DataSource.get_by_id_and_org(query_def.pop("data_source_id"), self.current_org)
@@ -315,16 +237,6 @@ class QueryArchiveResource(BaseQueryListResource):
 class MyQueriesResource(BaseResource):
     @require_permission("view_query")
     def get(self):
-        """
-        Retrieve a list of queries created by the current user.
-
-        :qparam number page_size: Number of queries to return per page
-        :qparam number page: Page number to retrieve
-        :qparam number order: Name of column to order by
-        :qparam number search: Full text search term
-
-        Responds with an array of :ref:`query <query-response-label>` objects.
-        """
         search_term = request.args.get("q", "")
         if search_term:
             results = models.Query.search_by_user(
@@ -337,9 +249,6 @@ class MyQueriesResource(BaseResource):
 
         results = filter_by_tags(results, models.Query.tags)
 
-        # order results according to passed order parameter,
-        # special-casing search queries where the database
-        # provides an order by search rank
         ordered_results = order_results(results, fallback=not bool(search_term))
 
         page = request.args.get("page", 1, type=int)
@@ -357,19 +266,6 @@ class MyQueriesResource(BaseResource):
 class QueryResource(BaseResource):
     @require_permission("edit_query")
     def post(self, query_id):
-        """
-        Modify a query.
-
-        :param query_id: ID of query to update
-        :<json number data_source_id: The ID of the data source this query will run on
-        :<json string query: Query text
-        :<json string name:
-        :<json string description:
-        :<json string schedule: Schedule interval, in seconds, for repeated execution of this query
-        :<json object options: Query options
-
-        Responds with the updated :ref:`query <query-response-label>` object.
-        """
         query = get_object_or_404(models.Query.get_by_id_and_org, query_id, self.current_org)
         query_def = request.get_json(force=True)
 
@@ -395,9 +291,6 @@ class QueryResource(BaseResource):
 
         query_def["last_modified_by"] = self.current_user
         query_def["changed_by"] = self.current_user
-        # SQLAlchemy handles the case where a concurrent transaction beats us
-        # to the update. But we still have to make sure that we're not starting
-        # out behind.
         if "version" in query_def and query_def["version"] != query.version:
             abort(409)
 
@@ -415,28 +308,12 @@ class QueryResource(BaseResource):
 
     @require_permission("view_query")
     def get(self, query_id):
-        """
-        Retrieve a query.
-
-        :param query_id: ID of query to fetch
-
-        Responds with the :ref:`query <query-response-label>` contents.
-        """
         q = get_object_or_404(models.Query.get_by_id_and_org, query_id, self.current_org)
         require_access(q, self.current_user, view_only)
 
-        # Same rule as the embed token below, and for the same reason.
         result = QuerySerializer(q, with_visualizations=True, with_api_key=is_admin_or_owner(q.user_id)).serialize()
         result["can_edit"] = can_modify(q, self.current_user)
 
-        # An embed share token is a credential rather than metadata, so it is
-        # attached here instead of in serialize_visualization: only a caller
-        # who could mint or revoke it (an admin, or this query's owner) may
-        # read it back, and every other user who can view the query gets the
-        # same response without it. DashboardResource.get attaches api_key in
-        # the handler for the same reason. Reading it back is what lets the
-        # embed dialog offer the link it already has instead of minting a
-        # second one.
         if is_admin_or_owner(q.user_id):
             tokens = {vis.id: models.ApiKey.get_by_object(vis) for vis in q.visualizations}
             for serialized in result["visualizations"]:
@@ -448,13 +325,7 @@ class QueryResource(BaseResource):
 
         return result
 
-    # TODO: move to resource of its own? (POST /queries/{id}/archive)
     def delete(self, query_id):
-        """
-        Archives a query.
-
-        :param query_id: ID of query to archive
-        """
         query = get_object_or_404(models.Query.get_by_id_and_org, query_id, self.current_org)
         require_admin_or_owner(query.user_id)
         check_unchanged(models.Query, query.id, request.args.get("expected_updated_at"))
@@ -478,8 +349,6 @@ class QueryRegenerateApiKeyResource(BaseResource):
             }
         )
 
-        # The one response that exists to hand back a key. require_admin_or_owner
-        # above has already decided the caller may hold it.
         result = QuerySerializer(query, with_api_key=True).serialize()
         return result
 
@@ -487,13 +356,6 @@ class QueryRegenerateApiKeyResource(BaseResource):
 class QueryForkResource(BaseResource):
     @require_permission("edit_query")
     def post(self, query_id):
-        """
-        Creates a new query, copying the query text from an existing one.
-
-        :param query_id: ID of query to fork
-
-        Responds with created :ref:`query <query-response-label>` object.
-        """
         key = pop_key(request.get_json(force=True, silent=True) or {})
         query = get_object_or_404(models.Query.get_by_id_and_org, query_id, self.current_org)
         require_access(query.data_source, self.current_user, not_view_only)
@@ -527,16 +389,6 @@ class QueryForkResource(BaseResource):
 
 class QueryRefreshResource(BaseResource):
     def post(self, query_id):
-        """
-        Execute a query, updating the query object with the results.
-
-        :param query_id: ID of query to execute
-
-        Responds with query task details.
-        """
-        # TODO: this should actually check for permissions, but because currently you can only
-        # get here either with a user API key or a query one, we can just check whether it's
-        # an api key (meaning this is a query API key, which only grants read access).
         if self.current_user.is_api_user():
             abort(403, message="Please use a user API key.")
 
@@ -573,9 +425,6 @@ class QueryFavoriteListResource(BaseResource):
 
         favorites = filter_by_tags(favorites, models.Query.tags)
 
-        # order results according to passed order parameter,
-        # special-casing search queries where the database
-        # provides an order by search rank
         ordered_favorites = order_results(favorites, fallback=not bool(search_term))
 
         page = request.args.get("page", 1, type=int)

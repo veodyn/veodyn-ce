@@ -1,13 +1,3 @@
-"""
-Row-building for GTFS-Realtime entities: vehicle positions, trip updates and
-service alerts, from both the JSON websocket shape and the protobuf
-FeedEntity shape.
-
-HasField decides presence throughout, not truthiness: unset optional scalars
-read as 0/0.0/"", and an explicit zero timestamp or delay must not read as
-absent.
-"""
-
 import time
 
 UTC_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -18,7 +8,6 @@ def _utc(epoch_seconds):
 
 
 def parse_vehicle_message(message, route_labels):
-    """Map one GTFS-Realtime JSON vehicle entity to a row, or None without a position."""
     vehicle_id = message.get("id")
     vehicle = message.get("vehicle") or {}
     position = vehicle.get("position") or {}
@@ -48,7 +37,6 @@ def parse_vehicle_message(message, route_labels):
 
 
 def parse_vehicle_entity(entity, route_labels):
-    """Map one GTFS-Realtime protobuf FeedEntity to a row, or None without a position."""
     vehicle = entity.vehicle
     if not vehicle.HasField("position"):
         return None
@@ -81,21 +69,18 @@ def parse_vehicle_entity(entity, route_labels):
 
 
 def keep_newest(vehicles, parsed):
-    """Insert parsed into vehicles, keeping the newer entry per vehicle_id."""
     key = str(parsed["vehicle_id"])
     if key not in vehicles or parsed["_ts"] >= vehicles[key]["_ts"]:
         vehicles[key] = parsed
 
 
 def _stop_time_event(event):
-    """Return (delay, utc time string) for a StopTimeEvent, or (None, None) when unset."""
     delay = event.delay if event.HasField("delay") else None
     at = _utc(event.time) if event.HasField("time") else None
     return delay, at
 
 
 def _on_time(effective_delay, stop_schedule_relationship, trip_schedule_relationship, early_seconds, late_seconds):
-    """None on a skipped stop or a canceled trip: a flag there would poison avg(on_time)."""
     if effective_delay is None:
         return None
     if stop_schedule_relationship != "SCHEDULED":
@@ -106,7 +91,6 @@ def _on_time(effective_delay, stop_schedule_relationship, trip_schedule_relation
 
 
 def build_trip_update_rows(entity, route_labels, early_seconds, late_seconds):
-    """Map one FeedEntity carrying a TripUpdate to rows, one per stop_time_update."""
     if not entity.HasField("trip_update"):
         return []
 
@@ -173,14 +157,12 @@ def _active_from(periods):
 
 
 def _active_to(periods):
-    """None if there are no periods, or any period lacks an end: open-ended means no end."""
     if not periods or any(not period.HasField("end") for period in periods):
         return None
     return _utc(max(period.end for period in periods))
 
 
 def build_alert_row(entity):
-    """Map one FeedEntity carrying an Alert to a row, or None without an alert."""
     if not entity.HasField("alert"):
         return None
 

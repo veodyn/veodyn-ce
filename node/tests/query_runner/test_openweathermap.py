@@ -55,9 +55,6 @@ class TestOpenWeatherMap(TestCase):
         self.assertEqual(data["rows"][0]["units"], "metric")
 
     def test_missing_app_id_fails_before_any_request(self):
-        # A pre-existing row saved before app_id became required can still
-        # have it empty: this must fail as configuration, not as a live
-        # request carrying an empty appId to OpenWeatherMap.
         runner = OpenWeatherMap({})
         with patch("redash.query_runner.openweathermap.requests.get") as get:
             data, error = runner.run_query(
@@ -86,9 +83,6 @@ class TestOpenWeatherMap(TestCase):
         get.assert_called_once()
 
     def test_missing_base_url_fails_before_any_request(self):
-        # A pre-existing row saved before base_url became required can still
-        # have it empty; this must fail as configuration rather than sending
-        # a malformed request built from an empty base URL.
         runner = OpenWeatherMap({"app_id": "owm-key", "base_url": ""})
         with patch("redash.query_runner.openweathermap.requests.get") as get:
             data, error = runner.run_query(
@@ -100,8 +94,6 @@ class TestOpenWeatherMap(TestCase):
         get.assert_not_called()
 
     def test_null_island_coordinates_reach_the_request(self):
-        # Numeric 0 is a valid latitude/longitude (the equator, the prime
-        # meridian): it must not be rejected as if it were missing.
         with patch(
             "redash.query_runner.openweathermap.requests.get", return_value=mock_response(SAMPLE_WEATHER)
         ) as get:

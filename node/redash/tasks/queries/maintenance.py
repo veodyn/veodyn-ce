@@ -118,14 +118,6 @@ def refresh_queries():
 
 
 def cleanup_query_results():
-    """
-    Job to cleanup unused query results -- such that no query links to them anymore, and older than
-    settings.QUERY_RESULTS_CLEANUP_MAX_AGE (a week by default, so it's less likely to be open in someone's browser and be used).
-
-    Each time the job deletes only settings.QUERY_RESULTS_CLEANUP_COUNT (100 by default) query results so it won't choke
-    the database in case of many such results.
-    """
-
     logger.info(
         "Running query results clean up (removing maximum of %d unused results, that are %d days old or more)",
         settings.QUERY_RESULTS_CLEANUP_COUNT,
@@ -141,9 +133,6 @@ def cleanup_query_results():
 
 
 def remove_ghost_locks():
-    """
-    Removes query locks that reference a non existing RQ job.
-    """
     keys = redis_connection.keys("query_hash_job:*")
     locks = {k: redis_connection.get(k) for k in keys}
     jobs = list(rq_job_ids())
@@ -191,9 +180,6 @@ def refresh_schema(data_source_id):
 
 
 def refresh_schemas():
-    """
-    Refreshes the data sources schemas.
-    """
     blacklist = [int(ds_id) for ds_id in redis_connection.smembers("data_sources:schema:blacklist") if ds_id]
     global_start_time = time.time()
 

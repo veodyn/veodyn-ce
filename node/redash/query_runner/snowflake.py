@@ -91,7 +91,6 @@ class Snowflake(BaseSQLQueryRunner):
         region = self.configuration.get("region")
         account = self.configuration["account"]
 
-        # for us-west we don't need to pass a region (and if we do, it fails to connect)
         if region == "us-west":
             region = None
 

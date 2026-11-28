@@ -86,10 +86,6 @@ class TestVisualizationShareResourcePost(BaseTestCase):
         self.assertIsNone(models.ApiKey.get_by_object(vis))
 
     def test_sharing_twice_returns_the_same_token_and_leaves_one_key(self):
-        # The default path for embeds, not an edge case: nothing the dialog
-        # reads carried the token until the query is refetched, so a second
-        # click is what a user does. Every extra key it minted would have been
-        # a live external link revocation could not reach.
         self.factory.grant_permission("publish_visualization")
         vis = self.factory.create_visualization()
         models.db.session.commit()
@@ -153,10 +149,6 @@ class TestVisualizationShareResourceDelete(BaseTestCase):
         self.assertIsNone(models.ApiKey.get_by_object(vis))
 
     def test_leaves_no_active_key_behind(self):
-        # A visualization can only carry one active key now, because the
-        # database refuses a second one. The pair a pre-migration database can
-        # still be holding is covered where deactivate_for_object lives, in
-        # tests/models/test_api_keys.py.
         self.factory.grant_permission("publish_visualization")
         vis = self.factory.create_visualization()
         stale = self.factory.create_api_key(object=vis, active=False)
@@ -279,10 +271,6 @@ class TestPublicVisualizationResource(BaseTestCase):
         self.assertEqual(event["object_id"], vis.id)
 
     def test_404s_a_token_left_behind_by_a_deleted_visualization(self):
-        # The generic foreign key has no cascade, so the row is deleted out
-        # from under the key. Resolving that as ok would hand the serializer
-        # nothing and answer 500, which is both an error page where every other
-        # refusal is a 404 and a signal that the token was real.
         vis, api_key = self.create_shared_visualization()
         models.db.session.delete(vis)
         models.db.session.commit()
@@ -295,12 +283,6 @@ class TestPublicVisualizationResource(BaseTestCase):
 
 
 class TestQueryReadBackOfShareToken(BaseTestCase):
-    """QueryResource.get attaches each visualization's live share token, and
-    only for a caller who could mint or revoke it (an admin, or the parent
-    query's owner). The embed dialog reads the token back from there; while
-    nothing served it, every open offered Create, and the idempotent re-share
-    cleared whatever expiry the link carried."""
-
     def test_the_owner_reads_the_token_back(self):
         vis = self.factory.create_visualization()
         api_key = self.factory.create_api_key(object=vis)

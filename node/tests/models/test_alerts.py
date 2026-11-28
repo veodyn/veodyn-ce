@@ -124,10 +124,6 @@ class TestAlertEvaluate(BaseTestCase):
         self.assertEqual(alert.evaluate(), Alert.UNKNOWN_STATE)
 
     def test_evaluates_correctly_with_last_selector(self):
-        # Three rows on purpose. The obvious two-row fixture makes `last` and
-        # `max` return the same number, so an implementation that aliased one to
-        # the other would pass. Against a threshold of "2": first=1 OK, min=1 OK,
-        # max=3 OK, last=2 TRIGGERED. Only `last` triggers.
         results = {
             "rows": [{"foo": 1}, {"foo": 3}, {"foo": 2}],
             "columns": [{"name": "foo", "type": "INTEGER"}],
@@ -142,11 +138,6 @@ class TestAlertEvaluate(BaseTestCase):
             self.assertEqual(alert.evaluate(), Alert.OK_STATE, selector)
 
     def test_last_selector_returns_unknown_for_a_string_column(self):
-        # The rows differ on purpose. An all-string fixture gives UNKNOWN whether
-        # the first row or the last one is read, so it would pass against the old
-        # code too and prove nothing about the selector. A numeric first row and a
-        # string last row separate them: reading the first compares 5 against 1
-        # and answers OK, reading the last cannot compare at all.
         results = {
             "rows": [{"foo": 5}, {"foo": "test"}],
             "columns": [{"name": "foo", "type": "STRING"}],
@@ -157,16 +148,6 @@ class TestAlertEvaluate(BaseTestCase):
         self.assertEqual(alert.evaluate(), Alert.UNKNOWN_STATE)
 
     def test_min_and_max_now_read_a_boolean_column_the_way_first_does(self):
-        # A deliberate behaviour change, recorded rather than hidden. The old
-        # min/max loop coerced every cell with float(), so a boolean column
-        # reached next_state as 0.0 or 1.0, and comparing it against "false"
-        # answered UNKNOWN (float("false") raises). Returning the stored cell
-        # sends the bool itself, which next_state renders as "false"/"true" and
-        # compares as a string, so this now TRIGGERS.
-        #
-        # The new answer is also the consistent one: the first and last
-        # selectors have always returned the raw cell, so booleans already
-        # behaved this way for them. min/max were the odd ones out.
         results = {
             "rows": [{"foo": False}, {"foo": True}],
             "columns": [{"name": "foo", "type": "BOOLEAN"}],
@@ -180,30 +161,18 @@ class TestAlertEvaluate(BaseTestCase):
         self.assertEqual(alert.evaluate(), Alert.TRIGGERED_STATE)
 
     def test_a_column_missing_from_the_last_row_does_not_raise(self):
-        # The old guard tested `column in rows[0]` and then let the selector
-        # index a different row, so a ragged result raised KeyError out of
-        # evaluate(): the surrounding try catches only ValueError, so it escaped
-        # into the alert job rather than answering UNKNOWN.
         results = {"rows": [{"foo": 1}, {"bar": 2}], "columns": [{"name": "foo", "type": "INTEGER"}]}
         alert = self.create_alert(results)
         alert.options["selector"] = "last"
         self.assertEqual(alert.evaluate(), Alert.UNKNOWN_STATE)
 
     def test_a_column_present_only_in_the_last_row_is_read(self):
-        # The mirror. Guarding on the first row alone reported UNKNOWN for a
-        # value the selector could see perfectly well.
         results = {"rows": [{"bar": 1}, {"foo": 2}], "columns": [{"name": "foo", "type": "INTEGER"}]}
         alert = self.create_alert(results, value="2")
         alert.options["selector"] = "last"
         self.assertEqual(alert.evaluate(), Alert.TRIGGERED_STATE)
 
     def test_a_value_exactly_on_the_threshold_is_ok_under_strict_less_than(self):
-        # This boundary is a contract, not an accident. veodyn-api's
-        # kpi_eval.status_for_value breaches a higher-is-better KPI on
-        # `value < breached`, so exactly-at-breached is NOT breached, and the
-        # derived alert relies on Redash's "<" agreeing. If this ever becomes
-        # "<=", the two halves disagree at the boundary and a KPI reads on-track
-        # while its alert says triggered.
         results = {"rows": [{"foo": 5}], "columns": [{"name": "foo", "type": "INTEGER"}]}
         alert = self.create_alert(results, value="5")
         alert.options["selector"] = "last"
@@ -287,14 +256,6 @@ class TestAlertRenderTemplate(BaseTestCase):
         self.assertMultiLineEqual(result, textwrap.dedent(expected))
 
     def test_query_result_value_follows_the_selector(self):
-        # render_template built QUERY_RESULT_VALUE from rows[0] unconditionally,
-        # which already misreported every min and max alert. Under `last` it
-        # would mean an alert fires correctly on the newest reading and then
-        # tells the recipient the oldest one.
-        #
-        # Four rows chosen so first, last, min and max are four DIFFERENT
-        # numbers. The obvious [1, 3, 2] fixture has min == first, so a renderer
-        # that still returned row one would have passed the min case.
         results = {
             "rows": [{"foo": 5}, {"foo": 9}, {"foo": 2}, {"foo": 7}],
             "columns": [{"name": "foo", "type": "INTEGER"}],
@@ -305,27 +266,15 @@ class TestAlertRenderTemplate(BaseTestCase):
             self.assertEqual(alert.render_template("{{QUERY_RESULT_VALUE}}"), expected, selector)
 
     def test_a_nested_cell_does_not_break_the_notification(self):
-        # min/max order the cells with float(), and float([]) raises TypeError,
-        # not ValueError. Rendering never coerced the column before this change,
-        # so an uncaught TypeError here would fail the whole notification for a
-        # query whose result merely contains a nested value, which a JSON data
-        # source produces routinely. The message goes out with an empty value.
         results = {
             "rows": [{"foo": [1, 2]}, {"foo": 3}],
             "columns": [{"name": "foo", "type": "STRING"}],
         }
         alert = self.create_alert(results)
         alert.options["selector"] = "max"
-        # "None", not "": mustache renders a None context value as the string,
-        # and that is the behaviour a missing column already had here, so this
-        # asserts the established answer rather than a nicer one. What matters
-        # is that render_template RETURNS at all.
         self.assertEqual(alert.render_template("{{QUERY_RESULT_VALUE}}"), "None")
         self.assertEqual(alert.evaluate(), Alert.UNKNOWN_STATE)
 
-        # `first` reads the cell without ordering anything, so it never coerces
-        # and the nested value reaches the template intact. Only min and max
-        # have to survive a cell they cannot compare.
         alert.options["selector"] = "first"
         self.assertEqual(alert.render_template("{{QUERY_RESULT_VALUE}}"), "[1, 2]")
 

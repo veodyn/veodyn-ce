@@ -16,10 +16,6 @@ class TestRefreshQuery(BaseTestCase):
         self.assertEqual(metadata, {"query_id": query.id, "user_id": query.user_id})
 
     def test_enqueues_outdated_queries_for_sqlquery(self):
-        """
-        refresh_queries() launches an execution task for each query returned
-        from Query.outdated_queries().
-        """
         query1 = self.factory.create_query(options={"apply_auto_limit": True})
         query2 = self.factory.create_query(
             query_text="select 42;",
@@ -51,10 +47,6 @@ class TestRefreshQuery(BaseTestCase):
             )
 
     def test_enqueues_outdated_queries_for_non_sqlquery(self):
-        """
-        refresh_queries() launches an execution task for each query returned
-        from Query.outdated_queries().
-        """
         ds = self.factory.create_data_source(group=self.factory.org.default_group, type="prometheus")
         query1 = self.factory.create_query(data_source=ds, options={"apply_auto_limit": True})
         query2 = self.factory.create_query(query_text="select 42;", data_source=ds, options={"apply_auto_limit": True})
@@ -83,10 +75,6 @@ class TestRefreshQuery(BaseTestCase):
             )
 
     def test_doesnt_enqueue_outdated_queries_for_paused_data_source_for_sqlquery(self):
-        """
-        refresh_queries() does not launch execution tasks for queries whose
-        data source is paused.
-        """
         query = self.factory.create_query(options={"apply_auto_limit": True})
         oq = staticmethod(lambda: [query])
         query.data_source.pause()
@@ -110,10 +98,6 @@ class TestRefreshQuery(BaseTestCase):
     def test_doesnt_enqueue_outdated_queries_for_paused_data_source_for_non_sqlquery(
         self,
     ):
-        """
-        refresh_queries() does not launch execution tasks for queries whose
-        data source is paused.
-        """
         ds = self.factory.create_data_source(group=self.factory.org.default_group, type="prometheus")
         query = self.factory.create_query(data_source=ds, options={"apply_auto_limit": True})
         oq = staticmethod(lambda: [query])
@@ -136,9 +120,6 @@ class TestRefreshQuery(BaseTestCase):
                 )
 
     def test_enqueues_parameterized_queries_for_sqlquery(self):
-        """
-        Scheduled queries with parameters use saved values.
-        """
         query = self.factory.create_query(
             query_text="select {{n}}",
             options={
@@ -166,9 +147,6 @@ class TestRefreshQuery(BaseTestCase):
             )
 
     def test_enqueues_parameterized_queries_for_non_sqlquery(self):
-        """
-        Scheduled queries with parameters use saved values.
-        """
         ds = self.factory.create_data_source(group=self.factory.org.default_group, type="prometheus")
         query = self.factory.create_query(
             query_text="select {{n}}",
@@ -198,9 +176,6 @@ class TestRefreshQuery(BaseTestCase):
             )
 
     def test_doesnt_enqueue_parameterized_queries_with_invalid_parameters(self):
-        """
-        Scheduled queries with invalid parameters are skipped.
-        """
         query = self.factory.create_query(
             query_text="select {{n}}",
             options={
@@ -209,7 +184,7 @@ class TestRefreshQuery(BaseTestCase):
                         "global": False,
                         "type": "text",
                         "name": "n",
-                        "value": 42,  # <-- should be text!
+                        "value": 42,
                         "title": "n",
                     }
                 ],
@@ -224,9 +199,6 @@ class TestRefreshQuery(BaseTestCase):
     def test_doesnt_enqueue_parameterized_queries_with_dropdown_queries_that_are_detached_from_data_source(
         self,
     ):
-        """
-        Scheduled queries with a dropdown parameter which points to a query that is detached from its data source are skipped.
-        """
         query = self.factory.create_query(
             query_text="select {{n}}",
             options={

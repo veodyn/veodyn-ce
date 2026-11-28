@@ -28,13 +28,13 @@ def guess_type_from_string(string_value):
         int(string_value)
         return TYPE_INTEGER
     except (ValueError, OverflowError):
-        pass  # silent-ok: falls through to the next type probe
+        pass
 
     try:
         float(string_value)
         return TYPE_FLOAT
     except (ValueError, OverflowError):
-        pass  # silent-ok: falls through to the next type probe
+        pass
 
     if str(string_value).lower() in ("true", "false"):
         return TYPE_BOOLEAN
@@ -43,6 +43,6 @@ def guess_type_from_string(string_value):
         parser.parse(string_value)
         return TYPE_DATETIME
     except (ValueError, OverflowError):
-        pass  # silent-ok: falls through to the string default
+        pass
 
     return TYPE_STRING

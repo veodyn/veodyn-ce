@@ -115,7 +115,6 @@ api = ApiExt()
 
 @api.representation("application/json")
 def json_representation(data, code, headers=None):
-    # Flask-Restful checks only for flask.Response but flask-login uses werkzeug.wrappers.Response
     if isinstance(data, Response):
         return data
     resp = make_response(json_dumps(data), code)
@@ -139,8 +138,6 @@ api.add_org_resource(
 api.add_org_resource(AlertListResource, "/api/alerts", endpoint="alerts")
 
 api.add_org_resource(DashboardListResource, "/api/dashboards", endpoint="dashboards")
-# Ahead of the /<dashboard_id> rule, the way /api/queries/archive is registered
-# ahead of /api/queries/<query_id>, so "archive" is never read as an id.
 api.add_org_resource(DashboardArchiveResource, "/api/dashboards/archive", endpoint="dashboards_archive")
 api.add_org_resource(DashboardResource, "/api/dashboards/<dashboard_id>", endpoint="dashboard")
 api.add_org_resource(

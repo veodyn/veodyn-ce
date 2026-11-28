@@ -130,8 +130,6 @@ class TestGroupResourcePostPermissions(BaseTestCase):
         self.assertEqual(Group.query.get(group.id).permissions, ["view_query"])
 
     def test_keeps_a_permission_the_group_already_had(self):
-        # A group can predate the catalog. Re-saving it must not 400, or the
-        # admin client can never rename it again.
         group = self.factory.create_group(permissions=["view_dashboard"])
         db.session.commit()
 
@@ -156,9 +154,6 @@ class TestGroupResourcePostPermissions(BaseTestCase):
         self.assertEqual(Group.query.get(group.id).permissions, ["view_query"])
 
     def test_sets_permissions_on_a_builtin_group(self):
-        # Granting a product permission to everyone means granting it on the
-        # builtin default group, so this is deliberately allowed while renaming
-        # a builtin group stays refused.
         response = self.update(
             self.factory.default_group,
             self.factory.default_group.permissions + ["no_export_data"],
@@ -174,8 +169,6 @@ class TestGroupResourcePostPermissions(BaseTestCase):
         self.assertIn("admin", Group.query.get(self.factory.admin_group.id).permissions)
 
     def test_refuses_the_builtin_admin_group_even_when_another_group_has_admin(self):
-        # The builtin admin group is the one Redash guarantees exists, so it is
-        # refused on its own account and not only as the last admin standing.
         self.factory.create_group(permissions=["admin"])
         db.session.commit()
 
@@ -185,9 +178,6 @@ class TestGroupResourcePostPermissions(BaseTestCase):
         self.assertIn("admin", Group.query.get(self.factory.admin_group.id).permissions)
 
     def test_refuses_to_strip_admin_from_the_only_group_that_has_it(self):
-        # The builtin admin group normally guarantees a route to admin, and it
-        # is guarded above. Take "admin" off it directly so the regular group
-        # under test is genuinely the last one holding it.
         group = self.factory.create_group(permissions=["admin"])
         db.session.commit()
         admin = self.factory.create_user(group_ids=[group.id])

@@ -1,14 +1,3 @@
-"""Invite, reset and verify tokens: purpose-scoped, and dead once used.
-
-All three used to be the same string, signed with no salt and validated by age
-alone. So a verification link mailed to a user was a password-reset credential,
-and a reset link stayed live for its full seven days after the password had
-already been set.
-
-The happy-path cases at the bottom are the most important ones here. Everything
-else tightens account recovery; those are what show it still works.
-"""
-
 from redash.authentication.account import (
     INVITE_SALT,
     invite_token,
@@ -28,14 +17,6 @@ def token_from(link):
 
 
 class JsonTokenTestCase(BaseTestCase):
-    """BaseTestCase.post_request sends form data.
-
-    The /api/invite and /api/reset handlers read request.get_json(force=True),
-    which returns None for a form body, so a form POST reaches them with no
-    password and answers 400 for that reason instead of the one under test.
-    Every 400 here would have been a false pass.
-    """
-
     def post_json(self, path, payload):
         return self.client.post(
             "/{}{}".format(self.factory.org.slug, path),
@@ -46,7 +27,6 @@ class JsonTokenTestCase(BaseTestCase):
 
 class TestTokenPurposeIsScoped(BaseTestCase):
     def test_a_verify_token_is_not_a_reset_credential(self):
-        """The replay the missing salt allowed."""
         user = self.factory.create_user(is_invitation_pending=False)
         token = token_from(verify_link_for_user(user))
 
@@ -71,7 +51,6 @@ class TestTokenPurposeIsScoped(BaseTestCase):
         self.assertEqual(400, response.status_code)
 
     def test_a_reset_token_still_works_on_the_reset_path(self):
-        """The other direction, so the salts are not simply refusing everything."""
         user = self.factory.create_user(is_invitation_pending=False)
         token = token_from(reset_link_for_user(user))
 
@@ -91,7 +70,6 @@ class TestTokenDiesOnUse(JsonTokenTestCase):
         replay = self.post_json("/api/reset/{}".format(token), {"password": "somethingelse"})
 
         self.assertEqual(400, replay.status_code)
-        # And the replay did not change anything on the way to being refused.
         self.assertTrue(User.query.get(user.id).verify_password(NEW_PASSWORD))
 
     def test_an_invite_token_is_refused_after_the_invite_is_accepted(self):
@@ -109,7 +87,6 @@ class TestTokenDiesOnUse(JsonTokenTestCase):
 
 class TestJsonEndpointGuards(JsonTokenTestCase):
     def test_post_refuses_an_already_accepted_invitation(self):
-        """The guard the JSON POST dropped. Its own GET sibling always had it."""
         user = self.factory.create_user(is_invitation_pending=False)
         token = invite_token(user, salt=INVITE_SALT)
 
@@ -118,7 +95,6 @@ class TestJsonEndpointGuards(JsonTokenTestCase):
         self.assertEqual(400, response.status_code)
 
     def test_get_answers_400_for_an_already_accepted_invitation(self):
-        """Not 500. json_response takes one argument and this branch passed two."""
         user = self.factory.create_user(is_invitation_pending=False)
         token = invite_token(user, salt=INVITE_SALT)
 
@@ -151,12 +127,6 @@ class TestJsonEndpointGuards(JsonTokenTestCase):
 
 
 class TestAccountRecoveryStillWorks(JsonTokenTestCase):
-    """The cases that stand between this hardening and a broken recovery flow.
-
-    Each completes a whole flow and then proves the password by using it, rather
-    than asserting on an intermediate response.
-    """
-
     def test_a_fresh_invite_sets_a_password(self):
         user = self.factory.create_user(is_invitation_pending=True)
         token = invite_token(user, salt=INVITE_SALT)

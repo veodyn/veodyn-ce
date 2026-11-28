@@ -1,14 +1,3 @@
-"""POST /api/events is open to any authenticated user, and has to stay that way.
-
-The browser posts page views there on every navigation, so locking the route
-would end the product's own analytics. What must not stay open is the ability to
-write a row an auditor would read as the server's own: this fork made the events
-table the record of privilege changes (handlers/groups.py "change_permissions",
-handlers/dashboards.py and handlers/visualizations.py "activate_api_key" /
-"deactivate_api_key") and of every anonymous read of a shared link
-(handlers/base.record_public_read).
-"""
-
 import time
 from unittest.mock import patch
 
@@ -20,13 +9,10 @@ from tests import BaseTestCase
 
 
 def recorded(task):
-    """The event payloads handed to the RQ job, in order."""
     return [call[0][0] for call in task.delay.call_args_list]
 
 
 class TestEventsResourcePageViews(BaseTestCase):
-    """The path client/app/services/recordEvent.js actually uses."""
-
     def test_records_the_batch_the_client_posts(self):
         batch = [
             {
@@ -109,9 +95,6 @@ class TestEventsResourceForgery(BaseTestCase):
         self.assertIs(events[0]["client_submitted"], True)
 
     def test_a_forged_public_read_stays_distinguishable(self):
-        """A public read is action "view" on a dashboard, which is also a real
-        client page view, so it cannot be refused by name. The marker is what
-        separates the two."""
         rv, events = self.post_events(
             [
                 {
@@ -138,14 +121,6 @@ class TestEventsResourceForgery(BaseTestCase):
 
 
 class TestServerRecordedEventsAreStamped(BaseTestCase):
-    """Absence of the marker cannot mean "the server wrote this".
-
-    Every row written before the marker existed lacks it, so a reader that
-    treats a missing marker as proof of a server write is reading every
-    historical page view, and every historical forgery, as the server's own.
-    The server has to say so explicitly for the claim to mean anything.
-    """
-
     def test_a_permission_change_is_stamped_as_server_recorded(self):
         admin = self.factory.create_admin()
         group = self.factory.create_group(permissions=["view_query"])
@@ -181,9 +156,6 @@ class TestServerRecordedEventsAreStamped(BaseTestCase):
         self.assertIs(recorded(task)[0]["client_submitted"], False)
 
     def test_a_login_is_stamped_as_server_recorded(self):
-        # authentication.log_user_logged_in enqueues the task itself rather than
-        # going through handlers.base.record_event, so it needs its own stamp
-        # and its own guard.
         with self.app.test_request_context("/"):
             with patch("redash.authentication.record_event") as task:
                 log_user_logged_in(self.app, self.factory.user)
@@ -214,20 +186,12 @@ class TestSerializeEvent(BaseTestCase):
         self.assertIs(serialize_event(self.record(client_submitted=False))["client_submitted"], False)
 
     def test_never_reports_an_unstamped_legacy_row_as_server_recorded(self):
-        # The regression this file exists for. Every row written before the
-        # stamp carries no marker at all, and reading that as "the server wrote
-        # it" launders every historical page view, and any historical forgery,
-        # into the audit trail as trusted.
         legacy = serialize_event(self.record())["client_submitted"]
 
         self.assertIsNot(legacy, False)
         self.assertIsNone(legacy)
 
     def test_reports_a_marker_it_cannot_read_as_unknown(self):
-        # Before the client route stamped anything, whatever the browser posted
-        # landed in additional_properties verbatim, so a legacy row can carry
-        # any value at all under this key. Only the two booleans the server
-        # writes are provenance; anything else is unknown.
         for junk in ("false", "server", 0, [], {}):
             with self.subTest(junk=junk):
                 self.assertIsNone(serialize_event(self.record(client_submitted=junk))["client_submitted"])

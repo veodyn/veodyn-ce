@@ -40,9 +40,6 @@ class QueryExecutorTests(BaseTestCase):
         self.assertIn("user_id: {}".format(identity), runner.call_args[0][0])
 
     def test_success(self, _):
-        """
-        ``execute_query`` invokes the query runner and stores a query result.
-        """
         with patch.object(PostgreSQL, "run_query") as qr:
             query_result_data = {"columns": [], "rows": []}
             qr.return_value = (query_result_data, None)
@@ -52,9 +49,6 @@ class QueryExecutorTests(BaseTestCase):
             self.assertEqual(result.data, query_result_data)
 
     def test_success_scheduled(self, _):
-        """
-        Scheduled queries remember their latest results.
-        """
         q = self.factory.create_query(query_text="SELECT 1, 2", schedule={"interval": 300})
         with patch.object(PostgreSQL, "run_query") as qr:
             qr.return_value = (
@@ -79,9 +73,6 @@ class QueryExecutorTests(BaseTestCase):
             self.assertEqual(q.latest_query_data, result)
 
     def test_failure_scheduled(self, _):
-        """
-        Scheduled queries that fail have their failure recorded.
-        """
         q = self.factory.create_query(query_text="SELECT 1, 2", schedule={"interval": 300})
         with patch.object(PostgreSQL, "run_query") as qr:
             qr.side_effect = ValueError("broken")
@@ -107,9 +98,6 @@ class QueryExecutorTests(BaseTestCase):
             self.assertEqual(q.schedule_failures, 2)
 
     def test_success_after_failure(self, _):
-        """
-        Query execution success resets the failure counter.
-        """
         q = self.factory.create_query(query_text="SELECT 1, 2", schedule={"interval": 300})
         with patch.object(PostgreSQL, "run_query") as qr:
             qr.side_effect = ValueError("broken")
@@ -144,9 +132,6 @@ class QueryExecutorTests(BaseTestCase):
             self.assertEqual(q.schedule_failures, 0)
 
     def test_adhoc_success_after_scheduled_failure(self, _):
-        """
-        Query execution success resets the failure counter, even if it runs as an adhoc query.
-        """
         q = self.factory.create_query(query_text="SELECT 1, 2", schedule={"interval": 300})
         with patch.object(PostgreSQL, "run_query") as qr:
             qr.side_effect = ValueError("broken")

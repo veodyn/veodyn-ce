@@ -68,7 +68,6 @@ class TestQueryResourceGet(BaseTestCase):
         self.assertEqual(rv.status_code, 200)
         self.assertEqual(len(rv.json["results"]), 2)
 
-        # test the old search API and that it redirects to the new one
         rv = self.make_request("get", "/api/queries/search?q=stronger")
         self.assertEqual(rv.status_code, 301)
         self.assertIn("/api/queries?q=stronger", rv.headers["Location"])

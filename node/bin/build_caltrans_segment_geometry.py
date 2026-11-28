@@ -1,4 +1,105 @@
-"""Offline geometry builder for the `caltrans_atms` connector.
+import argparse
+import json
+import os
+import sys
+from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from caltrans_segment_matching import (  # noqa: E402
+    direction_coverage,
+    has_continuity_break,
+    index_shn_lines,
+)
+from caltrans_segment_matching import (  # noqa: E402
+    select_shn_segments as _select_shn_segments,
+)
+
+
+def load_stations(path):
+    with open(path) as fh:
+        return json.load(fh)
+
+
+def group_stations(stations):
+    groups = defaultdict(list)
+    for s in stations:
+        groups[(s["route"], s["direction"])].append(s)
+    for key in groups:
+        groups[key].sort(key=lambda s: s["postmile"])
+    return groups
+
+
+def _dist2(a, b):
+    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+
+
+def concatenate_segments(selected):
+    coords = []
+    for seg in selected:
+        points = [list(p) for p in seg["coords"]]
+        if not points:
+            continue
+        if coords and _dist2(coords[-1], points[-1]) < _dist2(coords[-1], points[0]):
+            points = list(reversed(points))
+        for point in points:
+            if coords and _dist2(coords[-1], point) < 1e-14:
+                continue
+            coords.append(point)
+    return coords
+
+
+def build_features(stations, shn_by_route):
+    features = []
+    skipped = []
+    for (route, direction), group in sorted(group_stations(stations).items()):
+        for a, b in zip(group, group[1:]):
+            lo, hi = sorted((a["postmile"], b["postmile"]))
+            midpoint = ((a["lon"] + b["lon"]) / 2, (a["lat"] + b["lat"]) / 2)
+            selected = _select_shn_segments(shn_by_route, route, direction, lo, hi, midpoint)
+            coords = concatenate_segments(selected) if selected else []
+            if len(coords) < 2 or has_continuity_break(coords):
+                skipped.append((a["vds_id"], b["vds_id"], route, direction))
+                continue
+            features.append(
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "id": f"{a['vds_id']}__{b['vds_id']}",
+                        "vds_id_from": a["vds_id"],
+                        "vds_id_to": b["vds_id"],
+                        "route": route,
+                        "direction": direction,
+                        "postmile_start": lo,
+                        "postmile_end": hi,
+                    },
+                    "geometry": {"type": "LineString", "coordinates": coords},
+                }
+            )
+    return features, skipped
+
+
+def write_output(out_dir, layer_id, title, features):
+    os.makedirs(out_dir, exist_ok=True)
+    filename = f"{layer_id}.geojson"
+    manifest = {
+        layer_id: {
+            "file": filename,
+            "title": title,
+            "geometry": "LineString",
+            "group": "freeway",
+            "properties": ["id", "route", "direction"],
+        }
+    }
+    with open(os.path.join(out_dir, "manifest.json"), "w") as fh:
+        json.dump(manifest, fh, indent=2)
+    with open(os.path.join(out_dir, filename), "w") as fh:
+        json.dump({"type": "FeatureCollection", "features": features}, fh)
+    return manifest
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="""Offline geometry builder for the `caltrans_atms` connector.
 
 Joins a `caltrans_atms` stations snapshot to Caltrans' own State Highway
 Network (SHN) Lines by `route` + `direction` + `postmile`, producing a
@@ -63,127 +164,7 @@ Algorithm (spec "Offline geometry builder" section):
 Postmile-interpolated exact-cut geometry (trimming a segment's ends to the
 station's own postmile rather than using the whole pre-cut SHN segment) is
 explicitly out of scope for v1, pre-cut segment concatenation is the bar.
-"""
-
-import argparse
-import json
-import os
-import sys
-from collections import defaultdict
-
-# Run as `python bin/build_caltrans_segment_geometry.py`, so the script's own
-# directory (bin/, not a package) is normally on sys.path automatically,
-# except when a test loads this file by path with importlib, which does not
-# add it. Adding it explicitly makes the sibling import work either way, the
-# same reason report_data_source_types.py adds the project root for its own
-# import.
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from caltrans_segment_matching import (  # noqa: E402
-    direction_coverage,
-    has_continuity_break,
-    index_shn_lines,
-)
-from caltrans_segment_matching import (  # noqa: E402
-    select_shn_segments as _select_shn_segments,
-)
-
-
-def load_stations(path):
-    with open(path) as fh:
-        return json.load(fh)
-
-
-def group_stations(stations):
-    groups = defaultdict(list)
-    for s in stations:
-        groups[(s["route"], s["direction"])].append(s)
-    for key in groups:
-        groups[key].sort(key=lambda s: s["postmile"])
-    return groups
-
-
-def _dist2(a, b):
-    return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
-
-
-def concatenate_segments(selected):
-    """Join selected SHN segments' coordinates into one LineString.
-
-    Each segment is oriented (reversed if needed) so its start connects to
-    the running line's current end, the source data's own per-feature
-    coordinate order is not assumed to already run start-to-end along the
-    route.
-    """
-    coords = []
-    for seg in selected:
-        points = [list(p) for p in seg["coords"]]
-        if not points:
-            continue
-        if coords and _dist2(coords[-1], points[-1]) < _dist2(coords[-1], points[0]):
-            points = list(reversed(points))
-        for point in points:
-            if coords and _dist2(coords[-1], point) < 1e-14:
-                continue
-            coords.append(point)
-    return coords
-
-
-def build_features(stations, shn_by_route):
-    features = []
-    skipped = []
-    for (route, direction), group in sorted(group_stations(stations).items()):
-        for a, b in zip(group, group[1:]):
-            lo, hi = sorted((a["postmile"], b["postmile"]))
-            midpoint = ((a["lon"] + b["lon"]) / 2, (a["lat"] + b["lat"]) / 2)
-            selected = _select_shn_segments(shn_by_route, route, direction, lo, hi, midpoint)
-            coords = concatenate_segments(selected) if selected else []
-            # Each candidate passed the midpoint check on its own, which does
-            # not guarantee the concatenated chain is actually continuous:
-            # see has_continuity_break's docstring for the real case this
-            # catches (two overlapping postmile logs on the same route).
-            if len(coords) < 2 or has_continuity_break(coords):
-                skipped.append((a["vds_id"], b["vds_id"], route, direction))
-                continue
-            features.append(
-                {
-                    "type": "Feature",
-                    "properties": {
-                        "id": f"{a['vds_id']}__{b['vds_id']}",
-                        "vds_id_from": a["vds_id"],
-                        "vds_id_to": b["vds_id"],
-                        "route": route,
-                        "direction": direction,
-                        "postmile_start": lo,
-                        "postmile_end": hi,
-                    },
-                    "geometry": {"type": "LineString", "coordinates": coords},
-                }
-            )
-    return features, skipped
-
-
-def write_output(out_dir, layer_id, title, features):
-    os.makedirs(out_dir, exist_ok=True)
-    filename = f"{layer_id}.geojson"
-    manifest = {
-        layer_id: {
-            "file": filename,
-            "title": title,
-            "geometry": "LineString",
-            "group": "freeway",
-            "properties": ["id", "route", "direction"],
-        }
-    }
-    with open(os.path.join(out_dir, "manifest.json"), "w") as fh:
-        json.dump(manifest, fh, indent=2)
-    with open(os.path.join(out_dir, filename), "w") as fh:
-        json.dump({"type": "FeatureCollection", "features": features}, fh)
-    return manifest
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+""", formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stations", required=True, help="Path to a JSON array of caltrans_atms stations rows.")
     parser.add_argument("--shn-lines", required=True, help="Path to a State Highway Network Lines GeoJSON file.")
     parser.add_argument("--out-dir", required=True, help="Directory to write manifest.json + the layer file into.")

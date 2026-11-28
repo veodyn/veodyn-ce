@@ -62,9 +62,6 @@ class TestFormatClickhouseDatetime(TestCase):
         self.assertEqual(schema.format_clickhouse_datetime(value), "2026-07-22 14:51:34.520")
 
     def test_tz_aware_datetime_is_normalized_to_utc_and_stripped(self):
-        # ClickHouse's JSONEachRow parser rejects the 'T' separator and any
-        # '+00:00'-style offset that Python's isoformat() would produce —
-        # the column's timezone is already fixed by its type.
         value = datetime(2026, 7, 22, 9, 51, 34, 520000, tzinfo=timezone(timedelta(hours=-5)))
         self.assertEqual(schema.format_clickhouse_datetime(value), "2026-07-22 14:51:34.520")
         self.assertNotIn("T", schema.format_clickhouse_datetime(value))

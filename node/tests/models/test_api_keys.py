@@ -73,9 +73,6 @@ class TestApiKeyResolveShareToken(BaseTestCase):
         self.assertEqual((api_key, None, "not_found"), self.resolve(api_key.api_key, object_cls=Visualization))
 
     def test_reports_not_found_for_a_key_belonging_to_another_org(self):
-        # The org comes from the slug in the route, so resolving on the token
-        # alone lets a link minted in one tenant be redeemed under another,
-        # under that other tenant's public-URL setting.
         other_org = self.factory.create_org()
         other_user = self.factory.create_user(org=other_org)
         dashboard = self.factory.create_dashboard(org=other_org, user=other_user)
@@ -85,10 +82,6 @@ class TestApiKeyResolveShareToken(BaseTestCase):
         self.assertEqual((api_key, None, "not_found"), self.resolve(api_key.api_key))
 
     def test_reports_not_found_when_the_key_and_its_object_disagree_on_the_org(self):
-        # Nothing ties api_keys.org_id to the org of the object the key points
-        # at, so the two can drift apart. The key's own org is what a read gets
-        # attributed to, so a key claiming a tenant its object does not belong
-        # to resolves to nothing rather than to whichever of the two is asked.
         other_org = self.factory.create_org()
         dashboard = self.factory.create_dashboard()
         api_key = self.factory.create_api_key(object=dashboard, org=other_org)
@@ -108,9 +101,6 @@ class TestApiKeyResolveShareToken(BaseTestCase):
         self.assertEqual(other_org.id, resolved.org_id)
 
     def test_reports_not_found_when_the_object_is_gone(self):
-        # The generic foreign key has no cascade, so a delete leaves the key
-        # behind. Answering ok here would hand the caller nothing to serialize,
-        # which is a 500 where every other refusal is a 404.
         dashboard = self.factory.create_dashboard()
         api_key = self.factory.create_api_key(object=dashboard)
         db.session.commit()
@@ -210,9 +200,6 @@ class TestApiKeyGetOrCreateForObject(BaseTestCase):
         self.assertNotEqual(existing.api_key, api_key.api_key)
 
     def test_re_reads_the_key_that_landed_when_the_insert_loses(self):
-        # Covers the unique index as a backstop rather than the lock: a caller
-        # that inserts without taking the lock still must not raise, because
-        # the row that landed is the token everyone has to agree on.
         dashboard = self.factory.create_dashboard()
         winner = self.factory.create_api_key(object=dashboard)
         db.session.commit()
@@ -240,13 +227,6 @@ class TestApiKeyGetOrCreateForObject(BaseTestCase):
 
 class TestApiKeyDeactivateForObject(BaseTestCase):
     def drop_the_active_key_index(self):
-        """Put the schema back the way a pre-migration database looks.
-
-        The partial unique index makes two active keys for one object
-        impossible to insert, which is its whole point. The code still has to
-        cope with the pair, because a database that has been running since
-        before minting was idempotent can be carrying one.
-        """
         db.session.execute(text("DROP INDEX {}".format(ACTIVE_KEY_INDEX)))
         db.session.commit()
 

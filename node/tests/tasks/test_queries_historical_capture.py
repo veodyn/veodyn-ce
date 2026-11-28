@@ -72,10 +72,6 @@ class HistoricalCaptureHookTests(BaseTestCase):
         self.assertFalse(capture.called)
 
     def test_does_not_fire_for_manual_run_with_adhoc_query_id(self, capture, _):
-        # An unsaved editor run sends the literal sentinel "adhoc" as its
-        # query_id (redash/handlers/query_results.py), not None. It is
-        # truthy, so a plain "is query_id set" check would let it through
-        # and downstream capture can't resolve "adhoc" to a query row.
         query = self._query_with_capture_enabled(capture_manual_runs=True)
         self._run_success(query, capture, scheduled_query_id=None, user_id=self.factory.user.id, query_id="adhoc")
         self.assertFalse(capture.called)

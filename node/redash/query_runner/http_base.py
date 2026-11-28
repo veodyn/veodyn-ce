@@ -53,22 +53,15 @@ class BaseHTTPQueryRunner(BaseQueryRunner):
             return None
 
     def get_response(self, url, auth=None, http_method="get", **kwargs):
-        # Get authentication values if not given
         if auth is None:
             auth = self.get_auth()
 
-        # Then call requests to get the response from the given endpoint
-        # URL optionally, with the additional requests parameters.
         error = None
         response = None
         try:
             response = requests_session.request(http_method, url, auth=auth, **kwargs)
-            # Raise a requests HTTP exception with the appropriate reason
-            # for 4xx and 5xx response status codes which is later caught
-            # and passed back.
             response.raise_for_status()
 
-            # Any other responses (e.g. 2xx and 3xx):
             if response.status_code != 200:
                 error = "{} ({}).".format(self.response_error, response.status_code)
 
@@ -80,9 +73,7 @@ class BaseHTTPQueryRunner(BaseQueryRunner):
             logger.exception(exc)
             error = "Can't query private addresses."
         except requests_or_advocate.RequestException as exc:
-            # Catch all other requests exceptions and return the error.
             logger.exception(exc)
             error = str(exc)
 
-        # Return response and error.
         return response, error

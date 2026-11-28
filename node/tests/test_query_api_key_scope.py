@@ -1,11 +1,3 @@
-"""Who receives a query's API key, and what that key reaches.
-
-A query API key is a permanent bearer credential. Two separate things were
-wrong: the serializer handed it to everyone who could see the query, and the
-principal it resolves to carries the query's DATA SOURCE groups, which
-satisfied any check asking about groups rather than about a specific object.
-"""
-
 from unittest.mock import patch
 
 from redash.models import db
@@ -15,8 +7,6 @@ DROPDOWN_VALUES = [{"name": "a", "value": "1"}]
 
 
 class TestQueryApiKeyDisclosure(BaseTestCase):
-    """The serializer must not hand the key to a plain viewer."""
-
     def get_query(self, query, user):
         return self.make_request("get", "/api/queries/{}".format(query.id), user=user)
 
@@ -27,8 +17,6 @@ class TestQueryApiKeyDisclosure(BaseTestCase):
         rv = self.get_query(query, viewer)
 
         self.assertEqual(200, rv.status_code)
-        # Absent, not empty. An empty string would still read as "there is a key
-        # here" to a client that only checks the field exists.
         self.assertNotIn("api_key", rv.json)
 
     def test_the_owner_still_receives_the_key(self):
@@ -49,7 +37,6 @@ class TestQueryApiKeyDisclosure(BaseTestCase):
         self.assertEqual(query.api_key, rv.json["api_key"])
 
     def test_the_list_endpoint_never_carries_keys(self):
-        """The owner's own list too: a list has no dialog to feed."""
         self.factory.create_query()
 
         rv = self.make_request("get", "/api/queries", user=self.factory.user)
@@ -60,7 +47,6 @@ class TestQueryApiKeyDisclosure(BaseTestCase):
             self.assertNotIn("api_key", serialized)
 
     def test_regenerating_returns_the_new_key(self):
-        """The one response whose whole purpose is to hand a key back."""
         query = self.factory.create_query()
         before = query.api_key
 
@@ -72,19 +58,8 @@ class TestQueryApiKeyDisclosure(BaseTestCase):
 
 
 class TestQueryApiKeyReach(BaseTestCase):
-    """A query's key must not read a sibling query's dropdown values.
-
-    dropdown_values is patched throughout: it needs a cached result to return
-    anything, and this is a test about the authorization decision in front of
-    it, not about what it computes. Without the patch both the allowed and the
-    refused case would fail the same way and the test would prove nothing.
-    """
-
     def setUp(self):
         super().setUp()
-        # One data source, so the two queries genuinely share groups. That is
-        # the whole mechanism: if they did not share, the old check would have
-        # refused anyway and the test would pass for the wrong reason.
         self.data_source = self.factory.create_data_source(group=self.factory.default_group)
         self.sibling = self.factory.create_query(data_source=self.data_source)
         db.session.add(self.sibling)
@@ -120,7 +95,6 @@ class TestQueryApiKeyReach(BaseTestCase):
 
     @patch("redash.handlers.query_results.dropdown_values", return_value=DROPDOWN_VALUES)
     def test_a_signed_in_user_with_access_is_unaffected(self, _):
-        """The refusal is aimed at API-key principals, not at people."""
         rv = self.make_request(
             "get",
             "/api/queries/{}/dropdowns/{}".format(self.query.id, self.sibling.id),

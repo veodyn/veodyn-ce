@@ -1,31 +1,3 @@
-# Copyright (c) 2012, Konsta Vesterinen
-#
-# All rights reserved.
-#
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions are met:
-#
-# * Redistributions of source code must retain the above copyright notice, this
-#   list of conditions and the following disclaimer.
-#
-# * Redistributions in binary form must reproduce the above copyright notice,
-#   this list of conditions and the following disclaimer in the documentation
-#   and/or other materials provided with the distribution.
-#
-# * The names of the contributors may not be used to endorse or promote products
-#   derived from this software without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
-# ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-# WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY DIRECT,
-# INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
-# BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-# LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
-# OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
-# ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
 from inspect import isclass
 
 import sqlalchemy as sa
@@ -49,16 +21,6 @@ def get_query_descriptor(query, entity, attr):
 
 
 def query_labels(query):
-    """
-    Return all labels for given SQLAlchemy query object.
-    Example::
-        query = session.query(
-            Category,
-            db.func.count(Article.id).label('articles')
-        )
-        query_labels(query)  # ['articles']
-    :param query: SQLAlchemy Query object
-    """
     return [
         entity._label_name for entity in query._entities if isinstance(entity, _ColumnEntity) and entity._label_name
     ]
@@ -78,22 +40,6 @@ def get_query_entity_by_alias(query, alias):
 
 
 def get_query_entities(query):
-    """
-    Return a list of all entities present in given SQLAlchemy query object.
-    Examples::
-        from sqlalchemy_utils import get_query_entities
-        query = session.query(Category)
-        get_query_entities(query)  # [<Category>]
-        query = session.query(Category.id)
-        get_query_entities(query)  # [<Category>]
-    This function also supports queries with joins.
-    ::
-        query = session.query(Category).join(Article)
-        get_query_entities(query)  # [<Category>, <Article>]
-    .. versionchanged: 0.26.7
-        This function now returns a list instead of generator
-    :param query: SQLAlchemy Query object
-    """
     exprs = [
         d["expr"] if is_labeled_query(d["expr"]) or isinstance(d["expr"], sa.Column) else d["entity"]
         for d in query.column_descriptions
@@ -118,21 +64,6 @@ def get_query_entity(expr):
 
 
 def get_mapper(mixed):
-    """
-    Return related SQLAlchemy Mapper for given SQLAlchemy object.
-    :param mixed: SQLAlchemy Table / Alias / Mapper / declarative model object
-    ::
-        from sqlalchemy_utils import get_mapper
-        get_mapper(User)
-        get_mapper(User())
-        get_mapper(User.__table__)
-        get_mapper(User.__mapper__)
-        get_mapper(sa.orm.aliased(User))
-        get_mapper(sa.orm.aliased(User.__table__))
-    Raises:
-        ValueError: if multiple mappers were found for given argument
-    .. versionadded: 0.26.1
-    """
     if isinstance(mixed, sa.orm.query._MapperEntity):
         mixed = mixed.expr
     elif isinstance(mixed, sa.Column):
@@ -180,14 +111,8 @@ def get_descriptor(entity, attr):
                         if c.key == attr:
                             return c
                 else:
-                    # If the property belongs to a class that uses
-                    # polymorphic inheritance we have to take into account
-                    # situations where the attribute exists in child class
-                    # but not in parent class.
                     return getattr(prop.parent.class_, attr)
             else:
-                # Handle synonyms, relationship properties and hybrid
-                # properties
                 if isinstance(entity, sa.orm.util.AliasedClass):
                     return getattr(entity, attr)
                 try:
@@ -253,58 +178,4 @@ class QuerySorter:
 
 
 def sort_query(query, *args, **kwargs):
-    """
-    Applies an sql ORDER BY for given query. This function can be easily used
-    with user-defined sorting.
-    The examples use the following model definition:
-    ::
-        import sqlalchemy as sa
-        from sqlalchemy import create_engine
-        from sqlalchemy.orm import sessionmaker
-        from sqlalchemy.ext.declarative import declarative_base
-        from sqlalchemy_utils import sort_query
-        engine = create_engine(
-            'sqlite:///'
-        )
-        Base = declarative_base()
-        Session = sessionmaker(bind=engine)
-        session = Session()
-        class Category(Base):
-            __tablename__ = 'category'
-            id = sa.Column(sa.Integer, primary_key=True)
-            name = sa.Column(sa.Unicode(255))
-        class Article(Base):
-            __tablename__ = 'article'
-            id = sa.Column(sa.Integer, primary_key=True)
-            name = sa.Column(sa.Unicode(255))
-            category_id = sa.Column(sa.Integer, sa.ForeignKey(Category.id))
-            category = sa.orm.relationship(
-                Category, primaryjoin=category_id == Category.id
-            )
-    1. Applying simple ascending sort
-    ::
-        query = session.query(Article)
-        query = sort_query(query, 'name')
-    2. Applying descending sort
-    ::
-        query = sort_query(query, '-name')
-    3. Applying sort to custom calculated label
-    ::
-        query = session.query(
-            Category, sa.func.count(Article.id).label('articles')
-        )
-        query = sort_query(query, 'articles')
-    4. Applying sort to joined table column
-    ::
-        query = session.query(Article).join(Article.category)
-        query = sort_query(query, 'category-name')
-    :param query:
-        query to be modified
-    :param sort:
-        string that defines the label or column to sort the query by
-    :param silent:
-        Whether or not to raise exceptions if unknown sort column
-        is passed. By default this is `True` indicating that no errors should
-        be raised for unknown columns.
-    """
     return QuerySorter(**kwargs)(query, *args)

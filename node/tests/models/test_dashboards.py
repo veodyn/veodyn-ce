@@ -7,8 +7,6 @@ class DashboardTest(BaseTestCase):
         dashboard = self.factory.create_dashboard(tags=tags)
         ds = self.factory.create_data_source(group=self.factory.default_group)
         query = self.factory.create_query(data_source=ds)
-        # We need a bunch of visualizations and widgets configured
-        # to trigger wrong counts via the left outer joins.
         vis1 = self.factory.create_visualization(query_rel=query)
         vis2 = self.factory.create_visualization(query_rel=query)
         vis3 = self.factory.create_visualization(query_rel=query)
@@ -37,7 +35,6 @@ class TestDashboardsByUser(BaseTestCase):
 
         dashboards = Dashboard.by_user(self.factory.user)
 
-        # not using self.assertIn/NotIn because otherwise this fails :O
         self.assertTrue(d in list(dashboards))
         self.assertFalse(d2 in list(dashboards))
 
@@ -47,13 +44,10 @@ class TestDashboardsByUser(BaseTestCase):
 
         dashboards = Dashboard.by_user(self.factory.user)
 
-        # not using self.assertIn/NotIn because otherwise this fails :O
         self.assertTrue(d in dashboards)
         self.assertFalse(d2 in dashboards)
 
     def test_returns_correct_number_of_dashboards(self):
-        # Solving https://github.com/getredash/redash/issues/5466
-
         usr = self.factory.create_user()
 
         ds1 = self.factory.create_data_source()

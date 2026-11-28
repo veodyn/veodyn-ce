@@ -21,7 +21,6 @@ try:
 except ImportError:
     enabled = False
 
-# Map DuckDB types to Redash column types
 TYPES_MAP = {
     "BOOLEAN": TYPE_BOOLEAN,
     "TINYINT": TYPE_INTEGER,
@@ -132,13 +131,10 @@ class DuckDB(BaseSQLQueryRunner):
 
         schema = {}
         for table_row in tables_results["rows"]:
-            # Include catalog (database) in the full table name for MotherDuck support
             catalog = table_row["table_catalog"]
             schema_name = table_row["table_schema"]
             table_name = table_row["table_name"]
 
-            # Skip catalog prefix for default local databases (memory, temp)
-            # but include it for MotherDuck and attached databases
             if catalog.lower() in ("memory", "temp", "system"):
                 full_table_name = f"{schema_name}.{table_name}"
                 describe_query = f'DESCRIBE "{schema_name}"."{table_name}";'
@@ -164,11 +160,8 @@ class DuckDB(BaseSQLQueryRunner):
         return list(schema.values())
 
     def _expand_struct_fields(self, base_name: str, struct_type: str) -> list:
-        """Recursively expand STRUCT(...) definitions into pseudo-columns."""
         fields = []
-        # strip STRUCT( ... )
         inner = struct_type[len("STRUCT(") : -1].strip()
-        # careful: nested structs, so parse comma-separated parts properly
         depth, current, parts = 0, [], []
         for c in inner:
             if c == "(":
@@ -184,7 +177,6 @@ class DuckDB(BaseSQLQueryRunner):
             parts.append("".join(current).strip())
 
         for part in parts:
-            # each part looks like: "fieldname TYPE"
             fname, ftype = part.split(" ", 1)
             colname = f"{base_name}.{fname}"
             fields.append({"name": colname, "type": ftype})

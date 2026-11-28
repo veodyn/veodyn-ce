@@ -1,25 +1,3 @@
-"""
-GTFS-Realtime query runner.
-
-Transit agencies publish vehicle positions, trip updates and service alerts as
-GTFS-Realtime. Vehicle positions can arrive as JSON-shaped messages over a
-long-lived WebSocket stream, or as protobuf over plain HTTP (the more common
-publication form); trip updates and service alerts are HTTP protobuf only. A
-query runner can't hold a websocket stream open, so the websocket path
-connects, samples messages for a few seconds (capped at 30s so RQ workers
-can't hang), dedupes by vehicle id keeping the newest update, and returns the
-snapshot. The HTTP paths fetch one protobuf FeedMessage snapshot instead, so
-sampling does not apply there.
-
-Agencies commonly publish vehicle positions, trip updates and alerts at three
-distinct URLs, so each resource has its own optional feed URL configuration
-field; only feed_url (vehicle positions) is required.
-
-trip_updates is the on-time-performance enabler: one row per stop_time_update
-carrying the agency's own arrival/departure delays plus a computed on_time
-flag, so a dashboard can average on_time over a route or a time window.
-"""
-
 import json
 import math
 import time
@@ -168,7 +146,6 @@ class GtfsRealtime(BaseResourceRunner):
             raise ValueError("route_labels must be a JSON object")
 
     def _resource_url(self, template, params, resource, field_title):
-        """Resolve a resource's own feed URL, requiring it configured and HTTP-only."""
         if not template or not template.strip():
             raise ValueError(f"{resource} requires the {field_title} to be configured on this data source")
         routes = str(params.get("routes", "")).replace(" ", "")
@@ -224,7 +201,7 @@ class GtfsRealtime(BaseResourceRunner):
                     break
                 try:
                     message = json.loads(raw_message)
-                except (TypeError, ValueError):  # silent-ok: malformed feed frames are expected, skip them
+                except (TypeError, ValueError):
                     continue
                 parsed = parse_vehicle_message(message, self.route_labels)
                 if parsed is None:
@@ -235,7 +212,6 @@ class GtfsRealtime(BaseResourceRunner):
         return records, records
 
     def _fetch_feed_message(self, url):
-        """Fetch and parse one protobuf FeedMessage snapshot, shared by every HTTP resource."""
         if not pb_available:
             raise ValueError("gtfs-realtime-bindings is not installed; HTTP protobuf feeds are unavailable")
 

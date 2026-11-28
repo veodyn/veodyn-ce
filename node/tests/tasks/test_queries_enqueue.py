@@ -56,7 +56,6 @@ class TestEnqueueTask(BaseTestCase):
                 {"Username": "Arik", "query_id": query.id},
             )
 
-            # "expire" the previous job
             fetch_job.side_effect = NoSuchJobError
 
             enqueue_query(
@@ -83,7 +82,6 @@ class TestEnqueueTask(BaseTestCase):
                 {"Username": "Arik", "query_id": query.id},
             )
 
-            # "cancel" the previous job
             def cancel_job(*args, **kwargs):
                 job = fetch_job(*args, **kwargs)
                 job.is_cancelled = True

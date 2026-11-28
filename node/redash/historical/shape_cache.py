@@ -5,8 +5,6 @@ from redash import redis_connection
 SHAPE_KEY_PREFIX = "historical:shape:"
 LOCK_KEY_PREFIX = "historical:lock:"
 
-# Cached shape is just an optimization (system.columns is the source of truth on a
-# cache miss/expiry), so an expiry just costs one extra diff, never correctness.
 SHAPE_TTL_SECONDS = 7 * 24 * 60 * 60
 
 
@@ -15,7 +13,6 @@ def _shape_key(table_name):
 
 
 def get_cached_shape(table_name):
-    """Returns a frozenset of column names, or None on a cache miss."""
     raw = redis_connection.get(_shape_key(table_name))
     if raw is None:
         return None

@@ -121,9 +121,7 @@ class AzureKusto(BaseQueryRunner):
     def run_query(self, query, user):
         cluster = self.configuration["cluster"]
         msi = self.configuration.get("msi", False)
-        # Managed Service Identity(MSI)
         if msi:
-            # If user-assigned managed identity is used, the client ID must be provided
             if self.configuration.get("user_msi"):
                 kcsb = KustoConnectionStringBuilder.with_aad_managed_service_identity_authentication(
                     cluster,
@@ -131,7 +129,6 @@ class AzureKusto(BaseQueryRunner):
                 )
             else:
                 kcsb = KustoConnectionStringBuilder.with_aad_managed_service_identity_authentication(cluster)
-        # Service Principal auth
         else:
             aad_app_id = self.configuration.get("azure_ad_client_id")
             app_key = self.configuration.get("azure_ad_client_secret")
@@ -176,7 +173,6 @@ class AzureKusto(BaseQueryRunner):
                     }
                 )
 
-            # rows must be [{'column1': value, 'column2': value}]
             for row in result_rows:
                 rows.append(row.to_dict())
 

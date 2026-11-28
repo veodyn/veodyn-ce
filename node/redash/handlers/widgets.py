@@ -22,17 +22,6 @@ from redash.serializers import serialize_widget
 class WidgetListResource(BaseResource):
     @require_permission("edit_dashboard")
     def post(self):
-        """
-        Add a widget to a dashboard.
-
-        :<json number dashboard_id: The ID for the dashboard being added to
-        :<json visualization_id: The ID of the visualization to put in this widget
-        :<json object options: Widget options
-        :<json string text: Text box contents
-        :<json number width: Width for widget display
-
-        :>json object widget: The created widget
-        """
         widget_properties = request.get_json(force=True)
         key = pop_key(widget_properties)
         dashboard = models.Dashboard.get_by_id_and_org(widget_properties.get("dashboard_id"), self.current_org)
@@ -75,14 +64,6 @@ class WidgetListResource(BaseResource):
 class WidgetResource(BaseResource):
     @require_permission("edit_dashboard")
     def post(self, widget_id):
-        """
-        Updates a widget in a dashboard.
-        This method currently handles Text Box widgets only.
-
-        :param number widget_id: The ID of the widget to modify
-
-        :<json string text: The new contents of the text box
-        """
         widget = models.Widget.get_by_id_and_org(widget_id, self.current_org)
         require_object_modify_permission(widget.dashboard, self.current_user)
         widget_properties = request.get_json(force=True)
@@ -94,11 +75,6 @@ class WidgetResource(BaseResource):
 
     @require_permission("edit_dashboard")
     def delete(self, widget_id):
-        """
-        Remove a widget from a dashboard.
-
-        :param number widget_id: ID of widget to remove
-        """
         widget = models.Widget.get_by_id_and_org(widget_id, self.current_org)
         require_object_modify_permission(widget.dashboard, self.current_user)
         check_unchanged(models.Widget, widget.id, request.args.get("expected_updated_at"))

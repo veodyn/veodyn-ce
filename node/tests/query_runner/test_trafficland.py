@@ -45,9 +45,6 @@ class TestTrafficLand(TestCase):
         self.assertEqual(rows[0]["publicId"], "40012")
 
     def test_missing_system_fails_before_any_request(self):
-        # A pre-existing row saved before system became required can still
-        # have it empty: this must fail as configuration, naming the field,
-        # rather than sending system="" to TrafficLand.
         runner = TrafficLand({"api_key": "tl-key"})
         with patch("redash.query_runner.trafficland.requests.get") as get:
             data, error = runner.run_query('{"resource": "video_feeds"}', None)
@@ -66,9 +63,6 @@ class TestTrafficLand(TestCase):
         get.assert_not_called()
 
     def test_missing_base_url_fails_before_any_request(self):
-        # A pre-existing row saved before base_url became required can still
-        # have it empty; this must fail as configuration rather than sending
-        # a malformed request built from an empty base URL.
         runner = TrafficLand({"api_key": "tl-key", "system": "demo", "base_url": ""})
         with patch("redash.query_runner.trafficland.requests.get") as get:
             data, error = runner.run_query('{"resource": "video_feeds"}', None)

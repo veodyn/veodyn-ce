@@ -163,10 +163,8 @@ class SQLServerODBC(BaseSQLQueryRunner):
             cursor.close()
         except pyodbc.Error as e:
             try:
-                # Query errors are at `args[1]`
                 error = e.args[1]
             except IndexError:
-                # Connection errors are `args[0][1]`
                 error = e.args[0][1]
             data = None
         except (KeyboardInterrupt, JobTimeoutException):

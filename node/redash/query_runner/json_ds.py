@@ -21,7 +21,6 @@ class QueryParseError(Exception):
 
 
 def parse_query(query):
-    # TODO: copy paste from Metrica query runner, we should extract this into a utility
     query = query.strip()
     if query == "":
         raise QueryParseError("Query is empty.")
@@ -97,7 +96,6 @@ def _sort_columns_with_fields(columns, fields):
     return columns
 
 
-# TODO: merge the logic here with the one in MongoDB's queyr runner
 def parse_json(data, fields):
     rows = []
     columns = []
@@ -214,7 +212,6 @@ class JSON(BaseHTTPQueryRunner):
             raise QueryParseError("Query URL must reference the same origin as the data source base URL.")
 
     def _get_all_results(self, url, method, result_path, pagination, **request_options):
-        """Get all results from a paginated endpoint."""
         base_url = self.configuration.get("base_url")
         url = urljoin(base_url, url)
 
@@ -241,11 +238,6 @@ class JSON(BaseHTTPQueryRunner):
 
 class RequestPagination:
     def next(self, url, request_options, response):
-        """Checks the response for another page.
-
-        Returns:
-            has_more, next_url, next_request_options
-        """
         return False, None, request_options
 
     @staticmethod
@@ -289,7 +281,6 @@ class TokenPagination(RequestPagination):
 
         params = request_options.get("params", {})
 
-        # prevent infinite loop that can happen if self.fields[1] is wrong
         if next_token == params.get(self.fields[1]):
             raise Exception("{} did not change; possible misconfiguration".format(self.fields[0]))
 

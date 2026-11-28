@@ -120,9 +120,6 @@ class TestMetroCloudAlliance(TestCase):
         self.assertEqual(get.call_args.args[0], "https://api.metrocloudalliance.com/v2/realtime/predictions")
 
     def test_missing_api_key_fails_before_any_request(self):
-        # A pre-existing row saved before api_key became required can still
-        # have it empty; this must fail as configuration rather than sending
-        # a live request carrying an empty api_key to MCA.
         runner = MetroCloudAlliance({})
         with patch("redash.query_runner.metrocloudalliance.requests.get") as get:
             data, error = runner.run_query('{"resource": "carriers"}', None)
@@ -132,9 +129,6 @@ class TestMetroCloudAlliance(TestCase):
         get.assert_not_called()
 
     def test_missing_base_url_fails_before_any_request(self):
-        # self.base_url always ends in "/" (see __init__'s rstrip + "/"), so
-        # the guard must check the raw configuration value, not the derived
-        # attribute, or an empty persisted base_url would never be caught.
         runner = MetroCloudAlliance({"api_key": "demo", "base_url": ""})
         with patch("redash.query_runner.metrocloudalliance.requests.get") as get:
             data, error = runner.run_query('{"resource": "carriers"}', None)
@@ -144,8 +138,6 @@ class TestMetroCloudAlliance(TestCase):
         get.assert_not_called()
 
     def test_stoptimes_requires_iline(self):
-        # MCA 400s on a missing iline; catch it before the request goes out
-        # rather than surface the vendor's "Bad Parameter" response.
         with patch("redash.query_runner.metrocloudalliance.requests.get") as get:
             data, error = self.runner.run_query('{"resource": "stoptimes"}', None)
 
@@ -219,8 +211,6 @@ class TestMetroCloudAlliance(TestCase):
         self.assertEqual(get.call_args.kwargs["params"]["status"], "active")
 
     def test_reports_requires_type(self):
-        # MCA 405s a reports call without type; catch it before the request
-        # goes out, like stoptimes' iline.
         with patch("redash.query_runner.metrocloudalliance.requests.get") as get:
             data, error = self.runner.run_query('{"resource": "reports"}', None)
 

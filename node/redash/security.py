@@ -29,8 +29,6 @@ def init_app(app):
 
     @app.after_request
     def inject_csrf_token(response):
-        # No httponly: the double-submit pattern requires the client to read
-        # this value and echo it in the X-CSRF-TOKEN header.
         response.set_cookie(
             "csrf_token",
             generate_csrf(),
@@ -43,19 +41,13 @@ def init_app(app):
 
         @app.before_request
         def check_csrf():
-            # BEGIN workaround until https://github.com/lepture/flask-wtf/pull/419 is merged
             if request.blueprint in csrf._exempt_blueprints:
                 return
 
             view = app.view_functions.get(request.endpoint)
             if view is not None and f"{view.__module__}.{view.__name__}" in csrf._exempt_views:
                 return
-            # END workaround
 
-            # "_user_id" is Flask-Login's session key from 0.5.0 onward. The
-            # un-prefixed 0.4.x spelling silently disabled this check for every
-            # session-authenticated request. API-key requests set no session
-            # key and stay exempt, which is intended.
             if not current_user.is_authenticated or "_user_id" in session:
                 csrf.protect()
 

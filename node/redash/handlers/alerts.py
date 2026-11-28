@@ -19,20 +19,10 @@ from redash.tasks.alerts import (
     should_notify,
 )
 
-# The option keys that make up the CONDITION. Deliberately not the whole
-# options object: custom_subject and custom_body live in there too and are saved
-# through this same endpoint, so treating any options difference as a condition
-# change meant that editing only the notification wording reset a triggered
-# alert to UNKNOWN. The next evaluation then satisfied `new_state != alert.state`
-# and delivered the same alert a second time.
 CONDITION_OPTION_KEYS = ("column", "op", "value", "selector")
 
 
 def _condition_changed(alert, params):
-    """Whether this write changes WHAT the alert watches, rather than how it reads."""
-    # str() on both sides: a client that posts the unchanged query as "7" rather
-    # than 7 means the same foreign key, and resetting on that would re-arm a
-    # breached alert for a write that changed nothing.
     if "query_id" in params and str(params["query_id"]) != str(alert.query_id):
         return True
     if "options" not in params:
@@ -60,15 +50,6 @@ class AlertResource(BaseResource):
             require_access(query, self.current_user, view_only)
             params["query_id"] = query.id
 
-        # A rewritten condition has to be judged fresh. should_notify compares
-        # the new evaluation against the state left by the OLD condition, so
-        # re-arming at a new threshold could suppress the first notification
-        # (old state and new state both `triggered`) or emit a recovery
-        # belonging to a condition that no longer exists.
-        #
-        # UNKNOWN rather than OK, deliberately: check_alerts_for_query already
-        # skips the UNKNOWN -> OK transition, so this reset cannot manufacture a
-        # spurious recovery notification.
         if _condition_changed(alert, params):
             alert.state = models.Alert.UNKNOWN_STATE
             alert.last_triggered_at = None

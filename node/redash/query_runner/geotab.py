@@ -1,14 +1,3 @@
-"""
-Geotab query runner.
-
-Real-time vehicle fleet data from Geotab (gov.geotab.com) via
-the mygeotab SDK, without the singleton/background-thread machinery: each
-query authenticates and fetches fresh.
-
-Geotab credentials are not stored anywhere in this repo; database,
-username and password must all be entered when creating the data source.
-"""
-
 from redash.query_runner import register
 from redash.query_runner.connector_base import (
     BaseResourceRunner,

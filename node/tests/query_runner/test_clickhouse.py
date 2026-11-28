@@ -6,11 +6,8 @@ from redash.query_runner import TYPE_INTEGER
 from redash.query_runner.clickhouse import ClickHouse, split_multi_query
 
 split_multi_query_samples = [
-    # Regular query
     ("SELECT 1", ["SELECT 1"]),
-    # Multiple data queries inlined
     ("SELECT 1; SELECT 2;", ["SELECT 1", "SELECT 2"]),
-    # Multiline data queries
     (
         """
 SELECT 1;
@@ -18,7 +15,6 @@ SELECT 2;
 """,
         ["SELECT 1", "SELECT 2"],
     ),
-    # Commented data queries
     (
         """
 -- First query single-line commentary
@@ -40,7 +36,6 @@ SELECT 2;
             "/**\n * Second query multi-line commentary\n */\nSELECT 2",
         ],
     ),
-    # Should skip empty statements
     (
         """
 ;;;

@@ -1,18 +1,3 @@
-"""
-Tests for the NTCIP DMS polling loop's timing contract and the aggregate
-"no healthy rows" predicate: `NtcipDms.run_query` against a stubbed SNMP
-layer (`ntcip_dms_poll._sync_get`).
-
-Device selection, `test_connection`/`noop_query`, and the validation
-gates live in the sibling test_ntcip_dms_poll_selection.py, split out to
-keep both files under the repo's 300-line limit.
-
-Order matters here: the no-healthy-rows cases come first, in all three
-shapes the aggregate predicate has to catch (all error, all skipped, a
-mixture of the two), because that predicate is the one thing stopping a
-fleet-wide outage from reading as a successful table.
-"""
-
 import asyncio
 import json
 import time
@@ -34,9 +19,6 @@ from tests.query_runner.ntcip_dms_poll_fixtures import (
 
 
 class TestNoHealthyRows(TestCase):
-    """The aggregate predicate: (None, error) whenever no device produced
-    a healthy row, in each of its three shapes."""
-
     def test_all_devices_error_returns_none_and_error(self):
         runner = make_runner([DEVICE_A, DEVICE_B])
         responses = {DEVICE_A["host"]: timeout_response(), DEVICE_B["host"]: timeout_response()}
@@ -48,9 +30,6 @@ class TestNoHealthyRows(TestCase):
         self.assertIn("dms_identity", error)
 
     def test_all_devices_skipped_returns_none_and_error(self):
-        # A near-zero request_timeout exhausts the deadline before the
-        # first device is even attempted, so every row is skipped, not
-        # errored: _sync_get must never be called.
         runner = make_runner([DEVICE_A, DEVICE_B], request_timeout=0)
 
         def _unexpected(*args, **kwargs):
@@ -63,9 +42,6 @@ class TestNoHealthyRows(TestCase):
         self.assertIsNotNone(error)
 
     def test_mixed_error_and_skipped_returns_none_and_error(self):
-        # request_timeout=1 leaves a tiny budget: device A's transaction
-        # itself consumes it (simulated via the fake clock below), so
-        # device B is skipped. Neither device is healthy.
         clock = FakeClock()
         runner = make_runner([DEVICE_A, DEVICE_B], request_timeout=1)
 
@@ -114,11 +90,6 @@ class TestHealthyPolling(TestCase):
         self.assertEqual(by_device["Sign B"]["poll_status"], "healthy")
 
     def test_first_device_errors_but_full_column_set_survives(self):
-        """Finding A: to_redash_table derives columns from the FIRST
-        record. If the first device errors and its row is missing the
-        healthy-only keys, the whole table silently loses those columns.
-        Every row must be built from the same template regardless of
-        poll_status."""
         runner = make_runner([DEVICE_A, DEVICE_B])
         responses = {
             DEVICE_A["host"]: timeout_response(),
@@ -133,12 +104,6 @@ class TestHealthyPolling(TestCase):
         for row in data["rows"]:
             self.assertEqual(set(row.keys()), set(RESOURCE_COLUMNS["dms_identity"]))
 
-        # Finding 3: to_redash_table (connector_base's shared helper) infers
-        # a column's type from the first record, and the first device here
-        # errors, so every decoded value in it is None. A numeric column
-        # like height_mm must still type as an integer, not a string,
-        # because the runner now serializes against RESOURCE_COLUMN_TYPES's
-        # declared types rather than inferring from row 0.
         column_types = {col["name"]: col["type"] for col in data["columns"]}
         self.assertEqual(column_types, RESOURCE_COLUMN_TYPES["dms_identity"])
         self.assertEqual(column_types["height_mm"], "integer")
@@ -149,7 +114,7 @@ class TestHealthyPolling(TestCase):
         runner = make_runner([DEVICE_A, DEVICE_B], request_timeout=5)
 
         def _device_a():
-            clock.advance(6)  # blows through the whole-query deadline
+            clock.advance(6)
             return healthy_response()
 
         responses = {DEVICE_A["host"]: _device_a}
@@ -166,9 +131,6 @@ class TestHealthyPolling(TestCase):
         self.assertIsNone(by_device["Sign B"]["error"])
 
     def test_per_device_timeout_is_bounded_by_remaining_budget(self):
-        # request_timeout leaves 1s of budget by the time device B is
-        # reached, well under its 10s per_device_timeout: the transaction
-        # bound passed to the transport must be the smaller number.
         clock = FakeClock()
         runner = make_runner([DEVICE_A, DEVICE_B], request_timeout=5, per_device_timeout=10)
         seen_timeouts = {}
@@ -195,13 +157,6 @@ class TestHealthyPolling(TestCase):
 
 
 class TestV1NoSuchNameSemantics(TestCase):
-    """v1's noSuchName poisons the whole varbind group: a non-zero
-    error_status with no trustworthy per-varbind values, unlike v2c's
-    per-varbind NoSuchObject/NoSuchInstance sentinels at error_status=0.
-    Not exercised against a real v1 agent (see task-4-report.md); this
-    pins the documented PDU-level shape against the transport stub.
-    """
-
     def test_pdu_level_error_is_a_device_error_not_a_partial_decode(self):
         runner = make_runner([DEVICE_A, DEVICE_B], snmp_version="1")
         responses = {
@@ -214,8 +169,6 @@ class TestV1NoSuchNameSemantics(TestCase):
         self.assertIsNone(error)
         by_device = {row["device"]: row for row in data["rows"]}
         self.assertEqual(by_device["Sign A"]["poll_status"], "error")
-        # The whole row is untrusted, not just the one poisoned varbind:
-        # every decoded field stays None rather than a partial decode.
         for field in ("sys_name", "sign_type", "height_mm"):
             self.assertIsNone(by_device["Sign A"][field])
         self.assertIn("2", by_device["Sign A"]["error"])
@@ -235,11 +188,6 @@ class TestV1NoSuchNameSemantics(TestCase):
 
 
 class TestHangingTargetCreationIsBounded(TestCase):
-    """Finding 1: pysnmp's own `timeout` argument only bounds the GET's
-    response wait. UdpTransportTarget.create() awaits getaddrinfo outside
-    that budget, so a slow or hanging DNS resolver must not hold a device's
-    transaction, and the RQ worker running it, past its bound."""
-
     def test_hanging_target_creation_produces_an_error_row_within_the_bound(self):
         async def _hang(*args, **kwargs):
             await asyncio.sleep(100)
@@ -251,17 +199,11 @@ class TestHangingTargetCreationIsBounded(TestCase):
 
         self.assertIsNone(values)
         self.assertIsNotNone(error)
-        # Well clear of the 100s hang, and well clear of the 0.2s bound
-        # itself too, so this fails if the wait_for wrapper is ever removed
-        # or narrowed back down to just the GET.
         self.assertLess(elapsed, 2.0)
 
 
 class TestRetriesAreZero(TestCase):
     def test_udp_transport_target_is_built_with_retries_zero(self):
-        # A regression guard for the timing contract: pysnmp's own default
-        # would silently double every budget this module's deadline math
-        # depends on.
         import inspect
 
         source = inspect.getsource(ntcip_dms_poll._get_cmd_async)

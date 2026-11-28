@@ -1,10 +1,3 @@
-"""
-Tests for NTCIP DMS device selection, `test_connection`/`noop_query`, and
-the validation gates in `run_query`. Split out of test_ntcip_dms_poll.py,
-which covers the timing contract and the aggregate predicate, to keep both
-files under the repo's 300-line limit.
-"""
-
 import json
 from unittest import TestCase
 from unittest.mock import patch
@@ -62,7 +55,7 @@ class TestDeviceSelection(TestCase):
 
 class TestNoopAndTestConnection(TestCase):
     def test_test_connection_fails_without_devices_configured(self):
-        runner = make_runner([])  # devices_error set, runner.devices is None
+        runner = make_runner([])
         with self.assertRaisesRegex(Exception, "configure at least one device"):
             runner.test_connection()
 
@@ -75,7 +68,7 @@ class TestNoopAndTestConnection(TestCase):
             return healthy_response()
 
         with patch.object(ntcip_dms_poll, "_sync_get", _stub):
-            runner.test_connection()  # must not raise
+            runner.test_connection()
 
         self.assertEqual(seen_hosts, [DEVICE_A["host"]])
 
@@ -98,8 +91,6 @@ class TestValidationGates(TestCase):
         self.assertIn("at least one device is required", error)
 
     def test_limits_error_short_circuits_run_query(self):
-        # A bad max_devices must stop the query before it ever reaches the
-        # transport, not just fail validate_polling_limits in isolation.
         runner = make_runner([DEVICE_A], max_devices=0)
         called = []
 
@@ -120,11 +111,6 @@ class TestValidationGates(TestCase):
         self.assertIsNone(data)
         self.assertIn("Unknown resource", error)
 
-    # Finding 4: parse_json_query only proves the text is valid JSON, not
-    # that it decoded to an object. A query of "[]", "null" or a bare
-    # number parses cleanly and used to reach `config.get("resource")`,
-    # which raises AttributeError instead of returning the (None, error)
-    # shape every other validation failure here uses.
     def test_a_json_array_query_is_a_validation_error_not_a_crash(self):
         runner = make_runner([DEVICE_A])
         data, error = runner.run_query("[]", None)

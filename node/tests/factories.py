@@ -61,7 +61,6 @@ data_source_factory = ModelFactory(
     redash.models.DataSource,
     name=Sequence("Test {}"),
     type="pg",
-    # If we don't use lambda here it will reuse the same options between tests:
     options=lambda: ConfigurationContainer.from_json('{"dbname": "test"}'),
     org_id=1,
 )
@@ -148,11 +147,6 @@ widget_factory = ModelFactory(
     visualization=visualization_factory.create,
 )
 
-# `webhook`, and the type matters rather than being decoration.
-# NotificationDestination.to_dict() reaches through get_destination() to call
-# icon() on the registered class, so a factory naming a type this edition does
-# not enable makes every /api/destinations test die on None. It has to be one of
-# default_destinations in redash/settings/__init__.py.
 destination_factory = ModelFactory(
     redash.models.NotificationDestination,
     org_id=1,
@@ -187,8 +181,6 @@ class Factory:
     def user(self):
         if self._user is None:
             self._user = self.create_user()
-            # Test setup creates users, they need to be in the db by the time
-            # the handler's db transaction starts.
             db.session.commit()
         return self._user
 
@@ -245,12 +237,6 @@ class Factory:
         return g
 
     def grant_permission(self, permission, group=None):
-        """Add a permission string to a group, the way cli/groups.py does.
-
-        Rebinds the list rather than appending, because Group.permissions is a
-        plain ARRAY with no mutation tracking, so an in-place append never
-        reaches the database.
-        """
         group = group or self.default_group
         group.permissions = group.permissions + [permission]
         db.session.add(group)

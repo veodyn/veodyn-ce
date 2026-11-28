@@ -85,7 +85,7 @@ def extract_permissions_string(permissions):
     return permissions
 
 
-@manager.command(name="list")
+@manager.command(name="list", help="List all groups")
 @option(
     "--org",
     "organization",
@@ -93,7 +93,6 @@ def extract_permissions_string(permissions):
     help="The organization to limit to (leave blank for all).",
 )
 def list_command(organization=None):
-    """List all groups"""
     if organization:
         org = models.Organization.get_by_slug(organization)
         groups = models.Group.query.filter(models.Group.org == org)

@@ -1,13 +1,3 @@
-"""
-GO511 (Motorist Aid / api.go511.com) query runner.
-
-Traffic incidents, roadwork, park-and-ride lots, cameras and
-mainline route speeds for the LA region.
-
-The API key must be entered when creating the data source; it is not
-shipped as a default.
-"""
-
 import requests
 
 from redash.query_runner import TYPE_STRING, register

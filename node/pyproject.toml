@@ -6,7 +6,6 @@ description = "Make Your Company Data Driven. Connect to any data source, easily
 authors = [
     { name = "Arik Fraimovich", email = "<arik@redash.io>" }
 ]
-# to be added to/removed from the mailing list, please reach out to Arik via the above email or Discord
 maintainers = [
     { name = "Redash maintainers and contributors", email = "<maintainers@redash.io>" }
 ]

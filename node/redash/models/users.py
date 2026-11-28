@@ -26,12 +26,6 @@ LAST_ACTIVE_KEY = "users:last_active_at"
 
 
 def sync_last_active_at():
-    """
-    Update User model with the active_at timestamp from Redis. We first fetch
-    all the user_ids to update, and then fetch the timestamp to minimize the
-    time between fetching the value and updating the DB. This is because there
-    might be a more recent update we skip otherwise.
-    """
     user_ids = redis_connection.hkeys(LAST_ACTIVE_KEY)
     for user_id in user_ids:
         timestamp = redis_connection.hget(LAST_ACTIVE_KEY, user_id)
@@ -44,19 +38,11 @@ def sync_last_active_at():
 
 
 def update_user_active_at(sender, *args, **kwargs):
-    """
-    Used as a Flask request_started signal callback that adds
-    the current user's details to Redis
-    """
     if current_user.is_authenticated and not current_user.is_api_user():
         redis_connection.hset(LAST_ACTIVE_KEY, current_user.id, int(time.time()))
 
 
 def init_app(app):
-    """
-    A Flask extension to keep user details updates in Redis and
-    sync it periodically to the database (User.details).
-    """
     request_started.connect(update_user_active_at, app)
 
 
@@ -126,14 +112,6 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
         self.api_key = generate_token(40)
 
     def to_dict(self, with_api_key=False):
-        # Disabled users used to get a generic icon (images/avatar.svg)
-        # swapped in for their gravatar/custom photo, served as a static
-        # asset by the fork's own React client. That client is gone, so the
-        # path this used to build 404s against the product UI's origin.
-        # Omitting the URL gets the same effect without depending on an
-        # asset this app no longer serves: the product's UserAvatar already
-        # renders initials on a plain background whenever profile_image_url
-        # is absent, which is the same "generic, non-personal" look.
         profile_image_url = None if self.is_disabled else self.profile_image_url
 
         d = {
@@ -175,23 +153,6 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
 
     @property
     def permissions(self):
-        """Every permission string this user's groups carry, within their own org.
-
-        The org condition is not redundant with the callers. Every current web
-        path that writes group_ids validates the ids through get_by_id_and_org
-        first, so nothing reaches here with a foreign id today, but this is the
-        function that decides what a user may do: under MULTI_ORG a future path
-        that forgot that validation would hand out another tenant's permissions
-        here, silently. Filtering on org makes the property safe by
-        construction rather than by the discipline of everything upstream.
-
-        Nothing legitimate is dropped. Both users.org_id and groups.org_id are
-        NOT NULL in the schema (models.base.Column defaults nullable=False, and
-        the columns have carried the constraint since the initial schema), so
-        there is no legacy row whose NULL org would fail the comparison, and a
-        group in another org was never a grant worth keeping.
-        """
-        # TODO: this should be cached.
         groups = Group.query.filter(Group.id.in_(self.group_ids), Group.org_id == self.org_id)
         return list(itertools.chain(*[g.permissions for g in groups]))
 
@@ -231,7 +192,7 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
         if pending:
             return base_query.filter(cls.is_invitation_pending.is_(True))
         else:
-            return base_query.filter(cls.is_invitation_pending.isnot(True))  # check for both `false`/`null`
+            return base_query.filter(cls.is_invitation_pending.isnot(True))
 
     @classmethod
     def find_by_email(cls, email):
@@ -244,65 +205,8 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
         return self.password_hash and pwd_context.verify(password, self.password_hash)
 
     def update_group_assignments(self, group_names):
-        """Replace this user's groups with the ones an assertion names.
-
-        Its only caller is authentication.saml_auth.idp_initiated, which hands
-        over whatever the RedashGroups attribute says. Group.find_by_name will
-        not resolve a builtin group by name, so an assertion cannot put anyone
-        in the admin group by calling itself "admin".
-
-        The builtin groups the user is ALREADY in are carried across the
-        rewrite rather than replaced away. Without that, the refusal in
-        find_by_name turns every SAML login into a demotion for the deployments
-        that legitimately map an identity provider group onto Redash's own
-        admin group: the assertion can no longer name it, this method rewrites
-        the whole list on every callback, and the organization loses an
-        administrator per login until it has none and nobody is left who can
-        hand the permission back.
-
-        The cost is real and deliberate: an assertion can no longer REVOKE a
-        builtin membership either. Dropping "admin" from someone's identity
-        provider groups leaves them an administrator in Redash until an
-        administrator removes them through the members endpoint. A stale admin
-        is recoverable by any of the others; an organization with no admin at
-        all is not, so the weaker property is the one worth keeping.
-
-        Only builtin groups are carried over. A regular group the assertion
-        stops naming is still removed, which is what the attribute is for.
-
-        That carve-out is about the builtin admin group and reaches no further.
-        Most deployments never map an identity provider group onto it: they make
-        a REGULAR group, put "admin" on it, and map onto that. For them the
-        rewrite above is still a demotion, and when its holder was the last
-        enabled administrator it is the whole organization losing the ability to
-        administer itself. So the same invariant the group and user endpoints
-        answer to is enforced here, under the same organization lock, which also
-        serializes a login against the requests that can take admin away
-        concurrently.
-
-        A login is not a form submission, so the refusal is shaped differently.
-        Failing the login closed would leave that sole administrator unable to
-        reach the product at all, which is the lockout stated the other way
-        round and is exactly the outcome not worth risking. The login therefore
-        COMPLETES, and what gives way is the assertion's demotion: the groups
-        carrying "admin" come back and everything else the assertion says still
-        happens. The property traded away is that an identity provider can no
-        longer demote the LAST administrator on its own. Somebody has to do it
-        through the members endpoint, which is a live administrator's job and
-        therefore always possible; the reverse is not.
-        """
-        # Imported here because redash.permissions imports redash.models
-        # transitively. Resolving through the module rather than binding the
-        # names at import time is also what lets the concurrency tests slow the
-        # count down where the race actually is.
         from redash import permissions
 
-        # The organization row first, before a single attribute of this user is
-        # written. The lock query autoflushes, so a dirtied User would be
-        # flushed by it and this transaction would hold the user row and then
-        # ask for the organization row. UserDisableResource.post and
-        # UserResource.post take the same two in the order below, and a login
-        # meeting one of them under the opposite order would deadlock.
         permissions.lock_org_admin_state(self.org)
 
         held_restricted_before = permissions.restricted_holders([self])
@@ -311,8 +215,6 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
         groups.append(self.org.default_group)
         group_ids = [g.id for g in groups]
 
-        # Scoped to the user's own org, so a foreign id already sitting in
-        # group_ids is dropped rather than resurrected.
         kept = Group.query.filter(
             Group.id.in_(self.group_ids or []),
             Group.org_id == self.org_id,
@@ -324,13 +226,7 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
         self.group_ids = list(group_ids)
         db.session.flush()
 
-        # Counted with the proposed assignment already in the session, so the
-        # answer is about the state this login is about to store rather than
-        # the one it started from.
         if permissions.enabled_admin_count(self.org) == 0:
-            # The narrowest rescue that works. Only groups the user already had
-            # come back, and only the ones carrying "admin", so a login can
-            # never be turned into a promotion by this branch.
             rescued = Group.query.filter(
                 Group.id.in_(previous_group_ids),
                 Group.org_id == self.org_id,
@@ -340,10 +236,6 @@ class User(TimestampMixin, db.Model, BelongsToOrgMixin, UserMixin, PermissionsCh
             self.group_ids = list(group_ids)
             db.session.flush()
 
-        # A regular group can carry "super_admin" once a super admin puts it
-        # there, and this method joins users to regular groups by name, so a
-        # login is a third door into the promotion that kills a captured key.
-        # See redash.permissions.rotate_promoted_api_keys.
         permissions.rotate_promoted_api_keys([self], held_restricted_before)
 
         db.session.add(self)
@@ -416,21 +308,6 @@ class Group(db.Model, BelongsToOrgMixin):
 
     @classmethod
     def find_by_name(cls, org, group_names):
-        """Groups in `org` named by `group_names`, never a builtin one.
-
-        Its only caller is update_group_assignments above, which
-        authentication.saml_auth.idp_initiated hands whatever the RedashGroups
-        assertion says. Names in an assertion come from the identity provider, so
-        matching on the name alone let the literal string "admin" resolve to the
-        BUILTIN admin group, which carries "super_admin" in every organization
-        init_db creates.
-
-        Nothing legitimate is lost: update_group_assignments appends
-        org.default_group itself, so the other builtin was never reached by name
-        either, and a regular group of the organization's own keeps resolving
-        even when it shares a builtin's name. is_distinct_from rather than
-        == REGULAR_GROUP keeps a group whose type is NULL assignable.
-        """
         result = cls.query.filter(
             cls.org == org,
             cls.name.in_(group_names),
@@ -442,7 +319,6 @@ class Group(db.Model, BelongsToOrgMixin):
 @generic_repr("id", "object_type", "object_id", "access_type", "grantor_id", "grantee_id")
 class AccessPermission(GFKBase, db.Model):
     id = primary_key("AccessPermission")
-    # 'object' defined in GFKBase
     access_type = Column(db.String(255))
     grantor_id = Column(key_type("User"), db.ForeignKey("users.id"))
     grantor = db.relationship(User, backref="grantor", foreign_keys=[grantor_id])
@@ -514,8 +390,6 @@ class AccessPermission(GFKBase, db.Model):
 
 
 class AnonymousUser(AnonymousUserMixin, PermissionsCheckMixin):
-    # record_event() reads id and name off every user it records. A refused
-    # public read is anonymous by definition and still has to be recorded.
     id = None
     name = "Anonymous"
 

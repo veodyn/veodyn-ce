@@ -11,9 +11,6 @@ from tests import BaseTestCase
 class TestResetPassword(BaseTestCase):
     def test_shows_reset_password_form(self):
         user = self.factory.create_user(is_invitation_pending=False)
-        # Minted under the reset salt, because the reset path only accepts a
-        # reset token now. This used to pass an invite-salted one, which was
-        # the cross-purpose replay itself: see tests/test_account_tokens.py.
         token = invite_token(user, salt=RESET_SALT)
         response = self.get_request("/reset/{}".format(token), org=self.factory.org)
         self.assertEqual(response.status_code, 200)
@@ -110,7 +107,6 @@ class TestInvitePost(BaseTestCase):
 class TestLogin(BaseTestCase):
     def test_throttle_login(self):
         limiter.enabled = True
-        # Extract the limit from settings (ex: '50/day')
         limit = settings.THROTTLE_LOGIN_PATTERN.split("/")[0]
         for _ in range(0, int(limit)):
             self.get_request("/login", org=self.factory.org)
@@ -120,7 +116,6 @@ class TestLogin(BaseTestCase):
 
     def test_throttle_password_reset(self):
         limiter.enabled = True
-        # Extract the limit from settings (ex: '10/hour')
         limit = settings.THROTTLE_PASS_RESET_PATTERN.split("/")[0]
         for _ in range(0, int(limit)):
             self.get_request("/forgot", org=self.factory.org)
@@ -130,6 +125,5 @@ class TestLogin(BaseTestCase):
 
 
 class TestSession(BaseTestCase):
-    # really simple test just to trigger this route
     def test_get(self):
         self.make_request("get", "/default/api/session", user=self.factory.user, org=False)

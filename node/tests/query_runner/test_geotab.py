@@ -37,7 +37,6 @@ class TestGeotab(TestCase):
         self.assertIsNone(error)
         rows = data["rows"]
         self.assertEqual(rows[0]["latitude"], 10.05)
-        # datetimes serialize to ISO strings, nested dicts to JSON strings
         self.assertEqual(rows[0]["dateTime"], "2026-07-19T10:30:00")
         self.assertEqual(rows[0]["device"], json.dumps({"id": "b1"}))
 
@@ -67,10 +66,6 @@ class TestGeotab(TestCase):
         self.assertIn("InvalidUserException", error)
 
     def test_missing_credentials_fail_before_any_request(self):
-        # A pre-existing row saved before these became required can still
-        # have any of them empty; each must fail as configuration, naming
-        # the field, rather than authenticating to Geotab with an empty
-        # value.
         for field in ("server", "database", "username", "password"):
             config = dict(CONFIG)
             config[field] = ""

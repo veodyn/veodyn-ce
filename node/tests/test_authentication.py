@@ -29,9 +29,6 @@ from tests import BaseTestCase
 
 
 class TestApiKeyAuthentication(BaseTestCase):
-    #
-    # This is a bad way to write these tests, but the way Flask works doesn't make it easy to write them properly...
-    #
     def setUp(self):
         super(TestApiKeyAuthentication, self).setUp()
         self.api_key = "10"
@@ -97,9 +94,6 @@ class TestApiKeyAuthentication(BaseTestCase):
 
 
 class TestHMACAuthentication(BaseTestCase):
-    #
-    # This is a bad way to write these tests, but the way Flask works doesn't make it easy to write them properly...
-    #
     def setUp(self):
         super(TestHMACAuthentication, self).setUp()
         self.api_key = "10"
@@ -145,10 +139,6 @@ class TestHMACAuthentication(BaseTestCase):
 
     def test_user_api_key(self):
         user = self.factory.create_user(api_key="user_key")
-        # Org scoped, like test_no_query_id above: with the SPA catch-all
-        # route gone, an unscoped path no longer resolves to anything (it
-        # used to match that route's wildcard regardless of what came after
-        # the first segment, which is not what this test means to exercise).
         path = "/{}/api/queries".format(self.query.org.slug)
         models.db.session.flush()
 
@@ -332,32 +322,16 @@ class TestRemoteUserAuth(BaseTestCase):
     DEFAULT_SETTING_OVERRIDES = {"REDASH_REMOTE_USER_LOGIN_ENABLED": "true"}
 
     def setUp(self):
-        # Apply default setting overrides to every test
         self.override_settings(None)
 
         super(TestRemoteUserAuth, self).setUp()
 
     def override_settings(self, overrides):
-        """Override settings for testing purposes.
-
-        This helper method can be used to override specific environmental
-        variables to enable / disable Re:Dash features for the duration
-        of the test.
-
-        Note that these overrides only affect code that checks the value of
-        the setting at runtime. It doesn't affect code that only checks the
-        value during program initialization.
-
-        :param dict overrides: a dict of environmental variables to override
-            when the settings are reloaded
-        """
         variables = self.DEFAULT_SETTING_OVERRIDES.copy()
         variables.update(overrides or {})
         with patch.dict(os.environ, variables):
             importlib.reload(settings)
 
-        # Queue a cleanup routine that reloads the settings without overrides
-        # once the test ends
         self.addCleanup(lambda: importlib.reload(settings))
 
     def assert_correct_user_attributes(
@@ -368,7 +342,6 @@ class TestRemoteUserAuth(BaseTestCase):
         groups=None,
         org=None,
     ):
-        """Helper to assert that the user attributes are correct."""
         groups = groups or []
         if self.factory.org.default_group.id not in groups:
             groups.append(self.factory.org.default_group.id)
@@ -380,10 +353,6 @@ class TestRemoteUserAuth(BaseTestCase):
         self.assertCountEqual(user.group_ids, groups)
 
     def get_test_user(self, email="test@example.com", org=None):
-        """Helper to fetch an user from the database."""
-
-        # Expire all cached objects to ensure these values are read directly
-        # from the database.
         models.db.session.expire_all()
 
         return models.User.get_by_email_and_org(email, org or self.factory.org)
@@ -476,11 +445,6 @@ class TestJWTAuthentication(BaseTestCase):
         org_settings["auth_jwt_auth_header_name"] = ""
 
     def test_jwt_no_token(self):
-        # A real, login-gated API resource, not the SPA catch-all this test
-        # used to lean on (removed along with the SPA it served). Unlike the
-        # catch-all's page path, an "/api/" path answers 404 rather than a
-        # 302 to the login page when unauthorized: see redirect_to_login in
-        # redash/authentication/__init__.py, which this task did not change.
         response = self.get_request("/api/data_sources", org=self.factory.org)
         self.assertEqual(response.status_code, 404)
 

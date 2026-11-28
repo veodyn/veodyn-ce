@@ -130,9 +130,6 @@ class TestUrlConfiguration(TestCase):
 
 
 class TestDocReturnsNullability(TestCase):
-    """Guards the resource docs against understating on_time and matching how build_trip_update_rows
-    actually computes it: null on any non-SCHEDULED stop relationship, not just SKIPPED."""
-
     def setUp(self):
         self.doc_returns = GtfsRealtime.resources["trip_updates"]["doc_returns"]
 

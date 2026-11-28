@@ -74,7 +74,7 @@ def upload_asset(release, filepath):
             upload_url, file_content, params={"name": filename}, headers=headers, auth=auth, verify=False
         )
 
-    if response.status_code != 201:  # not 200/201/...
+    if response.status_code != 201:
         raise exception_from_error("Failed uploading asset", response)
 
     return response
@@ -168,5 +168,4 @@ if __name__ == "__main__":
     version = sys.argv[2]
     filepath = sys.argv[3]
 
-    # TODO: make sure running from git directory & remote = repo
     update_release(version, filepath, commit_sha)

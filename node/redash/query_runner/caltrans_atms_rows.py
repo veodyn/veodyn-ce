@@ -1,13 +1,3 @@
-"""
-Column shape and row shaping for the `caltrans_atms` runner's resources.
-
-Split from `caltrans_atms.py` for the repo's 300-line limit, along the same
-seam `tmdd_rows.py` uses for TMDD: a fixed column set per resource
-(`connector_tables.to_fixed_table` reads these), plus the pure
-record -> row transform, kept apart from the HTTP transport and the text
-parsers (`caltrans_atms_parse.py`).
-"""
-
 from redash.query_runner import (
     TYPE_DATETIME,
     TYPE_FLOAT,
@@ -15,9 +5,6 @@ from redash.query_runner import (
     TYPE_STRING,
 )
 
-# The documented color_code -> speed-range legend (13/1/3/2). Everything
-# else, including the undocumented 0 and 9 seen live, is "no_data": see
-# caltrans_atms.py's module docstring and Decision 4 of the design spec.
 OK_COLOR_CODES = {"13", "1", "3", "2"}
 
 STATIONS_COLUMNS = ("vds_id", "name", "route", "direction", "postmile", "lon", "lat")
@@ -69,13 +56,6 @@ def _to_int(value):
 
 
 def reading_row(raw, observed_at):
-    """
-    Shape one raw webupdate.txt record (vds_id/color_code/speed/volume/
-    good_lanes strings) into a `readings` row. `speed_mph` always carries
-    whatever Caltrans sent, verbatim: no color-range midpoint is invented
-    for an `ok` row, and nothing is nulled out for a `no_data` one, the
-    raw field is what it is, `status` is what says whether to trust it.
-    """
     color_code = raw["color_code"]
     return {
         "vds_id": raw["vds_id"],

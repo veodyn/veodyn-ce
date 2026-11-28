@@ -1,14 +1,3 @@
-"""
-AirNow query runner.
-
-Current air-quality observations (AQI) by latitude/longitude from
-airnowapi.org.
-
-The API key must be entered when creating the data source; it is not shipped
-as a default. Latitude and longitude are per-query params with no built-in
-location, since a default would bake one region into every install.
-"""
-
 import json
 
 import requests
@@ -26,9 +15,6 @@ from redash.query_runner.connector_validation import (
 
 DEFAULT_BASE_URL = "https://www.airnowapi.org/aq/observation/latLong/current/"
 
-# Null Island: a syntactically valid, real-nowhere coordinate. AirNow has no
-# station there, so test_connection exercises the request wiring without a
-# customer's actual monitoring location baked into the connector.
 NOOP_LATITUDE = "0.0"
 NOOP_LONGITUDE = "0.0"
 

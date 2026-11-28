@@ -12,7 +12,6 @@ class TestDuckDBSchema(TestCase):
 
     @patch.object(DuckDB, "run_query")
     def test_simple_schema_build(self, mock_run_query) -> None:
-        # Simulate queries: first for tables, then for DESCRIBE
         mock_run_query.side_effect = [
             (
                 {
@@ -47,7 +46,6 @@ class TestDuckDBSchema(TestCase):
 
     @patch.object(DuckDB, "run_query")
     def test_struct_column_expansion(self, mock_run_query) -> None:
-        # First call to run_query -> tables list
         mock_run_query.side_effect = [
             (
                 {
@@ -61,7 +59,6 @@ class TestDuckDBSchema(TestCase):
                 },
                 None,
             ),
-            # Second call -> DESCRIBE output
             (
                 {
                     "rows": [
@@ -79,7 +76,6 @@ class TestDuckDBSchema(TestCase):
         self.assertEqual(len(schema_list), 1)
         schema = schema_list[0]
 
-        # Ensure both raw and expanded struct fields are present
         self.assertIn("main.events", schema["name"])
         self.assertListEqual(
             schema["columns"],
@@ -119,7 +115,6 @@ class TestDuckDBSchema(TestCase):
 
     @patch.object(DuckDB, "run_query")
     def test_motherduck_catalog_included(self, mock_run_query) -> None:
-        # Test that non-default catalogs (like MotherDuck) include catalog in name
         mock_run_query.side_effect = [
             (
                 {
@@ -145,7 +140,6 @@ class TestDuckDBSchema(TestCase):
 
         schema = self.runner.get_schema()
         self.assertEqual(len(schema), 1)
-        # Should include catalog name for non-default catalogs
         self.assertEqual(schema[0]["name"], "sample_data.kaggle.movies")
 
     @patch.object(DuckDB, "run_query")

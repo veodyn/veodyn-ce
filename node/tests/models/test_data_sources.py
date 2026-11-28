@@ -88,7 +88,6 @@ class DataSourceTest(BaseTestCase):
 
     @patch("redash.redis_connection.set")
     def test_expires_schema(self, mock_redis):
-        # default of 30min + 7 days
         expected_ttl = 606600
 
         with mock.patch("redash.query_runner.pg.PostgreSQL.get_schema") as patched_get_schema:
@@ -121,12 +120,6 @@ class TestDataSourceCreate(BaseTestCase):
         self.assertIn(extra.id, groups)
 
     def test_skips_an_ambiguous_group_name_rather_than_picking_one(self):
-        # groups.name has no unique constraint and POST /api/groups accepts a
-        # name that already exists, so two groups can share one. Resolving that
-        # with .first() granted access to whichever row was inserted first,
-        # which is an arbitrary access decision made in silence. Both are
-        # skipped instead, and the data source is reachable from the default
-        # group only.
         first = self.factory.create_group(name="twin")
         second = self.factory.create_group(name="twin")
         self.db.session.add_all([first, second])

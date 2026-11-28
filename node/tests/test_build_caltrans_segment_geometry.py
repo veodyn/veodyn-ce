@@ -1,19 +1,3 @@
-"""
-Exercises bin/build_caltrans_segment_geometry.py's join/concatenation logic
-and its output format against the static_geojson schema it must match.
-
-The script is not a package, so it is loaded here by file path with
-importlib, the same way tests/test_report_data_source_types.py loads its
-sibling bin/ script. It has no redash import and no database dependency at
-all, everything except the round-trip test below runs standalone.
-
-Fixture coordinates are on a 0.01-degree grid (~1.1km per step) rather than
-whole degrees, because build_features now grounds every match in real
-distance from the station pair (see TestSpatialSanity below): a fixture
-written in whole-degree steps would put its own "adjacent" stations ~157km
-apart and fail the very check meant to catch that shape of error live.
-"""
-
 import importlib.util
 import json
 import os
@@ -46,14 +30,10 @@ SHN_FEATURES = {
         _shn_feature("5", "N", 5, 15, [[0, 0], [0.01, 0.01]]),
         _shn_feature("5", "N", 15, 25, [[0.01, 0.01], [0.02, 0.02]]),
         _shn_feature("5", "N", 25, 35, [[0.02, 0.02], [0.03, 0.03]]),
-        # Same route and postmile range, opposite direction: must never be
-        # selected for a northbound pair.
         _shn_feature("5", "S", 5, 25, [[0, 0.01], [0.02, 0.03]]),
     ],
 }
 
-# Near enough to any of SHN_FEATURES' "N" segments to pass the spatial check;
-# only the direction/postmile filters are what these particular tests probe.
 NEAR_MIDPOINT = (0.005, 0.005)
 
 
@@ -64,10 +44,6 @@ def _write_json(path, data):
 
 class TestSortBeforePair:
     def test_stations_are_paired_in_postmile_order_not_input_order(self, tmp_path):
-        # Deliberately out of order: the prior riits_tiles experiment's
-        # export_vds_segments_geojson_pairs paired adjacent rows of an
-        # UNSORTED list; this must sort by postmile within (route,
-        # direction) before pairing.
         stations = [
             {"vds_id": "v3", "route": "5", "direction": "N", "postmile": 30.0, "lon": 0.02, "lat": 0.02},
             {"vds_id": "v1", "route": "5", "direction": "N", "postmile": 10.0, "lon": 0.0, "lat": 0.0},
@@ -101,11 +77,9 @@ class TestSegmentConcatenation:
         assert features[0]["geometry"]["coordinates"] == [[0, 0], [0.01, 0.01], [0.02, 0.02]]
 
     def test_a_reversed_source_segment_is_re_oriented_to_stay_continuous(self):
-        # The source data's own coordinate order is not assumed to already
-        # run start-to-end along the route.
         selected = [
             {"lo": 5, "hi": 15, "direction": "N", "coords": [[0, 0], [1, 1]]},
-            {"lo": 15, "hi": 25, "direction": "N", "coords": [[2, 2], [1, 1]]},  # reversed on disk
+            {"lo": 15, "hi": 25, "direction": "N", "coords": [[2, 2], [1, 1]]},
         ]
         assert builder.concatenate_segments(selected) == [[0, 0], [1, 1], [2, 2]]
 
@@ -155,16 +129,6 @@ class TestNoFabrication:
 
 
 class TestSpatialSanity:
-    """
-    The defect caught live: two D7 stations 0.03 postmile apart on US-101
-    matched a SHN segment near Ventura, and the concatenation jumped 90km to
-    a same-numbered stretch near downtown LA before returning, because
-    US-101's postmile numbering resets/duplicates along its length (county
-    lines, PMPrefix realignments: see the module docstring). Route,
-    direction and postmile overlap all agreed; only the stations' own real
-    coordinates, which that filter never consults, could have caught it.
-    """
-
     def _shn_lines(self, tmp_path, far_coords):
         shn_path = tmp_path / "shn.geojson"
         _write_json(
@@ -172,12 +136,7 @@ class TestSpatialSanity:
             {
                 "type": "FeatureCollection",
                 "features": [
-                    # Genuinely near the stations below, and overlapping their
-                    # postmile range (0.16 to 0.19, matching the live case).
                     _shn_feature("101", "N", 0, 1, [[0, 0], [0.01, 0.01]]),
-                    # Same route, direction and an overlapping postmile range,
-                    # but tens of km away: a duplicate postmile number on a
-                    # different stretch of the same route.
                     _shn_feature("101", "N", 0, 1, far_coords),
                 ],
             },
@@ -185,13 +144,11 @@ class TestSpatialSanity:
         return matching.index_shn_lines(str(shn_path))
 
     def test_a_same_postmile_segment_far_from_the_stations_is_rejected(self, tmp_path):
-        # 1 degree apart, ~150km: far past MAX_SEGMENT_DISTANCE_KM.
         shn_by_route = self._shn_lines(tmp_path, [[1, 1], [1.01, 1.01]])
         selected = matching.select_shn_segments(shn_by_route, "101", "N", 0.16, 0.19, (0.005, 0.005))
         assert selected == [{"lo": 0, "hi": 1, "direction": "N", "coords": [[0, 0], [0.01, 0.01]]}]
 
     def test_a_genuinely_nearby_segment_still_matches(self, tmp_path):
-        # Both candidates are close this time: both must survive.
         shn_by_route = self._shn_lines(tmp_path, [[0.001, 0], [0.011, 0.01]])
         selected = matching.select_shn_segments(shn_by_route, "101", "N", 0.16, 0.19, (0.005, 0.005))
         assert len(selected) == 2
@@ -207,7 +164,6 @@ class TestSpatialSanity:
         assert skipped == []
         assert len(features) == 1
         coords = features[0]["geometry"]["coordinates"]
-        # The whole point: no vertex belongs to the far-away duplicate.
         assert coords == [[0, 0], [0.01, 0.01]]
 
 
@@ -223,7 +179,6 @@ class TestRouteNormalization:
         )
         shn_by_route = matching.index_shn_lines(str(shn_path))
 
-        # The station side (webinit.txt) never zero-pads.
         selected = matching.select_shn_segments(shn_by_route, "5", "N", 10, 20, NEAR_MIDPOINT)
         assert len(selected) == 1
 
@@ -259,8 +214,6 @@ class TestOutputFormat:
         assert (out_dir / "caltrans_d7_vds_segments.geojson").exists()
 
     def test_output_round_trips_through_static_geojson(self, tmp_path):
-        # Format drift here would otherwise only be discovered at render
-        # time, against the design spec's Testing section.
         from redash.query_runner.static_geojson import StaticGeoJSON
 
         shn_path = tmp_path / "shn.geojson"

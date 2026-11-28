@@ -244,15 +244,6 @@ class MongoDB(BaseQueryRunner):
             return False
 
     def _get_collection_fields(self, db, collection_name):
-        # Since MongoDB is a document based database and each document doesn't have
-        # to have the same fields as another documet in the collection its a bit hard to
-        # show these attributes as fields in the schema.
-        #
-        # For now, the logic is to take the first and last documents (last is determined
-        # by the Natural Order (http://www.mongodb.org/display/DOCS/Sorting+and+Natural+Order)
-        # as we don't know the correct order. In most single server installations it would be
-        # fine. In replicaset when reading from non master it might not return the really last
-        # document written.
         collection_is_a_view = self._is_collection_a_view(db, collection_name)
         documents_sample = []
         try:
@@ -357,11 +348,6 @@ class MongoDB(BaseQueryRunner):
             allow_disk_use = query_data.get("allowDiskUse", False)
             r = db[collection].aggregate(aggregate, allowDiskUse=allow_disk_use)
 
-            # Backwards compatibility with older pymongo versions.
-            #
-            # Older pymongo version would return a dictionary from an aggregate command.
-            # The dict would contain a "result" key which would hold the cursor.
-            # Newer ones return pymongo.command_cursor.CommandCursor.
             if isinstance(r, dict):
                 cursor = r["result"]
             else:

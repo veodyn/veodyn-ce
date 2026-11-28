@@ -43,41 +43,34 @@ def load_extensions(db):
             connection.execute(f'CREATE EXTENSION IF NOT EXISTS "{extension}";')
 
 
-@manager.command(name="create_tables")
+@manager.command(name="create_tables", help="Create the database tables.")
 def create_tables():
-    """Create the database tables."""
     from redash.models import db
 
     _wait_for_db_connection(db)
 
-    # We need to make sure we run this only if the DB is empty, because otherwise calling
-    # stamp() will stamp it with the latest migration value and migrations won't run.
     if is_db_empty():
         load_extensions(db)
 
-        # To create triggers for searchable models, we need to call configure_mappers().
         sqlalchemy.orm.configure_mappers()
         db.create_all()
 
-        # Need to mark current DB as up to date
         stamp()
 
 
-@manager.command(name="drop_tables")
+@manager.command(name="drop_tables", help="Drop the database tables.")
 def drop_tables():
-    """Drop the database tables."""
     from redash.models import db
 
     _wait_for_db_connection(db)
     db.drop_all()
 
 
-@manager.command()
+@manager.command(help="Reencrypt data encrypted by OLD_SECRET with NEW_SECRET.")
 @argument("old_secret")
 @argument("new_secret")
 @option("--show-sql/--no-show-sql", default=False, help="show sql for debug")
 def reencrypt(old_secret, new_secret, show_sql):
-    """Reencrypt data encrypted by OLD_SECRET with NEW_SECRET."""
     from redash.models import db
 
     _wait_for_db_connection(db)

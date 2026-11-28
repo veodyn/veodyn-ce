@@ -1,16 +1,3 @@
-"""Privilege safety on the endpoints that write group membership and permissions.
-
-Three properties live here, all of them about the write path this fork opened
-onto Group.permissions:
-
-- an org admin cannot hand themselves "super_admin"
-- no request can leave the organization with nobody able to administer it
-- a permission change cannot commit without its audit event
-
-They are kept apart from tests/handlers/test_groups.py, which covers the shape
-of the endpoints rather than what they have to refuse.
-"""
-
 from unittest.mock import patch
 
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -21,12 +8,6 @@ from tests import BaseTestCase
 
 class GroupPrivilegeTestCase(BaseTestCase):
     def create_admin_only_user(self):
-        """A user holding "admin" but not "super_admin", plus the group granting it.
-
-        factory.create_admin() puts the user in the builtin admin group, whose
-        permissions are ADMIN_PERMISSIONS, so it carries "super_admin" as well
-        and cannot show what an ordinary org admin is refused.
-        """
         group = self.factory.create_group(permissions=Group.DEFAULT_PERMISSIONS + ["admin"])
         db.session.commit()
         user = self.factory.create_user(group_ids=[group.id])
@@ -64,10 +45,6 @@ class TestSuperAdminIsNotAdminAssignable(GroupPrivilegeTestCase):
         self.assertNotIn("super_admin", Group.query.get(admin_group.id).permissions)
 
     def test_an_admin_cannot_reach_a_super_admin_endpoint_by_granting_it(self):
-        # The escalation this closes, end to end: /status.json reports on the
-        # whole instance rather than on one organization, and an org admin who
-        # could write "super_admin" onto a group of their own would be holding
-        # it one request later.
         admin, admin_group = self.create_admin_only_user()
         wanted = list(admin_group.permissions) + ["super_admin"]
 
@@ -81,8 +58,6 @@ class TestSuperAdminIsNotAdminAssignable(GroupPrivilegeTestCase):
         self.assertEqual(status(), 403)
 
     def test_refuses_an_admin_revoking_super_admin(self):
-        # Revoking is restricted as well as granting: an admin who could strip
-        # it would be able to lock the super admins out.
         admin, _ = self.create_admin_only_user()
         target = self.factory.create_group(permissions=["view_query", "super_admin"])
         db.session.commit()
@@ -112,13 +87,6 @@ class TestSuperAdminIsNotAdminAssignable(GroupPrivilegeTestCase):
 
 
 class TestAdminLockoutInvariant(GroupPrivilegeTestCase):
-    """The organization must keep at least one enabled user holding "admin".
-
-    Every setup below leaves the builtin admin group in place, carrying "admin"
-    and holding no members. That group is what makes counting admin-bearing
-    groups a guard that passes while the organization is being locked out.
-    """
-
     def test_refuses_to_strip_admin_when_the_other_admin_groups_have_no_members(self):
         admin, admin_group = self.create_admin_only_user()
         without_admin = [p for p in admin_group.permissions if p != "admin"]
@@ -185,8 +153,6 @@ class TestAdminLockoutInvariant(GroupPrivilegeTestCase):
         self.assertIn(admin_group.id, User.query.get(admin.id).group_ids)
 
     def test_refuses_to_rewrite_the_last_admins_group_membership(self):
-        # POST /api/users/<id> is member removal by another name, so it answers
-        # to the same invariant as the group members endpoint.
         admin, admin_group = self.create_admin_only_user()
 
         response = self.make_request(
@@ -220,9 +186,6 @@ class TestPermissionChangeIsAudited(GroupPrivilegeTestCase):
         self.assertEqual(Group.query.get(group.id).permissions, ["view_query"])
 
     def test_the_retry_after_a_broker_failure_still_records_the_change(self):
-        # The failure has to leave the change replayable. Had it committed, the
-        # retry would compare against the already changed list, record nothing,
-        # and the change would stay unaudited for good.
         group = self.factory.create_group(permissions=["view_query"])
         db.session.commit()
         admin = self.factory.create_admin()

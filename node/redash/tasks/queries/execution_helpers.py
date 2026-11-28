@@ -21,7 +21,6 @@ def resolve_user(user_id, is_api_key, query_id):
 
 
 def get_size_iterative(dict_obj):
-    """Iteratively finds size of objects in bytes"""
     seen = set()
     size = 0
     objects = deque([dict_obj])

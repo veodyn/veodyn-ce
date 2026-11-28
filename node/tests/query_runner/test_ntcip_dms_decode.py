@@ -1,12 +1,3 @@
-"""
-Tests for the decode *functions* in `ntcip_dms_decode`: missing-value
-handling, unknown-value handling, MULTI parsing, and full-row assembly.
-
-The OID/enum/bitmap constants these functions read from are pinned
-separately, against literals transcribed from the OID matrix, in
-test_ntcip_dms_decode_matrix.py.
-"""
-
 from unittest import TestCase
 
 from pysnmp.proto.rfc1902 import Integer32, OctetString
@@ -54,7 +45,7 @@ class TestDecodeShortErrorStatus(TestCase):
         self.assertEqual(decode_short_error_status(0), [])
 
     def test_combined_bits(self):
-        raw = (1 << 1) | (1 << 7) | (1 << 13)  # communications, message, door open
+        raw = (1 << 1) | (1 << 7) | (1 << 13)
         self.assertEqual(
             decode_short_error_status(raw),
             ["communications_error", "message_error", "door_open"],
@@ -65,10 +56,6 @@ class TestDecodeShortErrorStatus(TestCase):
 
 
 class TestDecodeDoorOpen(TestCase):
-    """dmsStatDoorOpen: "if a bit is set (= 1) then the door is open"
-    (matrix line 68). The bit-to-physical-door mapping is manufacturer
-    specific, so only the set-means-open semantic is testable here."""
-
     def test_no_bits_set(self):
         self.assertEqual(decode_door_open(0), [])
 
@@ -128,11 +115,9 @@ class TestDecodeMulti(TestCase):
         self.assertIsNone(decode_multi("HELLO]WORLD"))
 
     def test_malformed_input_never_raises(self):
-        # Same case as test_unclosed_tag_is_malformed, phrased as the
-        # exception-safety guarantee itself rather than the exact shape.
         try:
             result = decode_multi("[nl][broken")
-        except Exception as e:  # noqa: BLE001 - the point is nothing raises
+        except Exception as e:  # noqa: BLE001
             self.fail(f"decode_multi raised {e!r} on malformed input")
         self.assertIsNone(result)
 

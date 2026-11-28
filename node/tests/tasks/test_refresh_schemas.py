@@ -6,7 +6,7 @@ from tests import BaseTestCase
 
 class TestRefreshSchemas(BaseTestCase):
     def test_calls_refresh_of_all_data_sources(self):
-        self.factory.data_source  # trigger creation
+        self.factory.data_source
         with patch("redash.tasks.queries.maintenance.refresh_schema.delay") as refresh_job:
             refresh_schemas()
             refresh_job.assert_called()

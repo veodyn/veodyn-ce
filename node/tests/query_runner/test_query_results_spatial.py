@@ -25,14 +25,10 @@ TWO_SQUARES = (
     "[[[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]], "
     "[[[10, 10], [12, 10], [12, 12], [10, 12], [10, 10]]]]}"
 )
-# Longitude range and latitude range do not overlap, so swapping MakePoint's
-# arguments moves the point out of the polygon.
 FAR_EAST_STRIP = '{"type": "Polygon", "coordinates": [[[100, 0], [110, 0], [110, 10], [100, 10], [100, 0]]]}'
 
 
 def spatialite_available():
-    """Probe the library directly, never through load_spatialite: a broken helper
-    must fail the tests that cover it rather than skip them."""
     connection = sqlite3.connect(":memory:")
     try:
         connection.enable_load_extension(True)
@@ -49,8 +45,6 @@ requires_spatialite = pytest.mark.skipif(not spatialite_available(), reason="mod
 
 
 class RecordingConnection:
-    """Stands in for a sqlite3 connection to record what load_spatialite does to it."""
-
     def __init__(self):
         self.enable_calls = []
         self.loaded = []
@@ -191,8 +185,6 @@ class TestSpatialJoinAcrossQueries(BaseTestCase):
 
 
 class TestExtensionLoadingIsDisabledAgain(TestCase):
-    # "not authorized" is the refusal. With loading left enabled SQLite reports a
-    # dlopen failure instead, having already tried to open the named library.
     def test_runner_refuses_load_extension_in_sql(self):
         with pytest.raises(sqlite3.OperationalError, match="not authorized"):
             Results({}).run_query("SELECT load_extension('anything')", None)

@@ -17,6 +17,5 @@ class TestShapeCache(BaseTestCase):
     def test_table_lock_is_exclusive_and_releases(self):
         with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=1):
             pass
-        # Lock released cleanly — acquiring again immediately must not raise/time out.
         with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=1):
             pass

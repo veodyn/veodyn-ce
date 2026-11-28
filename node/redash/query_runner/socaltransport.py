@@ -1,13 +1,3 @@
-"""
-SoCalTransport query runner.
-
-Scheduled arrival/departure times by transit node from socaltransport.org
-(Metrolink/Amtrak regional rail + buses).
-
-There is no default transit node: which node to query is agency-specific,
-so it must be passed as a query param rather than baked in.
-"""
-
 import json
 
 import requests
@@ -26,9 +16,6 @@ from redash.query_runner.connector_validation import (
 
 DEFAULT_BASE_URL = "http://socaltransport.org/"
 
-# A syntactically valid, real-nowhere node id: no SoCalTransport node is
-# numbered 0. test_connection exercises the request wiring without a real
-# agency node baked into the connector.
 NOOP_NODE_ID = "0"
 
 
@@ -106,8 +93,6 @@ class SoCalTransport(BaseResourceRunner):
         )
         resp.raise_for_status()
         raw = resp.json()
-        # The feed pads its list with false/empty entries: drop them,
-        # matching the Django client's behavior.
         records = [record for record in extract_records(raw, ["node_time"]) if record]
         return records, raw
 

@@ -62,12 +62,6 @@ class BaseQueryRunner:
 
     @property
     def host(self):
-        """Returns this query runner's configured host.
-        This is used primarily for temporarily swapping endpoints when using SSH tunnels to connect to a data source.
-
-        `BaseQueryRunner`'s naïve implementation supports query runner implementations that store endpoints using `host` and `port`
-        configuration values. If your query runner uses a different schema (e.g. a web address), you should override this function.
-        """
         if "host" in self.configuration:
             return self.configuration["host"]
         else:
@@ -75,12 +69,6 @@ class BaseQueryRunner:
 
     @host.setter
     def host(self, host):
-        """Sets this query runner's configured host.
-        This is used primarily for temporarily swapping endpoints when using SSH tunnels to connect to a data source.
-
-        `BaseQueryRunner`'s naïve implementation supports query runner implementations that store endpoints using `host` and `port`
-        configuration values. If your query runner uses a different schema (e.g. a web address), you should override this function.
-        """
         if "host" in self.configuration:
             self.configuration["host"] = host
         else:
@@ -88,12 +76,6 @@ class BaseQueryRunner:
 
     @property
     def port(self):
-        """Returns this query runner's configured port.
-        This is used primarily for temporarily swapping endpoints when using SSH tunnels to connect to a data source.
-
-        `BaseQueryRunner`'s naïve implementation supports query runner implementations that store endpoints using `host` and `port`
-        configuration values. If your query runner uses a different schema (e.g. a web address), you should override this function.
-        """
         if "port" in self.configuration:
             return self.configuration["port"]
         else:
@@ -101,12 +83,6 @@ class BaseQueryRunner:
 
     @port.setter
     def port(self, port):
-        """Sets this query runner's configured port.
-        This is used primarily for temporarily swapping endpoints when using SSH tunnels to connect to a data source.
-
-        `BaseQueryRunner`'s naïve implementation supports query runner implementations that store endpoints using `host` and `port`
-        configuration values. If your query runner uses a different schema (e.g. a web address), you should override this function.
-        """
         if "port" in self.configuration:
             self.configuration["port"] = port
         else:
@@ -225,7 +201,6 @@ class BaseSQLQueryRunner(BaseQueryRunner):
             return False
         parsed_query = parsed_query_list[0]
         last_keyword_idx = find_last_keyword_idx(parsed_query)
-        # Either invalid query or query that is not select
         if last_keyword_idx == -1 or parsed_query.tokens[0].value.upper() != "SELECT":
             return False
 

@@ -30,11 +30,6 @@ WRITER_ERRORS = os.environ.get("REDASH_CSV_WRITER_ERRORS", "strict")
 
 
 def utcnow():
-    """Return datetime.now value with timezone specified.
-
-    Without the timezone data, when the timestamp stored to the database it gets the current timezone of the server,
-    which leads to errors in calculations.
-    """
     return datetime.datetime.now(pytz.utc)
 
 
@@ -52,13 +47,6 @@ def slugify(s):
 
 
 def gen_query_hash(sql):
-    """Return hash of the given query after stripping all comments, line breaks
-    and multiple spaces.
-
-    The following queries will get different ids:
-        1. SELECT 1 FROM table WHERE column='Value';
-        2. SELECT 1 FROM table where column='value';
-    """
     sql = COMMENTS_REGEX.sub("", sql)
     sql = "".join(sql.split())
     return hashlib.md5(sql.encode("utf-8"), usedforsecurity=False).hexdigest()
@@ -72,8 +60,6 @@ def generate_token(length):
 
 
 class JSONEncoder(json.JSONEncoder):
-    """Adapter for `json.dumps`."""
-
     def __init__(self, **kwargs):
         from redash.query_runner import query_runners
 
@@ -91,7 +77,6 @@ class JSONEncoder(json.JSONEncoder):
             result = float(o)
         elif isinstance(o, (datetime.timedelta, uuid.UUID)):
             result = str(o)
-        # See "Date Time String Format" in the ECMA-262 specification.
         elif isinstance(o, datetime.datetime):
             result = o.isoformat()
             if o.microsecond:
@@ -116,12 +101,9 @@ class JSONEncoder(json.JSONEncoder):
 
 
 def json_loads(data, *args, **kwargs):
-    """A custom JSON loading function which passes all parameters to the
-    json.loads function."""
     return json.loads(data, *args, **kwargs)
 
 
-# Convert NaN, Inf, and -Inf to None, as they are not valid JSON values.
 def _sanitize_data(data):
     if isinstance(data, dict):
         return {k: _sanitize_data(v) for k, v in data.items()}
@@ -133,12 +115,8 @@ def _sanitize_data(data):
 
 
 def json_dumps(data, *args, **kwargs):
-    """A custom JSON dumping function which passes all parameters to the
-    json.dumps function."""
     kwargs.setdefault("cls", JSONEncoder)
     kwargs.setdefault("ensure_ascii", False)
-    # Float value nan or inf in Python should be render to None or null in json.
-    # Using allow_nan = True will make Python render nan as NaN, leading to parse error in front-end
     kwargs.setdefault("allow_nan", False)
     return json.dumps(_sanitize_data(data), *args, **kwargs)
 
@@ -164,13 +142,7 @@ def build_url(request, host, path):
 
 
 class UnicodeWriter:
-    """
-    A CSV writer which will write rows to CSV file "f",
-    which is encoded in the given encoding.
-    """
-
     def __init__(self, f, dialect=csv.excel, encoding=WRITER_ENCODING, **kwds):
-        # Redirect output to a queue
         self.queue = io.StringIO()
         self.writer = csv.writer(self.queue, dialect=dialect, **kwds)
         self.stream = f
@@ -184,14 +156,10 @@ class UnicodeWriter:
 
     def writerow(self, row):
         self.writer.writerow([self._encode_utf8(s) for s in row])
-        # Fetch UTF-8 output from the queue ...
         data = self.queue.getvalue()
         data = data.decode(WRITER_ENCODING)
-        # ... and reencode it into the target encoding
         data = self.encoder.encode(data)
-        # write to the target stream
         self.stream.write(data)
-        # empty queue
         self.queue.truncate(0)
 
     def writerows(self, rows):
@@ -236,8 +204,4 @@ def deprecated():
 
 
 def render_template(path, context):
-    """Render a template with context, without loading the entire app context.
-    Using Flask's `render_template` function requires the entire app context to load, which in turn triggers any
-    function decorated with the `context_processor` decorator, which is not explicitly required for rendering purposes.
-    """
     return current_app.jinja_env.get_template(path).render(**context)

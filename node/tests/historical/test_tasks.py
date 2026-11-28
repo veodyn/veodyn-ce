@@ -49,7 +49,7 @@ class TestCaptureQueryResult(BaseTestCase):
 
     def test_first_capture_creates_table_then_inserts(self):
         client = _mock_client(existing_columns=None)
-        client.query_json.return_value = {"data": []}  # catalog lookup: no existing row
+        client.query_json.return_value = {"data": []}
 
         with patch.object(settings, "HISTORICAL_CLICKHOUSE_URL", "http://clickhouse:8123"):
             _capture_query_result(self.query_result.id, self.data_source.id, self.query.id, client=client)
@@ -60,7 +60,6 @@ class TestCaptureQueryResult(BaseTestCase):
         self.assertEqual(len(create_calls), 1)
         self.assertIn("`speed` Nullable(Float64)", create_calls[0].args[0])
         self.assertIn("`vehicle_id` Nullable(String)", create_calls[0].args[0])
-        # Called twice: once to register the new catalog row, once for the data rows.
         self.assertEqual(client.insert_jsoneachrow.call_count, 2)
         table_name, rows = client.insert_jsoneachrow.call_args.args
         self.assertEqual(rows[0]["speed"], 12.5)

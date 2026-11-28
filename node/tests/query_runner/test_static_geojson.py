@@ -8,14 +8,6 @@ from redash.query_runner.static_geojson import StaticGeoJSON
 
 
 class TestDataPathIsRequired(TestCase):
-    """
-    data_path used to fall back to the connector's own geo_data/ directory,
-    which deliberately ships no layers: a data source created with the
-    advertised default failed on an unconditional open of a missing
-    manifest.json. It must now be required, with no default, so that gap is
-    caught at save time instead.
-    """
-
     def test_data_path_is_required_with_no_default(self):
         schema = StaticGeoJSON.configuration_schema()
         self.assertIn("data_path", schema["required"])
@@ -79,8 +71,6 @@ BUS_FEATURES = [
     _feature("bus-2", "H_Line", "H Line", "bus", "#FF9900", [[[1, 0], [2, 0]]]),
 ]
 
-# The manifest maps each layer id directly to its metadata; this is the same
-# shape as the real, staged manifest, not a list of layer objects.
 MANIFEST = {
     "rail_lines": {
         "file": "rail_lines.geojson",
@@ -139,11 +129,9 @@ class TestStaticGeoJSON(TestCase):
         self.assertEqual(a["layer"], "rail_lines")
         self.assertEqual(a["color"], "#0000FF")
         self.assertEqual(a["geometry_type"], "MultiLineString")
-        # geometry is a JSON string that parses back to a geometry object
         geom = json.loads(a["geometry"])
         self.assertEqual(geom["type"], "MultiLineString")
         self.assertTrue(geom["coordinates"])
-        # bbox is [minLng, minLat, maxLng, maxLat]
         bbox = json.loads(a["bbox"])
         self.assertEqual(len(bbox), 4)
         self.assertLess(bbox[0], bbox[2])
@@ -179,13 +167,11 @@ class TestStaticGeoJSON(TestCase):
         fc = json.loads(data["rows"][0]["geojson"])
         self.assertEqual(fc["type"], "FeatureCollection")
         self.assertEqual(len(fc["features"]), 3)
-        # each feature carries its source layer
         self.assertEqual(fc["features"][0]["properties"]["layer"], "rail_lines")
 
     def test_default_layers_when_omitted(self):
         data, error = self.run_query("{}")
         self.assertIsNone(error)
-        # both layers unioned: 3 rail + 2 bus
         self.assertEqual(len(data["rows"]), 5)
 
     def test_unknown_layer_error(self):
@@ -206,9 +192,6 @@ class TestStaticGeoJSON(TestCase):
         self.assertIn("__ Query Examples __", names)
 
     def test_old_list_shaped_manifest_is_rejected_clearly(self):
-        # The list-plus-"id" shape was a false start; a manifest written in
-        # that shape must fail loudly, not with a bare KeyError and not with
-        # a silently empty layer set.
         bad_dir = self.tmp_path / "list-shaped-manifest"
         bad_dir.mkdir()
         (bad_dir / "manifest.json").write_text(

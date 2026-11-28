@@ -1,14 +1,3 @@
-"""
-build_configuration_schema must reject a required-but-empty string at save
-time, not let it through to a live request.
-
-A required field only checks presence, not emptiness: without minLength, an
-API client can save a data source with `{"feed_url": ""}` and it validates.
-With the vendor defaults removed (the change this guards), that empty string
-then reaches the vendor as a live request instead of failing at save time as
-bad configuration.
-"""
-
 from unittest import TestCase
 
 import jsonschema
@@ -47,8 +36,6 @@ class TestBuildConfigurationSchemaMinLength(TestCase):
         self.assertNotIn("minLength", schema["properties"]["enabled"])
 
     def test_common_optional_fields_are_untouched(self):
-        # request_timeout and redis_url are always appended by
-        # build_configuration_schema and never required.
         schema = build_configuration_schema({}, required=[])
         self.assertNotIn("minLength", schema["properties"]["request_timeout"])
         self.assertNotIn("minLength", schema["properties"]["redis_url"])
@@ -67,5 +54,4 @@ class TestBuildConfigurationSchemaMinLength(TestCase):
         )
         with self.assertRaises(jsonschema.ValidationError):
             jsonschema.validate({"feed_url": ""}, schema)
-        # a non-empty value still passes
         jsonschema.validate({"feed_url": "https://example.test/feed"}, schema)

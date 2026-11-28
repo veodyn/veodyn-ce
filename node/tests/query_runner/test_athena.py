@@ -1,7 +1,3 @@
-"""
-Some test cases around the Glue catalog.
-"""
-
 from unittest import TestCase
 
 import botocore
@@ -29,7 +25,6 @@ class TestGlueSchema(TestCase):
         self.patcher.stop()
 
     def test_external_table(self):
-        """Unpartitioned table crawled through a JDBC connection"""
         query_runner = Athena({"glue": True, "region": "mars-east-1"})
 
         self.stubber.add_response("get_databases", {"DatabaseList": [{"Name": "test1"}]}, {})
@@ -80,10 +75,6 @@ class TestGlueSchema(TestCase):
             ]
 
     def test_partitioned_table(self):
-        """
-        Partitioned table as created by a GlueContext
-        """
-
         query_runner = Athena({"glue": True, "region": "mars-east-1"})
 
         self.stubber.add_response("get_databases", {"DatabaseList": [{"Name": "test1"}]}, {})
@@ -166,11 +157,6 @@ class TestGlueSchema(TestCase):
             assert query_runner.get_schema() == [{"columns": [{"name": "sk", "type": "int"}], "name": "test1.view"}]
 
     def test_dodgy_table_does_not_break_schema_listing(self):
-        """
-        For some reason, not all Glue tables contain a "PartitionKeys" entry.
-
-        This may be a Athena Catalog to Glue catalog migration issue.
-        """
         query_runner = Athena({"glue": True, "region": "mars-east-1"})
 
         self.stubber.add_response("get_databases", {"DatabaseList": [{"Name": "test1"}]}, {})
@@ -208,9 +194,6 @@ class TestGlueSchema(TestCase):
             ]
 
     def test_no_storage_descriptor_table(self):
-        """
-        For some reason, not all Glue tables contain a "StorageDescriptor" entry.
-        """
         query_runner = Athena({"glue": True, "region": "mars-east-1"})
 
         self.stubber.add_response("get_databases", {"DatabaseList": [{"Name": "test1"}]}, {})
@@ -232,7 +215,6 @@ class TestGlueSchema(TestCase):
             assert query_runner.get_schema() == []
 
     def test_multi_catalog_tables(self):
-        """Tables of multi-catalogs"""
         query_runner = Athena({"glue": True, "region": "mars-east-1", "catalog_ids": "foo,bar"})
 
         self.stubber.add_response("get_databases", {"DatabaseList": [{"Name": "test1"}]}, {"CatalogId": "foo"})
