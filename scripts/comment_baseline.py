@@ -85,20 +85,8 @@ BASELINE = {
     "app/src/lib/policy.ts": 1,
     "app/src/lib/public-origin.test.ts": 1,
     "app/src/lib/redash-server.test.ts": 1,
-    "compose.yaml": 205,
-    "compose/fixtures/historical.sql": 28,
-    "compose/fixtures/sidecar.sql": 55,
-    "compose/init-secrets.sh": 23,
-    "compose/postgres-init.sh": 5,
-    "compose/seed-catalog.py": 64,
-    "compose/seed-redash.py": 107,
-    "compose/seed_catalog_fixtures.py": 37,
-    "compose/seed_catalog_redash.py": 54,
-    "compose/seed_catalog_test.py": 42,
-    "compose/seed_redash_groups.py": 47,
-    "compose/seed_redash_test.py": 39,
-    "compose/smoke-test.sh": 62,
-    "compose/verify-seed.py": 73,
+    "compose/seed_catalog_test.py": 1,
+    "compose/seed_redash_test.py": 1,
     "docs/Dockerfile": 5,
     "docs/docusaurus.config.ts": 49,
     "docs/sidebars.ts": 11,
@@ -481,6 +469,6 @@ BASELINE = {
     "validator/validator_service/validation.py": 44,
 }
 
-FILES_WITH_COMMENTS = 480
-COMMENT_LINES = 12959
+FILES_WITH_COMMENTS = 468
+COMMENT_LINES = 12120
 FILES_SCANNED = 2922

@@ -1,29 +1,4 @@
 #!/usr/bin/env bash
-# Destroy every container and volume this stack owns, build it again, and prove it
-# came up. This is the check that matters for compose.yaml: a stack that only works
-# because a volume already had data in it looks identical to a working one until
-# someone clones the repository.
-#
-#     ./compose/smoke-test.sh
-#
-# What "from nothing" means here, precisely, because the honest version is narrower
-# than it sounds: every container, every named volume and every database is deleted
-# and recreated, and every secret and seeded account is generated again. Docker's
-# image layers and build cache are NOT cleared, and the build does not `--pull`, so
-# base images stay at whatever tag digest is already local. A first boot on a clean
-# machine still exercises paths this does not: a changed upstream base image, and a
-# Dockerfile step whose cached layer is stale. Run `docker compose build --no-cache
-# --pull` first if that is what you need to test.
-#
-# It runs `docker compose down -v`, so it DELETES the project's databases. Which
-# project is printed before anything is removed, because the name is shared across
-# checkouts by default: two clones or worktrees both answer to `veodyn` unless one
-# of them sets VEODYN_PROJECT_NAME (or COMPOSE_PROJECT_NAME, or passes -p), and
-# running this in one of them would otherwise silently destroy the other's data.
-#
-# Host ports come from the same variables compose.yaml reads, so
-# `VEODYN_REDASH_PORT=5011 ./compose/smoke-test.sh` tests a stack moved out of
-# the way of something already listening.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,21 +12,8 @@ HEALTH_TIMEOUT="${VEODYN_HEALTH_TIMEOUT:-600}"
 
 SETTLE="${VEODYN_SETTLE:-20}"
 
-# Services that declare a healthcheck, in the order they are expected to go
-# green. The one-shot bootstrap services are not here: compose already refuses
-# to start their dependents unless they exited 0.
 HEALTHCHECKED=(postgres redis clickhouse email server api app)
 
-# Background consumers. They have no healthcheck to wait on because they serve
-# no port, so nothing above covers them, and `restart: unless-stopped` means a
-# crash loop looks like a container that exists. Every healthchecked service
-# still goes green while both restart forever, which is a stack where queries
-# never run and schedules never fire, reporting itself as Passed. Asserted below
-# instead.
-#
-# api-worker was the third of these until the KPI job moved to the enterprise
-# pack. A community stack has no worker to watch; an enterprise one composes the
-# service back in and this list is the place to add it.
 BACKGROUND=(scheduler worker)
 
 compose() { docker compose "$@"; }
@@ -89,17 +51,9 @@ wait_healthy() {
 }
 
 background_state() {
-	# RestartCount is top level, not under .State, where it looks like it belongs. Ask
-	# for the wrong one and `docker inspect` fails the whole template with "map has no
-	# entry for key", which is at least loud.
 	docker inspect -f '{{.State.Running}} {{.State.Restarting}} {{.RestartCount}}' "$1"
 }
 
-# Two samples, $SETTLE apart. One sample cannot tell a healthy consumer from a
-# container caught mid-restart, and RestartCount alone cannot tell a loop that
-# started before the sample from one that never happened, so the check is: it
-# is running now, it is not restarting now, and nothing about it moved while we
-# watched.
 assert_stays_up() {
 	local service=$1 before=$2 cid after running restarting restarts
 	cid=$3
@@ -130,9 +84,6 @@ assert_http() {
 }
 
 step "About to destroy this project, and only this project"
-# Asked of compose rather than reconstructed here, so it reflects whichever of
-# -p, COMPOSE_PROJECT_NAME and VEODYN_PROJECT_NAME actually won. The canonical
-# config always opens with an unindented top-level `name:`.
 project=$(compose config | awk '/^name:/ {print $2; exit}')
 printf '  project    %s\n' "${project:-unknown}"
 printf '  containers %s\n' "$(compose ps -aq | wc -l | tr -d ' ')"
@@ -192,12 +143,6 @@ assert_http "frontend /api/health_check" "http://localhost:${APP_PORT}/api/healt
 assert_http "frontend /login" "http://localhost:${APP_PORT}/login" "<html"
 assert_http "veodyn-api /health" "http://localhost:${API_PORT}/health" "ok"
 assert_http "redash /ping" "http://localhost:${REDASH_PORT}/ping" "PONG"
-# From the host, on purpose. Every other check on ClickHouse in this stack runs
-# inside its container, and the one failure this catches is invisible from
-# there: the image restricts the `default` user to ::1 and 127.0.0.1 unless the
-# user setup is skipped, so a container-local probe connects from an allowlisted
-# address and passes while every client on the compose network gets a 401. That
-# state is a green stack with no historical capture and an empty Data Catalog.
 assert_http "clickhouse over the network" "http://localhost:${CLICKHOUSE_PORT}/?query=SELECT+1" "1"
 
 step "Asserting veodyn-api's Alembic schema is at head"
@@ -206,16 +151,9 @@ compose exec -T api uv run --no-dev alembic current 2>/dev/null | grep -q "(head
 printf '  alembic current is at head\n'
 
 step "Asserting the seeded accounts and API keys work"
-# Its own container, not `exec api`: the api container mounts only the service
-# account's key, and this has to read both.
 compose run --rm --no-deps verify-seed || fail "the seeded API keys did not verify"
 
 step "Asserting the seeded admin can sign in through the frontend"
-# The whole chain in one request: the frontend's login route fetches a CSRF
-# token from Redash, posts the form, and reads the session back. A stack that
-# answers /api/health_check but cannot sign anyone in is not a working stack.
-# The password is recovered from the bootstrap container's log and is never
-# printed here.
 admin_password=$(compose logs redash-bootstrap 2>/dev/null | sed -n 's/.*password: *//p' | tail -1 | tr -d '\r ')
 if [[ -z $admin_password ]]; then
 	printf '  skipped: VEODYN_ADMIN_PASSWORD was supplied, so none was printed to recover\n'
