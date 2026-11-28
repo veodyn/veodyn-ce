@@ -25,6 +25,7 @@ NON_SECRET_KEY = re.compile(
     r"endpoint|domain|email|env|environment|namespace|scheme|protocol|org|organization|project|"
     r"cluster|mode|version|level|path|dir|timeout|enabled|crt|cert|pem|type|kind|id|uri)$"
 )
+ACCESS_KEY_ID = re.compile(r"(?i)access[_-]?key[_-]?id$")
 CERTIFICATE_KEY = re.compile(r"(?i)(^|[_.\-])(ca|tls)\.crt$|\.crt$")
 BOOLEAN_WORDS = {"true", "false", "yes", "no", "on", "off", "enabled", "disabled", "none", "null"}
 COMMON_USERNAMES = {"postgres", "default", "admin", "root", "redash", "readonly", "clickhouse"}
@@ -59,7 +60,7 @@ def is_obvious_non_secret(key, value):
         return True
     if _is_url_without_credentials(value):
         return True
-    return bool(NON_SECRET_KEY.search(key)) and "://" not in value
+    return bool(NON_SECRET_KEY.search(key)) and not ACCESS_KEY_ID.search(key) and "://" not in value
 
 
 def looks_random(piece):
