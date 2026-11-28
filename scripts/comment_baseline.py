@@ -87,10 +87,6 @@ BASELINE = {
     "app/src/lib/redash-server.test.ts": 1,
     "compose/seed_catalog_test.py": 1,
     "compose/seed_redash_test.py": 1,
-    "docs/Dockerfile": 5,
-    "docs/docusaurus.config.ts": 49,
-    "docs/sidebars.ts": 11,
-    "docs/src/css/custom.css": 11,
     "helm/charts/flow/values.example.yaml": 115,
     "helm/charts/frontend/templates/configmap.yaml": 21,
     "helm/charts/frontend/templates/deployment.yaml": 3,
@@ -469,6 +465,6 @@ BASELINE = {
     "validator/validator_service/validation.py": 44,
 }
 
-FILES_WITH_COMMENTS = 468
-COMMENT_LINES = 12120
+FILES_WITH_COMMENTS = 464
+COMMENT_LINES = 12044
 FILES_SCANNED = 2922
