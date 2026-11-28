@@ -1,11 +1,3 @@
-"""What this deployment's feed registry actually holds, per standard, read at
-runtime rather than inferred from a values file or a green job.
-
-`routers/__init__.py` must register this router before `published_feeds_router`:
-FastAPI matches in registration order, so that router's `GET /{slug}` would
-otherwise swallow `GET /published-feeds/capabilities`.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends

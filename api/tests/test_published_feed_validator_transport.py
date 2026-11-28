@@ -1,15 +1,3 @@
-"""The whole validator call, and every way it can fail to produce a verdict.
-
-`test_published_feed_validator.py` is the other half: the report shape, driven
-straight through `normalize_report` with no HTTP.
-
-Everything here asserts the same thing from a different angle: **an absent
-verdict is never a clean one.** A timeout, a 500, a body that will not parse
-and a report that cannot say which rules it ran all raise, because an empty
-finding list is indistinguishable from a clean feed and would publish bytes
-nothing checked.
-"""
-
 import httpx
 import pytest
 
@@ -40,7 +28,6 @@ def _raises_for(handler):
 
 
 def test_an_empty_report_from_a_real_rule_set_is_a_clean_pass():
-    """The one legitimate clean verdict, and it must keep working."""
     outcome = _outcome_for_payload(CLEAN_BODY)
 
     assert outcome.findings == ()
@@ -65,12 +52,6 @@ def test_a_payload_without_notices_fails_closed(payload):
 
 
 def test_an_absent_rules_run_fails_closed_naming_that_it_cannot_say():
-    """ABSENT and EMPTY are different facts and both refuse.
-
-    Absent means the report cannot say what ran; empty means a registry was
-    supplied and held nothing. Both are unfit to support a clean verdict, and
-    collapsing them into one message would lose which of the two happened.
-    """
     with pytest.raises(ValidatorUnavailable, match="does not say which rules"):
         _outcome_for_payload({"summary": {"mode": "modern"}, "notices": []})
 
@@ -100,8 +81,6 @@ def test_a_missing_or_unreadable_summary_fails_closed(summary):
 
 
 def test_the_inventory_is_checked_even_when_findings_are_readable():
-    """Order matters: a report that cannot say what it ran is refused even when
-    it carries findings that parse perfectly."""
     with pytest.raises(ValidatorUnavailable):
         _outcome_for_payload({"summary": {}, "notices": NOTICES})
 
@@ -111,8 +90,6 @@ def test_a_validator_error_status_fails_closed():
 
 
 def test_a_validator_503_fails_closed():
-    """What the service answers while a prepare is in flight. A publish attempt
-    during a rebuild is a failed attempt, not a clean one."""
     _raises_for(lambda request: httpx.Response(503, json={"detail": "preparing"}))
 
 
@@ -160,6 +137,4 @@ def test_the_previous_feed_is_absent_when_there_is_none():
 
 
 def test_the_static_ref_is_sent_as_the_gtfs_field():
-    """The service fetches and prepares the archive, so this string is the only
-    thing that tells it which one."""
     assert b"https://example.org/gtfs.zip" in _body_sent(None)

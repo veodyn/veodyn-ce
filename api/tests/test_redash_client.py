@@ -105,12 +105,6 @@ def test_the_service_key_is_sent_as_a_key_header(client: RedashClient) -> None:
     assert route.calls.last.request.headers["authorization"] == "Key service-key"
 
 
-# The guards below exist because Redash is not always the thing that answers.
-# A reverse proxy, a Flask traceback or a version bump can all put a body on the
-# wire that this client did not expect, and every one of those used to become an
-# unexplained 500 rather than a named upstream failure.
-
-
 @respx.mock
 def test_a_non_json_body_is_a_named_upstream_failure(client: RedashClient) -> None:
     respx.get(f"{REDASH}/api/session").mock(return_value=httpx.Response(200, html="<html>nginx</html>"))
@@ -147,8 +141,6 @@ def test_a_json_body_that_is_not_an_object_is_refused(client: RedashClient) -> N
 
 @respx.mock
 def test_a_result_payload_with_neither_key_names_the_shape(client: RedashClient) -> None:
-    # 200 with a body that is neither a cached result nor a job. Indexing
-    # payload["job"]["id"] straight through raised KeyError here.
     respx.post(f"{REDASH}/api/queries/1/results").mock(return_value=httpx.Response(200, json={"message": "queued"}))
 
     with pytest.raises(ApiError) as raised:
@@ -173,8 +165,6 @@ def test_a_finished_job_without_a_result_id_names_the_shape(client: RedashClient
 
 @respx.mock
 def test_polling_stops_when_the_session_expires_mid_job(client: RedashClient) -> None:
-    # Redash redirects an unauthenticated request to the login page, so the poll
-    # would otherwise decode HTML and spin until the deadline.
     respx.post(f"{REDASH}/api/queries/1/results").mock(
         return_value=httpx.Response(200, json={"job": {"id": "job-1", "status": 1}})
     )
@@ -191,9 +181,6 @@ def test_polling_stops_when_the_session_expires_mid_job(client: RedashClient) ->
 
 @respx.mock
 def test_an_unhandled_4xx_on_the_source_query_fails_closed(client: RedashClient) -> None:
-    # get_query is an authorization gate. Handling only 403/404 let a 401 or 400
-    # return its JSON error body as though it were a query, so the caller
-    # committed a KPI on a source they cannot read.
     respx.get(f"{REDASH}/api/queries/1").mock(return_value=httpx.Response(401, json={"message": "unauthorized"}))
 
     with pytest.raises(ApiError) as raised:

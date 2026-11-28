@@ -1,18 +1,3 @@
-"""What the model may say about how a result is drawn.
-
-The option surface is not invented here. schemas/public_viz_options.py already
-declares, per type, every key a renderer reads and the shape it must have, and it
-is the gate a published report's options go through. So this module DERIVES the
-tool schema and the written guide from that same table: one declaration produces
-what the model is asked for, what it is told, and what its answer is checked
-against, and the three cannot drift.
-
-This call happens after the SQL exists, which is the whole point. The interview
-picks a shape from an intent; only a statement has result columns, and a chart is
-bound to column names. Asking earlier would be asking the model to guess the
-aliases of a query it has not written yet.
-"""
-
 import logging
 from typing import Any
 
@@ -42,8 +27,6 @@ Rules:
   default someone has to read.
 - Never claim a result. Nothing has run."""
 
-# What a key is FOR, where the name does not say it. Only the keys worth a
-# sentence: a key with no note is still offered, it just goes unexplained.
 OPTION_NOTES: dict[str, dict[str, str]] = {
     "CHART": {
         "columnMapping": (
@@ -95,12 +78,10 @@ def _object_schema(fields: Fields) -> dict[str, Any]:
 
 
 def options_tool_schema(viz_type: str) -> dict[str, Any]:
-    """The forced tool's shape for one type, straight off the allowlist."""
     return _object_schema(PUBLIC_VIZ_OPTIONS.get(viz_type, {}))
 
 
 def option_guide(viz_type: str) -> str:
-    """The same keys as prose, so the model knows what they are for."""
     notes = OPTION_NOTES.get(viz_type, {})
     lines = [f"- `{key}`: {notes[key]}" for key in PUBLIC_VIZ_OPTIONS.get(viz_type, {}) if key in notes]
     other = [key for key in PUBLIC_VIZ_OPTIONS.get(viz_type, {}) if key not in notes]
@@ -121,12 +102,6 @@ def author_options(
     intent: str,
     columns: tuple[ResultColumn, ...],
 ) -> dict[str, Any]:
-    """The options the model asks for, or {} when it could not be asked.
-
-    {} rather than a raise: the binder downstream produces a usable chart from
-    the result shape alone, so a provider failure here costs a good chart and
-    never a proposal.
-    """
     schema = {
         "type": "object",
         "properties": {"options": options_tool_schema(viz_type)},
@@ -148,6 +123,5 @@ def author_options(
     options = answer.get("options")
     if not isinstance(options, dict):
         return {}
-    # The shape belongs to the analyst, who has already been shown it.
     options.pop("globalSeriesType", None)
     return options

@@ -1,19 +1,7 @@
-"""The Captures endpoint.
-
-The path is `/captures` because veodyn-de's proxy calls
-`CATALOG_API_URL/captures` (app/src/app/api/captures/route.ts). It sits beside
-the catalog it derives from rather than in catalog.py: same backend and
-credential, different question.
-
-Authorization is the catalog's, for the catalog's reason: this returns table
-names, capture times and schedules, never a row of captured data. Reading a
-value still means running a query through Redash under the reader's own
-credential, where Redash's group permissions apply.
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Response
+from pydantic import ConfigDict
 from sqlalchemy.orm import Session
 
 from veodyn_api.auth import Identity, caller_credential, get_redash_client, require_identity
@@ -52,7 +40,16 @@ def get_warehouse(settings: SettingsDep) -> ClickHouseClient:
 WarehouseDep = Annotated[ClickHouseClient, Depends(get_warehouse)]
 
 
-@router.get("", response_model=list[CaptureOut])
+@router.get(
+    "",
+    response_model=list[CaptureOut],
+    description="""Every scheduled capture the warehouse holds, with its cadence and source.
+
+The two Redash lookups run as the CALLER, not as the service account, so a
+data source or a query the reader cannot see goes unnamed rather than named
+for them. Both are best-effort by construction: they label a list the
+warehouse already produced, and neither can empty it.""",
+)
 def list_captures(
     identity: IdentityDep,
     db: DbDep,
@@ -62,13 +59,6 @@ def list_captures(
     cookie: Annotated[str | None, Header()] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> list[CaptureOut]:
-    """Every scheduled capture the warehouse holds, with its cadence and source.
-
-    The two Redash lookups run as the CALLER, not as the service account, so a
-    data source or a query the reader cannot see goes unnamed rather than named
-    for them. Both are best-effort by construction: they label a list the
-    warehouse already produced, and neither can empty it.
-    """
     api_key, session_cookie = caller_credential(cookie, authorization)
     datasets = build_catalog(
         warehouse,
@@ -85,22 +75,36 @@ def list_captures(
 
 
 class AlertIn(CamelModel):
-    """Whether this capture should page someone when it goes quiet."""
-
+    model_config = ConfigDict(
+        json_schema_extra={"description": """Whether this capture should page someone when it goes quiet."""}
+    )
     armed: bool
 
 
 class ExpectationIn(CamelModel):
-    """How often this capture should deliver, or null to stop expecting.
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": """How often this capture should deliver, or null to stop expecting.
 
-    Null rather than a second endpoint: clearing only returns the capture to
-    its Redash schedule, and a DELETE beside a PUT would read as destructive.
-    """
-
+Null rather than a second endpoint: clearing only returns the capture to
+its Redash schedule, and a DELETE beside a PUT would read as destructive."""
+        }
+    )
     expected_interval_seconds: int | None
 
 
-@router.put("/{capture_id}/expectation", status_code=204)
+@router.put(
+    "/{capture_id}/expectation",
+    status_code=204,
+    description="""Declare how often a capture is expected to deliver.
+
+NOT checked against the catalog first: a capture id is a warehouse table
+name, and an expectation for a table that has not appeared yet, or has
+briefly dropped out of the registry, is a harmless row that starts working
+the moment it is back. Any authenticated member of the org may set one,
+since it changes no data and no permission, only when this org's board
+calls a capture late.""",
+)
 def put_expectation(
     capture_id: str,
     body: ExpectationIn,
@@ -109,19 +113,7 @@ def put_expectation(
     settings: SettingsDep,
     redash: RedashDep,
 ) -> Response:
-    """Declare how often a capture is expected to deliver.
-
-    NOT checked against the catalog first: a capture id is a warehouse table
-    name, and an expectation for a table that has not appeared yet, or has
-    briefly dropped out of the registry, is a harmless row that starts working
-    the moment it is back. Any authenticated member of the org may set one,
-    since it changes no data and no permission, only when this org's board
-    calls a capture late.
-    """
     if body.expected_interval_seconds is None:
-        # Take the alert down first. An expectation is what supplies the alert's
-        # threshold, so a row deleted from under an armed alert leaves one
-        # firing on a number nothing maintains.
         row = read_row(db, org_slug=identity.org_slug, capture_id=capture_id)
         if row is not None and row.alert_id is not None:
             capture_alert.disarm(redash, row, api_key=settings.redash_service_api_key)
@@ -134,10 +126,6 @@ def put_expectation(
             seconds=body.expected_interval_seconds,
             user_id=identity.user_id,
         )
-        # An armed capture whose interval moved needs its threshold moved with
-        # it. False means Redash no longer has the alert, which is a
-        # legitimate way to disarm, so the link is forgotten rather than the
-        # alert recreated.
         row = read_row(db, org_slug=identity.org_slug, capture_id=capture_id)
         if row is not None and row.alert_id is not None:
             if not capture_alert.resync(redash, row, capture_id=capture_id, api_key=settings.redash_service_api_key):
@@ -145,7 +133,15 @@ def put_expectation(
     return Response(status_code=204)
 
 
-@router.put("/{capture_id}/alert", status_code=204)
+@router.put(
+    "/{capture_id}/alert",
+    status_code=204,
+    description="""Arm or disarm the late alert on a capture.
+
+Requires a declared expectation, because the alert's threshold is two of
+those periods. Unlike the expectation, this IS checked against the catalog:
+arming writes a query against a real table on a real data source.""",
+)
 def put_alert(
     capture_id: str,
     body: AlertIn,
@@ -157,12 +153,6 @@ def put_alert(
     cookie: Annotated[str | None, Header()] = None,
     authorization: Annotated[str | None, Header()] = None,
 ) -> Response:
-    """Arm or disarm the late alert on a capture.
-
-    Requires a declared expectation, because the alert's threshold is two of
-    those periods. Unlike the expectation, this IS checked against the catalog:
-    arming writes a query against a real table on a real data source.
-    """
     row = read_row(db, org_slug=identity.org_slug, capture_id=capture_id)
     if row is None:
         raise ApiError(
@@ -192,10 +182,6 @@ def put_alert(
             "the warehouse does not list this capture, so there is no table to watch",
             status_code=422,
         )
-    # Read as the CALLER, and kept after the probe stopped being bound to this
-    # data source: the catalog is not permission-filtered, so this is the only
-    # thing standing between a user and a watch on a capture Redash does not
-    # show them. The probe itself runs as the service account.
     facts = query_facts(redash, api_key=api_key, cookie=session_cookie)
     if facts.get(dataset.sample_query_id or 0) is None:
         raise ApiError(
@@ -212,6 +198,5 @@ def put_alert(
         expected_interval_seconds=row.expected_interval_seconds,
         api_key=settings.redash_service_api_key,
     )
-    # After Redash accepted both, never before.
     store_alert_link(db, org_slug=identity.org_slug, capture_id=capture_id, query_id=query_id, alert_id=alert_id)
     return Response(status_code=204)

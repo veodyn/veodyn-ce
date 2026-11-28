@@ -1,5 +1,3 @@
-"""What a generated SELECT will return, without running it."""
-
 from typing import Any
 
 from veodyn_api.services.result_shape import ResultColumn, describe_result

@@ -1,10 +1,3 @@
-"""0015 renames the table and must carry every row across.
-
-An operator's declared interval and the alert link armed from it exist nowhere
-else, so a drop and recreate loses them silently: the board simply reads
-"not scheduled" again and no error is raised anywhere.
-"""
-
 from sqlalchemy import Engine, inspect, text
 
 from tests.conftest import upgrade_to
@@ -34,9 +27,6 @@ def test_rename_preserves_rows(alembic_engine_at_0014: Engine) -> None:
 
 
 def test_rename_carries_the_constraint_names_too(alembic_engine_at_0014: Engine) -> None:
-    """Postgres does not rename a table's constraints along with the table, so
-    the primary key and check constraint would otherwise still read
-    feed_expectation_pkey and ck_feed_expectation_positive after 0015."""
     engine = alembic_engine_at_0014
 
     upgrade_to(engine, "0015")

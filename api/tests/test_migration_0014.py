@@ -1,11 +1,3 @@
-"""What 0014 makes optional, what it adds, and what the two tables refuse.
-
-Both halves are asserted against `Base.metadata`, because that is the schema
-every database test is built from while production gets its own from the
-migration. `test_published_feed_model.py` runs the chain and compares the two
-copies, so a constraint declared here and not there is named there.
-"""
-
 from typing import Any
 
 import pytest
@@ -105,7 +97,6 @@ def test_a_gbfs_binding_without_system_info_is_refused(db: Session) -> None:
 
 
 def test_a_gbfs_binding_carrying_a_static_ref_is_refused(db: Session) -> None:
-    """The ref is not merely optional for gbfs, it is meaningless there."""
     db.add(_gbfs_binding(static_gtfs_ref="https://example.org/gtfs.zip"))
     with pytest.raises(IntegrityError):
         db.commit()
@@ -124,8 +115,6 @@ def test_a_gtfs_rt_binding_may_not_carry_system_info(db: Session) -> None:
 
 
 def test_a_gbfs_binding_is_accepted(db: Session) -> None:
-    """The half the four refusals cannot show: a constraint refusing every gbfs
-    row would satisfy all of them."""
     db.add(_gbfs_binding())
     db.commit()
 
@@ -153,8 +142,6 @@ def test_a_published_attempt_holding_neither_artifact_is_refused(db: Session) ->
 
 
 def test_files_on_a_blocked_attempt_are_refused(db: Session) -> None:
-    """Same doctrine as bytes: a blocked attempt holding a servable artifact is
-    one mistake away from being served."""
     db.add(_gbfs_binding())
     db.add(_attempt(decision="blocked", feed_files=FILES))
     with pytest.raises(IntegrityError):

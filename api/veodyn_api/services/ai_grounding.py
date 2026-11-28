@@ -1,18 +1,3 @@
-"""What the model is allowed to name: the lookups that answer it.
-
-No id may come from the model. It chooses FROM a list assembled out of these
-calls and the caller checks its choice against the same list, so the worst a bad
-generation can do is point at the wrong real thing.
-
-Per-kind assembly and its TTL cache are ai_converse_grounding.py. This file is
-the stateless half: one function per thing there is to look up.
-
-The credential is the Redash service account, not the reader: the relay in
-veodyn-de strips the browser cookie before calling out. So a suggestion can NAME
-a query the reader cannot open, but not show its contents, because reading a
-result still goes through Redash under the reader's own credential.
-"""
-
 import logging
 from dataclasses import dataclass, field
 from typing import Any
@@ -21,14 +6,8 @@ from veodyn_api.errors import ApiError
 from veodyn_api.schemas.catalog import DatasetOut
 from veodyn_api.services.redash import RedashClient
 
-# Redash's own type string for the visualization every query gets whether anyone
-# wanted it or not. It is the fallback here, never the preference: a query
-# carrying any other type is carrying one somebody configured.
 TABLE_TYPE = "TABLE"
 
-# build_catalog answers with every table the warehouse has, so this is the
-# catalog's own prompt ceiling: past the context window an unbounded list
-# surfaces as a provider 400. Freshest first, and what falls off is logged.
 MAX_GROUNDED_DATASETS = 40
 
 
@@ -36,7 +15,6 @@ logger = logging.getLogger(__name__)
 
 
 def bounded_datasets(datasets: list[DatasetOut]) -> tuple[DatasetOut, ...]:
-    """The freshest MAX_GROUNDED_DATASETS tables, and a log line if any fell off."""
     ordered = sorted(datasets, key=lambda dataset: dataset.freshness.last_updated_at, reverse=True)
     if len(ordered) > MAX_GROUNDED_DATASETS:
         dropped = [dataset.id for dataset in ordered[MAX_GROUNDED_DATASETS:]]
@@ -51,14 +29,11 @@ def bounded_datasets(datasets: list[DatasetOut]) -> tuple[DatasetOut, ...]:
 
 @dataclass(frozen=True)
 class GroundedQuery:
-    """A query the model may name, reduced to what belongs in a prompt."""
-
     id: int
     name: str
     description: str
     tags: list[str]
     updated_at: str
-    # The data source it runs against, by name. See ai_data_sources.py.
     source: str = ""
 
     def as_prompt_row(self) -> dict[str, Any]:
@@ -74,13 +49,6 @@ class GroundedQuery:
 
 @dataclass(frozen=True)
 class QueryVisualization:
-    """One visualization a query already has.
-
-    `options` is carried because a chart SHAPE is an option, not a type: five of
-    the ids in ai_viz_choice.CHOICE_IDS are a CHART with a different
-    `globalSeriesType`.
-    """
-
     id: int
     type: str
     options: dict[str, Any]
@@ -91,12 +59,8 @@ class DashboardWidget:
     widget_id: int
     query_id: int
     query_name: str
-    # What the widget draws TODAY, so an edit conversation can be told how each
-    # query is drawn. Also the fallback in _nothing_removed.
     viz_id: int = 0
     viz_type: str = ""
-    # The chart's own options, because the SHAPE of a chart is an option and not
-    # a type: without them every CHART is described to the model as a line chart.
     viz_options: dict[str, Any] = field(default_factory=dict)
 
 
@@ -105,12 +69,6 @@ def _text(value: Any, limit: int = 500) -> str:
 
 
 def list_queries(redash: RedashClient, api_key: str, limit: int, sources: dict[int, str]) -> list[GroundedQuery]:
-    """Published queries the service account can see, newest first.
-
-    Redash excludes drafts from this listing. `sources` labels each row with the
-    data source it reads (ai_data_sources.py); an empty map leaves every label
-    blank, which is the honest reading of a lookup that did not answer.
-    """
     rows = redash.list_tagged("queries", "", api_key=api_key, page_size=min(limit, 250))
     queries = [
         GroundedQuery(
@@ -129,13 +87,6 @@ def list_queries(redash: RedashClient, api_key: str, limit: int, sources: dict[i
 
 
 def query_chart_config(redash: RedashClient, query_id: int, api_key: str) -> dict[str, Any] | None:
-    """The query's own visualization, if it has one worth reusing.
-
-    A report block reuses what the query's author configured; with nothing but
-    the table, the caller falls back to a table block. Any type but TABLE, not
-    CHART alone, since the report renderer resolves the type through the plugin
-    registry and sanitizes options per type.
-    """
     payload = redash.get_query(query_id, api_key=api_key)
     for visualization in payload.get("visualizations") or []:
         if not isinstance(visualization, dict):
@@ -153,22 +104,10 @@ def query_chart_config(redash: RedashClient, query_id: int, api_key: str) -> dic
 
 
 def default_visualization(options: tuple[QueryVisualization, ...]) -> QueryVisualization | None:
-    """The one a widget should point at when nobody asked for a shape.
-
-    Any configured shape beats the table Redash creates for every query. None
-    means the query has no visualization at all, and the caller drops that widget.
-    """
     return next((one for one in options if one.type != TABLE_TYPE), None) or next(iter(options), None)
 
 
 def query_result_columns(redash: RedashClient, query_id: int, api_key: str) -> tuple[str, ...]:
-    """The column names a query's last cached result carried, or () if unknown.
-
-    A listing row carries only `latest_query_data_id`, so this costs a second
-    call and a whole result body: looked up for the ONE query a proposal names,
-    never for the grounding list. () is "we could not find out", never "it has
-    none", and the caller treats it that way.
-    """
     try:
         payload = redash.get_query(query_id, api_key=api_key)
         result_id = payload.get("latest_query_data_id")
@@ -178,9 +117,6 @@ def query_result_columns(redash: RedashClient, query_id: int, api_key: str) -> t
     except ApiError:
         logger.info("could not read the columns of query %s; the value column goes unchecked", query_id)
         return ()
-    # Walked with isinstance rather than chained .get(): the client only checks
-    # that the top-level body is an object, so a result whose `data` is a string
-    # would raise AttributeError outside the except above.
     result = data.get("query_result")
     inner = result.get("data") if isinstance(result, dict) else None
     columns = inner.get("columns") if isinstance(inner, dict) else None
@@ -190,11 +126,6 @@ def query_result_columns(redash: RedashClient, query_id: int, api_key: str) -> t
 
 
 def dashboard_widgets(redash: RedashClient, dashboard_id: int, api_key: str) -> list[DashboardWidget]:
-    """The dashboard's query-backed widgets, in dashboard order.
-
-    Textbox widgets have no visualization and are skipped: there is no series to
-    find an event in.
-    """
     payload = redash.get_dashboard(dashboard_id, api_key=api_key)
     widgets: list[DashboardWidget] = []
     for widget in payload.get("widgets") or []:
@@ -220,12 +151,6 @@ def dashboard_widgets(redash: RedashClient, dashboard_id: int, api_key: str) -> 
 
 
 def query_visualizations(redash: RedashClient, query_id: int, api_key: str) -> tuple[QueryVisualization, ...]:
-    """Every visualization the query has, so a chosen shape can be matched to one.
-
-    The edit turn's question: whether the query already HAS the asked-for shape
-    decides between pointing a widget at it and writing to a saved query somebody
-    else owns. A creation turn wants default_visualization instead.
-    """
     payload = redash.get_query(query_id, api_key=api_key)
     found: list[QueryVisualization] = []
     for visualization in payload.get("visualizations") or []:

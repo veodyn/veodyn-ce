@@ -1,13 +1,3 @@
-"""The community tables this service owns.
-
-`migrations/env.py` reaches `target_metadata` through this module alone, so
-every community model must be imported here: one that is missing is invisible to
-autogenerate on the metadata side while `include_name` still reflects its table
-out of the database, and the sweep proposes dropping it. `kpi`,
-`kpi_history_point`, `report` and `external_access` are enterprise and stay out,
-the pack imports them itself.
-"""
-
 from veodyn_api.models.ai_chat import (
     AiChatDraft,
     AiChatDraftPromotion,

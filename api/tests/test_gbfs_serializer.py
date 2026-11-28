@@ -1,10 +1,3 @@
-"""The GBFS station serializer, per version, plus the field vocabulary ratchet.
-
-The vocabulary tests read `gbfs_field_vocabulary.json` the way
-`test_gtfs_field_vocabulary.py` reads its own fixture: the frontend mapping
-editor is the second copy, and a failure here means it needs the same change.
-"""
-
 import json
 from pathlib import Path
 from typing import Any
@@ -125,8 +118,6 @@ def test_refusals_name_row_and_field() -> None:
 
 
 def test_a_value_that_cannot_honestly_become_its_field_is_refused() -> None:
-    """Each of these produced a published artifact before: nan and inf serialize
-    as bare NaN/Infinity, which are not JSON, and the rest are simply false."""
     for value in (float("nan"), float("inf"), True):
         with pytest.raises(SerializationError, match="lat"):
             _serialize(rows=[dict(ROW, lat=value)])
@@ -141,8 +132,6 @@ def test_a_value_that_cannot_honestly_become_its_field_is_refused() -> None:
 
 
 def test_a_feed_timestamp_out_of_range_is_refused_not_crashed() -> None:
-    """10**18 reached datetime.fromtimestamp on the 3.0 path and raised
-    OverflowError, which is not a SerializationError and names no field."""
     with pytest.raises(SerializationError, match="feed_timestamp"):
         serialize_gbfs_stations(
             [ROW], COLUMN_MAP, SYSTEM_23, "2.3", slug="s", origin="https://x", feed_timestamp=10**18

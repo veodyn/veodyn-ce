@@ -1,11 +1,3 @@
-"""Tagging a dataset, which is the odd one of the three.
-
-A dataset has no row in this database at all: its id is a ClickHouse registry
-table name, so existence is answered by the registry rather than by a SELECT,
-and the tags are the only thing this service stores about it. The warehouse is
-stubbed at the HTTP layer the same way test_catalog.py stubs it.
-"""
-
 from typing import Any
 
 import httpx
@@ -58,8 +50,6 @@ def datasets(api: TestClient, cookie: str = "jane") -> list[dict[str, Any]]:
 
 @respx.mock
 def test_a_dataset_reports_the_tags_it_was_given(catalog_api: TestClient) -> None:
-    """The literal "historical" every dataset used to carry is gone, so an
-    untagged dataset says so and a tagged one says what it actually is."""
     as_user(JANE)
     warehouse_answers()
 
@@ -73,9 +63,6 @@ def test_a_dataset_reports_the_tags_it_was_given(catalog_api: TestClient) -> Non
 
 @respx.mock
 def test_a_dataset_the_registry_does_not_list_is_a_404(catalog_api: TestClient) -> None:
-    """The tag would be unreadable rather than wrong (dataset tags are joined
-    onto the registry), which is exactly why it is refused here instead of
-    discovered never."""
     as_user(JANE)
     warehouse_answers()
 
@@ -88,8 +75,6 @@ def test_a_dataset_the_registry_does_not_list_is_a_404(catalog_api: TestClient) 
 
 @respx.mock
 def test_any_member_of_the_org_may_tag_a_dataset(catalog_api: TestClient) -> None:
-    """A dataset has no owner to check against, so tagging shared warehouse
-    tables is a curation surface rather than an edit of someone's document."""
     as_user(SAM)
     warehouse_answers()
 
@@ -98,8 +83,6 @@ def test_any_member_of_the_org_may_tag_a_dataset(catalog_api: TestClient) -> Non
 
 @respx.mock
 def test_dataset_tags_do_not_cross_orgs(catalog_api: TestClient) -> None:
-    """The registry is shared between tenants; the labels on it are not. Both
-    orgs see the same dataset, and only the one that tagged it sees the tag."""
     as_user(JANE)
     warehouse_answers()
     put_tags(catalog_api, "dataset", RAIL_TABLE, ["rail"])
@@ -114,8 +97,6 @@ def test_dataset_tags_do_not_cross_orgs(catalog_api: TestClient) -> None:
 
 @respx.mock
 def test_a_dataset_tag_counts_in_the_shared_vocabulary(catalog_api: TestClient) -> None:
-    """Datasets are in the same union as KPIs and reports, so a tag used on one
-    is suggested when tagging the others."""
     as_user(JANE)
     warehouse_answers()
 

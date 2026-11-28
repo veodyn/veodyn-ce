@@ -1,16 +1,3 @@
-"""What the model knows about data sources, which until now was nothing.
-
-Asked whether one dashboard can draw on several data sources, the assistant had
-no grounding to answer from: the query list carried an id, a name, tags and a
-description, and no rule mentioned sources at all. So it answered from its own
-priors about Redash rather than from this instance, where the answer is yes and
-always has been. A data source belongs to the QUERY, a dashboard has no data
-source of its own, and a widget resolves its source through the query behind it.
-
-Two halves, one test group each: the label on every query row, and the rule that
-says what the labels mean.
-"""
-
 import httpx
 import pytest
 import respx
@@ -29,7 +16,6 @@ def _clear_grounding() -> None:
 
 
 def mock_query_listing() -> None:
-    """Two queries on two different data sources, which is the whole point."""
     respx.get(f"{REDASH_TEST_URL}/api/queries").mock(
         return_value=httpx.Response(
             200,
@@ -50,8 +36,6 @@ def test_a_query_row_says_what_it_reads() -> None:
 
 
 def test_a_query_with_no_known_source_says_nothing_rather_than_guessing() -> None:
-    """An unlabelled query is one whose source lookup did not answer. `reads:
-    ""` would read as a source called nothing, and the model would repeat it."""
     query = GroundedQuery(id=11, name="Speeds", description="", tags=[], updated_at="")
 
     assert "reads" not in query.as_prompt_row()
@@ -65,7 +49,6 @@ def test_the_names_come_from_redash_and_junk_rows_are_skipped() -> None:
             json=[
                 {"id": 1, "name": "Warehouse", "type": "clickhouse"},
                 {"id": 2, "name": "Ops Postgres", "type": "pg"},
-                # Neither of these is a source anything can be labelled with.
                 {"id": 3, "name": ""},
                 {"name": "no id at all"},
             ],
@@ -77,9 +60,6 @@ def test_the_names_come_from_redash_and_junk_rows_are_skipped() -> None:
 
 @respx.mock
 def test_a_source_lookup_that_fails_costs_the_labels_and_not_the_queries() -> None:
-    """The trade this is worth stating. Losing the whole grounding, and with it
-    the conversation, because a side lookup failed would be far worse than a
-    prompt that says less than it could."""
     respx.get(f"{REDASH_TEST_URL}/api/data_sources").mock(return_value=httpx.Response(500))
     mock_query_listing()
 
@@ -100,6 +80,4 @@ def test_the_listed_queries_arrive_labelled_with_what_each_one_reads() -> None:
         "dashboard", redash=RedashClient(REDASH_TEST_URL), api_key="k", settings=grounding_settings()
     )
 
-    # Two queries, two different sources: a version that labelled everything
-    # with the first source it found would pass a one-source fixture.
     assert {one.id: one.source for one in grounding.queries} == {11: "Warehouse", 12: "Ops Postgres"}

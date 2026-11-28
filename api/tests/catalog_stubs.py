@@ -1,10 +1,3 @@
-"""Shared material for the AI grounding and chat test modules.
-
-A helper module rather than a conftest addition, the same way ai_stubs.py and
-kpi_stubs.py are: conftest.py is the controller's, and a fixture only two
-modules use does not belong to every test run.
-"""
-
 from typing import Any
 
 import httpx
@@ -25,12 +18,6 @@ AUTH = {"authorization": f"Bearer {RELAY_KEY}"}
 
 
 def mock_data_sources(*named: tuple[int, str]) -> None:
-    """The lookup that labels each grounded query with the source it reads.
-
-    Every test that lets the route or build_grounding assemble a real query list
-    needs this now, because a strict respx mock refuses the call rather than
-    letting it fail the way a real outage would.
-    """
     respx.get(f"{REDASH_TEST_URL}/api/data_sources").mock(
         return_value=httpx.Response(200, json=[{"id": one, "name": name, "type": "clickhouse"} for one, name in named])
     )
@@ -60,20 +47,9 @@ SPEEDS = DatasetOut(
 
 
 class FakeChatLlm(FakeLlm):
-    """FakeLlm plus the multi-message entry point.
-
-    tests/ai_stubs.py is shared by every AI test module and is not this task's
-    to change, so conversation() lives here. It draws from the same answer queue
-    as structured(), which is what lets one test queue the converse answer and
-    then the generate_sql answers the query path goes on to ask for.
-    """
-
     def __init__(self, *answers: dict[str, Any]) -> None:
         super().__init__(*answers)
         self.transcripts: list[list[dict[str, str]]] = []
-        # Recorded here rather than in FakeLlm for the same reason conversation()
-        # is. What the model was ASKED for is the whole point of the no-reply
-        # follow-up, which asks again with a narrower shape than the first call.
         self.schemas: list[dict[str, Any]] = []
 
     def conversation(
@@ -89,11 +65,6 @@ def grounding_settings() -> Settings:
 
 
 def build(llm: FakeChatLlm, monkeypatch: pytest.MonkeyPatch, **env: str) -> TestClient:
-    """The app with AI configured and a stand-in model.
-
-    No database override: the AI routes here have no DbDep, so a test of it does not
-    need Postgres to be up.
-    """
     monkeypatch.setenv("VEODYN_REDASH_URL", REDASH_TEST_URL)
     monkeypatch.setenv("VEODYN_REDASH_SERVICE_API_KEY", "service-key")
     monkeypatch.setenv("VEODYN_AI_RELAY_KEY", RELAY_KEY)

@@ -1,17 +1,3 @@
-"""Domain hub endpoints.
-
-Authorization: the tag lookups run as the caller `require_identity` resolved, so
-Redash's group permissions decide what a hub contains and two readers of the
-same domain can see different members.
-
-Paths are `/domains` and `/domains/{key}` to match veodyn-de's proxy
-(app/src/app/api/domains/[key]/route.ts).
-
-An unknown key answers an empty hub, not a 404: this service has no registry of
-which domains exist (that list lives in veodyn-de's config), so it cannot tell
-"not a domain" from "a domain nothing is filed under yet".
-"""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header

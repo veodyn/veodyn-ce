@@ -80,9 +80,6 @@ def test_no_credential_is_401(auth_client: TestClient) -> None:
 
 @respx.mock
 def test_a_query_api_key_is_403(auth_client: TestClient) -> None:
-    # Redash returns {"permissions": [], "apiKey": ...} with no id for a query
-    # key (handlers/authentication.py:413). Ownership cannot be attributed to
-    # it, so it must not reach a write path.
     respx.get(SESSION_URL).mock(
         return_value=httpx.Response(200, json={"user": {"permissions": [], "apiKey": "q"}, "org_slug": "default"})
     )
@@ -95,7 +92,6 @@ def test_a_query_api_key_is_403(auth_client: TestClient) -> None:
 
 @respx.mock
 def test_a_redirect_means_unauthenticated(auth_client: TestClient) -> None:
-    # Redash's @login_required redirects rather than 401ing for a bad cookie.
     respx.get(SESSION_URL).mock(return_value=httpx.Response(302, headers={"location": "/login"}))
 
     response = auth_client.get("/whoami", headers={"cookie": "session=stale"})
@@ -134,9 +130,6 @@ def test_a_different_credential_is_resolved_separately(auth_client: TestClient) 
 
 
 def test_the_session_cache_prunes_expired_entries_rather_than_growing_forever() -> None:
-    # One entry per distinct credential and nothing ever reads an expired one,
-    # so without a sweep a long-lived process accumulates them for its whole
-    # life. The prune runs on a miss once the dict crosses the threshold.
     from veodyn_api import auth
 
     auth.clear_session_cache()
@@ -171,11 +164,6 @@ def test_pruning_keeps_entries_that_are_still_valid() -> None:
 
 @respx.mock
 def test_a_session_without_an_org_is_refused(auth_client: TestClient) -> None:
-    """Never guess the tenant.
-
-    Every row is scoped by org_slug, so defaulting a malformed session to
-    "default" would hand the caller another tenant's KPIs.
-    """
     respx.get(SESSION_URL).mock(return_value=httpx.Response(200, json={"user": {"id": 7, "name": "Jane"}}))
 
     response = auth_client.get("/whoami", headers={"cookie": "session=abc"})
@@ -186,8 +174,6 @@ def test_a_session_without_an_org_is_refused(auth_client: TestClient) -> None:
 
 @respx.mock
 def test_a_query_api_key_is_not_forwarded_when_a_cookie_authenticates(auth_client: TestClient) -> None:
-    # Only the identity credential reaches Redash. Sending both let a saved
-    # query's API key authorize that query while the cookie supplied the user.
     route = respx.get(SESSION_URL).mock(return_value=httpx.Response(200, json=FULL_USER))
 
     auth_client.get("/whoami", headers={"cookie": "session=abc", "authorization": "Key query-key"})
@@ -198,17 +184,12 @@ def test_a_query_api_key_is_not_forwarded_when_a_cookie_authenticates(auth_clien
 
 
 def test_caller_api_key_strips_a_scheme_and_survives_one_without() -> None:
-    # RedashClient re-adds the `Key ` scheme Redash expects, so forwarding the
-    # header verbatim would send `Key Key <token>`.
     assert caller_api_key("Key deadbeef") == "deadbeef"
     assert caller_api_key("deadbeef") == "deadbeef"
     assert caller_api_key(None) is None
 
 
 def test_caller_credential_never_forwards_a_credential_that_did_not_authenticate() -> None:
-    # The bypass identity_credential exists to close: a cookie supplies the
-    # identity while a saved query's API key authorizes access to that query.
-    # Only the credential that authenticated is forwarded, so the key is dropped.
     assert caller_credential("session=abc", "Key deadbeef") == (None, "session=abc")
     assert caller_credential(None, "Key deadbeef") == ("deadbeef", None)
 
@@ -219,25 +200,11 @@ COMMUNITY_ROUTERS = ("veodyn_api.routers.captures", "veodyn_api.routers.domains"
 
 @pytest.mark.parametrize("module_name", COMMUNITY_ROUTERS)
 def test_a_community_router_imports_with_the_enterprise_guards_absent(module_name: str) -> None:
-    """kpi_guards is enterprise and has been deleted; these two routers ship
-    without it.
-
-    A None entry in sys.modules is what the community build looks like from the
-    import machinery's side: the module is simply not there. Re-importing the
-    router under that is the check that catches the credential helper drifting
-    back into an enterprise file, which no amount of green route tests would.
-
-    Still here now that the module is really gone, and not redundant with
-    `tests/test_ce_has_no_ee_code.py`. That one reads import statements; this
-    one runs the import, so it catches a reach for the pack that `ast` cannot
-    see and it names which router did it.
-    """
     routers_package = importlib.import_module("veodyn_api.routers")
     saved = {name: sys.modules[name] for name in (ENTERPRISE_GUARDS, module_name) if name in sys.modules}
     try:
         sys.modules.pop(module_name, None)
         sys.modules[ENTERPRISE_GUARDS] = None  # type: ignore[assignment]
-        # Prove the block bites before leaning on it.
         with pytest.raises(ModuleNotFoundError):
             importlib.import_module(ENTERPRISE_GUARDS)
 

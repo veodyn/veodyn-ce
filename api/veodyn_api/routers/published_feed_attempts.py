@@ -1,10 +1,3 @@
-"""Reading and running publish attempts for one feed.
-
-`load_feed` and `require_admin` come from published_feeds.py: a slug still has to
-resolve to a binding, and publishing still needs an admin, the same rule every
-other write on this resource holds.
-"""
-
 from datetime import UTC, datetime
 from typing import Annotated
 
@@ -31,9 +24,6 @@ DbDep = Annotated[Session, Depends(get_db)]
 RedashDep = Annotated[RedashClient, Depends(get_redash_client)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
-# The list is a glance at recent history, not an archive. A feed publishing on a
-# short cadence writes a row per tick, and the page needs the current artifact
-# plus enough context to see a pattern.
 ATTEMPT_PAGE_SIZE = 20
 
 
@@ -55,20 +45,20 @@ def _attempt_out(attempt: PublishAttempt) -> PublishAttemptOut:
     )
 
 
-@router.get("/{slug}/attempts", response_model=list[PublishAttemptOut])
-def list_attempts(identity: IdentityDep, db: DbDep, slug: str) -> list[PublishAttemptOut]:
-    """The recent record for one feed, newest first.
+@router.get(
+    "/{slug}/attempts",
+    response_model=list[PublishAttemptOut],
+    description="""The recent record for one feed, newest first.
 
-    `load_feed` runs first, so an unknown slug is a 404 rather than an empty list:
-    a deleted feed and a feed that has never published are different facts. The
-    currently served artifact is added back when the page cap pushed it off, since
-    a client reading "what is serving" off this list would otherwise conclude a
-    live feed is dark.
-    """
+`load_feed` runs first, so an unknown slug is a 404 rather than an empty list:
+a deleted feed and a feed that has never published are different facts. The
+currently served artifact is added back when the page cap pushed it off, since
+a client reading "what is serving" off this list would otherwise conclude a
+live feed is dark.""",
+)
+def list_attempts(identity: IdentityDep, db: DbDep, slug: str) -> list[PublishAttemptOut]:
     feed = load_feed(db, identity.org_slug, slug)
     identity_of_feed = (PublishAttempt.org_slug == feed.org_slug, PublishAttempt.slug == feed.slug)
-    # `defer` on the bytes column is load-bearing: these rows carry the served
-    # artifact, so twenty of them would move the whole feed history over the wire.
     rows = list(
         db.execute(
             select(PublishAttempt)
@@ -84,24 +74,25 @@ def list_attempts(identity: IdentityDep, db: DbDep, slug: str) -> list[PublishAt
         .where(*identity_of_feed, PublishAttempt.is_current.is_(True))
     ).scalar_one_or_none()
     if served is not None and all(row.attempt_id != served.attempt_id for row in rows):
-        # Re-sorted rather than appended, so the caller can keep reading this as
-        # one newest-first sequence whatever the cap happens to make true.
         rows.append(served)
         rows.sort(key=lambda row: row.attempt_id, reverse=True)
     return [_attempt_out(row) for row in rows]
 
 
-@router.post("/{slug}/attempts", response_model=PublishAttemptOut, status_code=201)
+@router.post(
+    "/{slug}/attempts",
+    response_model=PublishAttemptOut,
+    status_code=201,
+    description="""Run one attempt for this feed, now.
+
+201 for every decision the engine reaches, including `blocked` and `failed`:
+the attempt was created, and its decision is the answer rather than the status
+code, so a 4xx here means no attempt happened at all. `run_attempt` records
+and commits the row itself.""",
+)
 def publish_now(
     identity: IdentityDep, db: DbDep, redash: RedashDep, settings: SettingsDep, slug: str
 ) -> PublishAttemptOut:
-    """Run one attempt for this feed, now.
-
-    201 for every decision the engine reaches, including `blocked` and `failed`:
-    the attempt was created, and its decision is the answer rather than the status
-    code, so a 4xx here means no attempt happened at all. `run_attempt` records
-    and commits the row itself.
-    """
     require_admin(identity)
     feed = load_feed(db, identity.org_slug, slug)
 
@@ -112,9 +103,6 @@ def publish_now(
             status_code=422,
         )
 
-    # Before the engine, because a query with no cached result is not a failed
-    # attempt: there were no bytes to judge, and recording one would put a
-    # failure against the binding for something the binding did not do.
     source = latest_result(redash, feed.query_id, settings.redash_service_api_key)
 
     run_attempt(
@@ -127,11 +115,6 @@ def publish_now(
         gbfs=build_gbfs_publisher(settings),
     )
 
-    # Narrowed to the row this call wrote, not merely the newest row for the feed:
-    # the revision and result id pin it down, and a second publish committing
-    # between the run above and this read would otherwise hand this caller the
-    # other request's verdict. `run_attempt`'s signature is left alone because the
-    # enterprise worker calls it and this tree does not own that contract.
     recorded = db.execute(
         select(PublishAttempt)
         .options(defer(PublishAttempt.feed_bytes))

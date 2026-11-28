@@ -1,5 +1,3 @@
-"""The warehouse profile: what one statement asks for, and what it makes of it."""
-
 from typing import Any
 
 from veodyn_api.schemas.catalog import (
@@ -12,8 +10,6 @@ from veodyn_api.services.dataset_profile import profile_dataset, unwrap
 
 
 class FakeClickHouse:
-    """Answers each statement in order and records what it was asked."""
-
     def __init__(self, answers: list[list[dict[str, Any]]]) -> None:
         self.answers = answers
         self.statements: list[str] = []
@@ -57,8 +53,6 @@ def test_table_facts_come_from_one_statement():
 
     assert profile is not None
     assert (profile.rows, profile.snapshots, profile.latest_rows) == (1_200_000, 4_112, 317)
-    # span / (snapshots - 1): 119 days and 14 hours over 4111 gaps is about 2513
-    # seconds.
     assert profile.cadence_seconds is not None
     assert 2_500 < profile.cadence_seconds < 2_550
 
@@ -86,8 +80,6 @@ def test_column_facts_are_scoped_to_the_latest_snapshot():
 
     assert profile is not None
     column_statement = client.statements[1]
-    # The value facts describe the current state, so they read one snapshot and
-    # not the whole append-only history.
     assert "WHERE captured_at =" in column_statement
     station, bikes = profile.columns
     assert station.examples == ("3005", "3012", "3018")
@@ -96,14 +88,6 @@ def test_column_facts_are_scoped_to_the_latest_snapshot():
 
 
 def test_storage_wrappers_are_removed_whatever_order_they_nest_in():
-    """Peeling one wrapper can reveal another, so the walk has to repeat rather
-    than visit each wrapper name once. `LowCardinality(Nullable(DateTime))` came
-    out as `Nullable(DateTime)`, which does not read as a time, so the column was
-    profiled with topK instead of a range and handed over with the wrong role.
-
-    `SimpleAggregateFunction` is left alone deliberately: its first argument is a
-    function name, so stripping it would yield "sum, UInt64".
-    """
     assert unwrap("LowCardinality(Nullable(DateTime))") == "DateTime"
     assert unwrap("Nullable(LowCardinality(String))") == "String"
     assert unwrap("Nullable(Int64)") == "Int64"
@@ -123,7 +107,6 @@ def test_a_doubly_wrapped_time_column_is_still_a_time_column():
 
     assert profile is not None
     assert profile.columns[0].role == "time"
-    # A time column is asked for its range, not for its three most common values.
     assert "topK" not in client.statements[1]
 
 
@@ -173,7 +156,6 @@ def test_roles_are_derived_from_type_name_and_cardinality():
     assert profile is not None
     assert {column.name: column.role for column in profile.columns} == {
         "captured_at": "time",
-        # 95 distinct in 100 rows is an identifier however it is typed.
         "station_id": "identifier",
         "borough": "category",
         "bikes": "measure",

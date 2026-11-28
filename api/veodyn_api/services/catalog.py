@@ -1,21 +1,3 @@
-"""The Data Catalog, assembled from every registered dataset source.
-
-A dataset is a row from `registry.dataset_sources`; the warehouse registry
-(services/capture_sources.py, reading `historical._catalog`,
-node/redash/historical/catalog.py) is one provider among however many are
-registered. This module fills in the rest from ClickHouse's `system` tables
-wherever a provider left it unsaid:
-
-    dataset_sources()    -> id, name, database/table, origin, writability
-    system.tables        -> row count, when a provider does not supply its own
-    system.columns       -> the schema
-    min/max captured_at  -> coverage, and how fresh it is
-
-Nothing is invented on top of what a provider states or ClickHouse reports: a
-dataset with no rows reports no coverage, and `domain` is null because nothing
-here has a notion of one.
-"""
-
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -59,11 +41,6 @@ def _rows_by_table(client: ClickHouseClient, databases: set[str]) -> dict[str, i
 
 
 def _span(client: ClickHouseClient, entry: DatasetSource) -> tuple[str | None, str | None]:
-    """Earliest and latest capture in one table.
-
-    One statement per table: ClickHouse reads min/max off the primary index
-    (the tables are ORDER BY captured_at), so this does not scan the data.
-    """
     rows = client.query(
         f"SELECT min(captured_at) AS start, max(captured_at) AS end FROM {entry.database}.{entry.table}"
     )
@@ -72,9 +49,6 @@ def _span(client: ClickHouseClient, entry: DatasetSource) -> tuple[str | None, s
     return iso_utc(rows[0].get("start")), iso_utc(rows[0].get("end"))
 
 
-# Both are written by the capture rather than by the query, and captured_at is
-# the column every time filter and every dedup over this table is written
-# against.
 CAPTURE_COLUMN_ABOUT = {
     "captured_at": "The capture timestamp: one distinct value per scheduled run of the source query.",
     "query_id": "The Redash query this capture came from. Constant within one table.",
@@ -87,17 +61,9 @@ def _column_out(row: dict[str, Any]) -> DatasetColumnOut:
 
 
 def _describe(entry: DatasetSource, row_count: int) -> str:
-    """Says where the data came from and nothing more.
-
-    A provider's own sentence wins. The ORIGIN, not the presence of a
-    description, settles whether a capture sentence may be written at all: a
-    managed dataset declared without one holds the empty string, which is falsy.
-    """
     if entry.description:
         return entry.description
     if entry.origin != "capture":
-        # Nothing truthful left to say about provenance, and the row count is
-        # already on the page beside this.
         return ""
     captured = f"Captured from Redash query {entry.query_id}" if entry.query_id else "Captured from Redash"
     return f"{captured} on every scheduled run. {row_count:,} rows so far."
@@ -108,28 +74,10 @@ def _matches(entry: DatasetSource, needle: str) -> bool:
 
 
 def dataset_ids(client: ClickHouseClient, default_database: str) -> set[str]:
-    """Every dataset id any provider lists.
-
-    A dataset has no row of its own anywhere: its id is a table name, so "does
-    this dataset exist" is answered by asking every registered source. Exposed so
-    the tag endpoint can refuse to label a table nobody captured or declared.
-
-    Shadowing is applied so a shadowed source's raw table name, which never
-    appears in a catalog response, is not accepted as a tag target either.
-    """
     return {source.table for source in apply_shadowing(list(registry.dataset_sources(client, default_database)))}
 
 
 def apply_shadowing(sources: list[DatasetSource]) -> list[DatasetSource]:
-    """Drop every source another source has taken the place of.
-
-    A pack shadows a captured dataset by renaming its table and creating a view
-    under the original name. The registry still returns the renamed table, and
-    listing both would put one dataset in the catalog twice under two ids, which
-    the frontend resolves by exact match.
-
-    Shadowing a name nobody registered is a no-op: the rename may not have run.
-    """
     shadowed = {source.shadows for source in sources if source.shadows}
     return [source for source in sources if source.table not in shadowed]
 
@@ -150,9 +98,6 @@ def build_catalog(
     if not sources:
         return []
 
-    # After shadowing, not before: a shadowed source can be the only reason a
-    # database is in this set, and reading system.columns for it is a wasted
-    # round trip on every catalog request.
     databases = {source.database for source in sources}
     columns = _columns_by_table(client, databases)
     row_counts = _rows_by_table(client, databases)
@@ -165,21 +110,9 @@ def build_catalog(
         try:
             start, end = _span(client, source)
         except (WarehouseTableMissing, WarehouseColumnMissing):
-            # This one table has no `captured_at`, or went away between the
-            # registry read and now: unknown coverage for it, and the rest of the
-            # response is unaffected. Narrow: any other refusal, a warehouse that
-            # is down included, still raises, because an outage rendered as "no
-            # coverage yet" is indistinguishable from a fresh install.
-            # WarehouseDatabaseMissing is absent from this catch (unlike in
-            # capture_sources.py) because a registry row naming a database that
-            # does not exist is a deployment fault to surface.
             start, end = None, None
-        # No rows yet means no coverage to state. The registry row exists from
-        # the first capture attempt, so an empty table is a real state.
         last_seen = end or ""
         fresh = end is not None and datetime.fromisoformat(end.replace("Z", "+00:00")) >= stale_before
-        # A provider serving a view has to answer this itself: a view stores no
-        # rows, so system.tables reports null and the coercion below reads 0.
         row_count = source.row_count if source.row_count is not None else row_counts.get(key, 0)
         datasets.append(
             DatasetOut(
@@ -191,18 +124,11 @@ def build_catalog(
                 freshness=DatasetFreshnessOut(
                     last_updated_at=last_seen,
                     status="fresh" if fresh else "stale",
-                    # One query captures into exactly one table, so the dataset
-                    # and the capture share an id (services/captures.py). None for
-                    # anything that is not a capture: build_captures excludes a
-                    # contributed dataset, so a capture link would resolve to
-                    # nothing.
                     capture_id=source.table if source.origin == "capture" else None,
                 ),
                 coverage=DatasetCoverageOut(start=start or "", end=end or ""),
                 row_count=row_count,
                 sources=[source.query_name] if source.query_name else [],
-                # Whatever the org has actually tagged this table with, and
-                # nothing else.
                 tags=(tags or {}).get(source.table, []),
                 sample_query_id=source.query_id or None,
                 origin=source.origin,

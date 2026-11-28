@@ -1,11 +1,3 @@
-"""The engine's gbfs branch: what it serializes, what it validates, what it
-records, and every way it refuses to publish.
-
-`GbfsPublisher` is injected exactly as `validate` is, so none of this needs a
-validator or a network. The gtfs-rt verdicts in `publish_stubs` are reused
-wholesale: a verdict is a verdict whichever standard produced it.
-"""
-
 from typing import Any
 
 import pytest
@@ -22,7 +14,6 @@ FILES: dict[str, Any] = {
     "station_status.json": {"last_updated": 1, "ttl": 0, "version": "2.3", "data": {"stations": []}},
 }
 
-# So `files=None` can mean "produced nothing" rather than "use the default".
 _DEFAULT = object()
 
 
@@ -60,9 +51,6 @@ def test_a_clean_gbfs_attempt_publishes_files_and_no_bytes(db: Session) -> None:
 
 
 def test_a_worker_with_no_publisher_fails_closed(db: Session) -> None:
-    """The enterprise worker calls run_attempt positionally and will not pass a
-    publisher until it is re-cut. Until then a gbfs feed must record a failure,
-    never raise and never publish."""
     feed = gbfs_feed(db)
 
     result = run_attempt(db, feed, ROWS, 1, 10, never_called)
@@ -89,9 +77,6 @@ def test_a_serialization_fault_never_reaches_the_validator(db: Session) -> None:
 
 
 def test_the_validator_is_told_the_files_the_version_and_the_shape(db: Session) -> None:
-    """The shape is the third argument and decides which member files the
-    validator requires of the set, so a publisher handed only the version would
-    judge a dockless feed against the docked table."""
     seen: list[tuple[dict[str, Any], str, str]] = []
 
     def spying_validate(produced: dict[str, Any], version: str, shape: str) -> ValidationOutcome:
@@ -118,8 +103,6 @@ def test_an_unavailable_validator_is_a_failure_not_a_pass(db: Session) -> None:
 
 
 def test_a_verdict_from_no_rules_covers_nothing(db: Session) -> None:
-    """UNCHECKED is shaped exactly like CLEAN apart from its empty rule list,
-    which is the whole reason the engine checks it separately."""
     feed = gbfs_feed(db)
 
     result = run_attempt(db, feed, ROWS, 1, 10, never_called, gbfs=publisher(outcome=UNCHECKED))
@@ -140,8 +123,6 @@ def test_findings_block_and_keep_the_artifact_off_the_air(db: Session) -> None:
 
 @pytest.mark.parametrize("produced", [{}, None])
 def test_a_serializer_that_produced_nothing_is_a_failure_not_a_500(db: Session, produced: Any) -> None:
-    """Reaching the shared tail with no artifact records `published` against a
-    row the CHECK rejects, which surfaces as a 500 rather than a failed attempt."""
     feed = gbfs_feed(db)
 
     result = run_attempt(db, feed, ROWS, 1, 10, never_called, gbfs=publisher(files=produced))
@@ -151,8 +132,6 @@ def test_a_serializer_that_produced_nothing_is_a_failure_not_a_500(db: Session, 
 
 
 def test_an_unsupported_gbfs_entity_is_refused(db: Session) -> None:
-    """`docks` is a shape GBFS has no file for, and one a pack could still
-    register: the engine publishes only what it can serialize."""
     feed = gbfs_feed(db, entity="docks")
 
     result = run_attempt(db, feed, ROWS, 1, 10, never_called, gbfs=publisher())
@@ -162,8 +141,6 @@ def test_an_unsupported_gbfs_entity_is_refused(db: Session) -> None:
 
 
 def test_an_older_query_result_is_refused_for_gbfs_too(db: Session) -> None:
-    """The ordering guard is shared, so it has to hold for the standard that did
-    not have it written for it."""
     feed = gbfs_feed(db)
     assert run_attempt(db, feed, ROWS, 5, 10, never_called, gbfs=publisher()).decision == "published"
 
@@ -175,8 +152,6 @@ def test_an_older_query_result_is_refused_for_gbfs_too(db: Session) -> None:
 
 
 def test_a_gtfs_rt_feed_is_unaffected_by_the_publisher_argument(db: Session) -> None:
-    """The gtfs-rt path must not consult the publisher at all, even when one is
-    passed, which is what a worker publishing both standards will do."""
     feed = make_feed(db)
 
     def validate(feed_bytes: bytes, ref: str, previous: bytes | None) -> ValidationOutcome:
@@ -193,8 +168,6 @@ def test_a_gtfs_rt_feed_is_unaffected_by_the_publisher_argument(db: Session) -> 
 
 @pytest.mark.parametrize("standard", ["siri", ""])
 def test_an_unknown_standard_is_refused_rather_than_treated_as_gtfs_rt(db: Session, standard: str) -> None:
-    # Neither artifact-shaped column, which is what the two CHECKs require of a
-    # standard that is neither gtfs-rt nor gbfs.
     feed = gbfs_feed(db, standard=standard, system_info=None, static_gtfs_ref=None)
 
     result = run_attempt(db, feed, ROWS, 1, 10, never_called, gbfs=publisher())

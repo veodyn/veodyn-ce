@@ -1,18 +1,3 @@
-"""What data source the feed staleness probe is written against.
-
-`probe_sql` reads `historical.<table>` in the warehouse, so the probe can only
-run on the Redash data source that speaks ClickHouse. `arm` used to be handed
-the data source of the CAPTURE QUERY instead, which on every deployment here is
-the API connector the feed is ingested through, and those runners parse query
-text as JSON. The probe was therefore written to a runner that could never
-execute it.
-
-The whole file asserts on the OUTBOUND create, for the reason
-test_redash_query_writes.py gives: a respx route ignores the body it is sent, so
-a probe bound to the wrong data source returns the mocked 200 and leaves a green
-suite behind. That is how this shipped.
-"""
-
 import json
 
 import httpx
@@ -54,7 +39,6 @@ def arm(client: RedashClient) -> tuple[int, int]:
 
 @respx.mock
 def test_the_probe_is_bound_to_the_warehouse_not_the_capture_connector(client: RedashClient) -> None:
-    """The regression. With the bug in place this asserted 1, the gbfs connector."""
     created = redash_has([GBFS_CONNECTOR, WAREHOUSE])
 
     query_id, alert_id = arm(client)
@@ -67,8 +51,6 @@ def test_the_probe_is_bound_to_the_warehouse_not_the_capture_connector(client: R
 
 @respx.mock
 def test_no_warehouse_source_refuses_before_a_probe_is_written(client: RedashClient) -> None:
-    """A refusal costs nothing; a probe written to a runner that cannot parse it
-    is an orphan query plus an alert that can never fire."""
     created = redash_has([GBFS_CONNECTOR])
 
     with pytest.raises(ApiError) as refusal:

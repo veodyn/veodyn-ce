@@ -1,19 +1,3 @@
-"""The two ways a tag write can race, exercised against the real database.
-
-Both tests open two live sessions on the test engine and run one of them on a
-thread, because the whole question is what Postgres does when two transactions
-overlap. A test that asserted `pg_advisory_xact_lock` had been called would pass
-an implementation that took the lock on the wrong key, or after the delete, or
-in a session that commits before the write it was meant to protect, which are
-the three ways this could be written wrong.
-
-The shape of each is the same: transaction A does its half and does NOT commit,
-transaction B is started on a thread and must block, A commits, B is let
-through, and the assertion is what a THIRD session sees afterwards. B's own
-return value is no good as evidence, since it reports only what B's transaction
-could see.
-"""
-
 import threading
 from collections.abc import Callable, Iterator
 
@@ -28,23 +12,12 @@ ORG = "default"
 OBJECT_ID = "on-time-performance"
 KIND = FIXTURE_KIND
 
-# How long a queued transaction is given to prove it is queued. Generous
-# relative to a lock acquisition on localhost, and it only ever delays a test
-# that is about to fail anyway.
 BLOCKED_FOR = 1.0
-# How long the freed transaction is given to finish once the other side commits.
 FINISHES_IN = 15.0
 
 
 @pytest.fixture
 def open_session(engine: Engine, db: Session) -> Iterator[Callable[[], Session]]:
-    """Hand out sessions on the test engine, and close them however a test ends.
-
-    `db` is requested for its teardown rather than for itself: that fixture is
-    what TRUNCATEs the tables afterwards, and the TRUNCATE would hang forever
-    behind a session of ours still holding a lock. Rolled back before closing
-    for the same reason, since a test that fails mid-race leaves one open.
-    """
     opened: list[Session] = []
 
     def _open() -> Session:
@@ -60,8 +33,6 @@ def open_session(engine: Engine, db: Session) -> Iterator[Callable[[], Session]]
 
 
 class _Background:
-    """The second transaction, running where the first one can block it."""
-
     def __init__(self, work: Callable[[], None]) -> None:
         self._work = work
         self.started = threading.Event()
@@ -73,8 +44,6 @@ class _Background:
         try:
             self._work()
         except Exception as exc:
-            # Kept rather than raised here: an exception on a worker thread is
-            # invisible to pytest, so the test would pass while the work failed.
             self.error = exc
 
     def start(self) -> "_Background":
@@ -94,24 +63,10 @@ class _Background:
 
 
 def _an_object() -> Widget:
-    """The registered fixture kind's row. It was a Kpi until that model left with
-    the pack; what this test needs of it is a table keyed (org_slug, id) that the
-    tag write can gate on, which is exactly what any taggable kind gives it."""
     return Widget(org_slug=ORG, id=OBJECT_ID, name="On-Time Performance", owner_user_id=7)
 
 
 def test_two_replaces_of_one_object_cannot_merge_into_a_union(open_session: Callable[[], Session]) -> None:
-    """Replace means one set or the other, never both.
-
-    The defect: both transactions DELETE before either INSERTs, so neither
-    delete finds the other's rows, the primary keys they then insert do not
-    collide, `on_conflict_do_nothing` has nothing to do, and an untagged object
-    that received `["rail"]` and `["bus"]` at once ends up carrying both.
-
-    A dataset is the subject on purpose. It has no row anywhere to lock, its id
-    being a ClickHouse registry table name, so this is the case a
-    SELECT .. FOR UPDATE on the object could not have covered.
-    """
     first = open_session()
     second = open_session()
 
@@ -131,18 +86,6 @@ def test_two_replaces_of_one_object_cannot_merge_into_a_union(open_session: Call
 
 
 def test_a_tag_write_cannot_survive_the_delete_it_raced(open_session: Callable[[], Session]) -> None:
-    """A write that started before the object was deleted leaves nothing behind.
-
-    The delete transaction here is exactly what an object's own delete handler
-    does, in that order: clear the tags, drop the object, commit. The defect is
-    that a stale detail page PUTting tags in the meantime still sees the
-    pre-delete object under READ COMMITTED, so its gate passes and it writes
-    rows after the cleanup has already swept past them.
-
-    The survivor is not merely junk. It keeps voting in the GET /tags count, so
-    the vocabulary claims more objects than exist, and ids here are minted from
-    the name, so recreating the same object resurrects the dead one's labels.
-    """
     setup = open_session()
     setup.add(_an_object())
     setup.commit()
@@ -168,16 +111,6 @@ def test_a_tag_write_cannot_survive_the_delete_it_raced(open_session: Callable[[
 
 
 def test_the_lock_key_is_stable_and_specific() -> None:
-    """Two things the key has to be, neither of which the racing tests can see.
-
-    Stable across processes, or two API workers derive two keys for one object
-    and queue behind nothing. That is what rules out Python's own `hash()`,
-    whose string salt changes per interpreter, so the literal below is the
-    assertion: it fails if the derivation ever changes, which is the point.
-
-    Specific, or every tag write in the org queues behind every other one. The
-    NUL join is what stops ("a", "b") and ("ab", "") colliding into one key.
-    """
     key = tag_service._lock_key(ORG, "kpi", OBJECT_ID)
 
     assert key == tag_service._lock_key(ORG, "kpi", OBJECT_ID)

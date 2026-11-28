@@ -15,12 +15,6 @@ SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
 
 
 def get_db() -> Iterator[Session]:
-    """FastAPI dependency yielding a request-scoped session.
-
-    Kept a plain generator with no commit or rollback of its own: routers own
-    their transaction boundaries, and tests replace this whole function through
-    app.dependency_overrides.
-    """
     session = SessionLocal()
     try:
         yield session
