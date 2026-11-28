@@ -1521,7 +1521,6 @@ BASELINE = {
     "node/tests/query_runner/credential_scan_allowlist.py": 29,
     "node/tests/query_runner/credential_scan_file_filters.py": 68,
     "node/tests/query_runner/credential_scan_known_exceptions.py": 86,
-    "node/tests/query_runner/credential_scan_password_shaped.py": 54,
     "node/tests/query_runner/credential_scan_password_shaped_core.py": 122,
     "node/tests/query_runner/gtfs_realtime_fixtures.py": 15,
     "node/tests/query_runner/gtfs_static_fixtures.py": 21,
@@ -1671,6 +1670,6 @@ BASELINE = {
     "validator/validator_service/validation.py": 44,
 }
 
-FILES_WITH_COMMENTS = 1670
-COMMENT_LINES = 42708
-FILES_SCANNED = 2916
+FILES_WITH_COMMENTS = 1669
+COMMENT_LINES = 42654
+FILES_SCANNED = 2922
