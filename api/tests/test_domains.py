@@ -1,18 +1,3 @@
-"""Domain hubs: what a hub is joined from, and whose permissions decide it.
-
-The shape asserted here is DomainHub in app/src/types/catalog.ts.
-
-A hub is not stored. It is Redash's `domain:<key>` tags on queries and
-dashboards, the warehouse tables those queries capture into, and whatever a
-registered counter provider files under the same key. These tests pin that join,
-and that a domain nobody has tagged yet reads as empty rather than as missing.
-
-The provider used to be the KPI one, wired in from this tree. It is a pack's
-now, so these register `tests/fixture_objects.py`'s instead. That is the sharper
-test of the two: `services/domains.py` must reach the registry rather than any
-particular contributor, and a provider it has never heard of is what proves it.
-"""
-
 from collections.abc import Iterator
 from typing import Any
 
@@ -47,12 +32,7 @@ def as_user(payload: dict[str, Any]) -> None:
 
 
 def tagged(queries: list[dict[str, Any]], dashboards: list[dict[str, Any]]) -> None:
-    """Redash's tag-filtered lists. Matching on the `tags` param keeps the stub
-    honest: asking for a different tag must not silently return these rows."""
-
     def filtered(rows: list[dict[str, Any]], request: httpx.Request) -> httpx.Response:
-        # No tags param at all means no filter, which is how Redash behaves and
-        # how domain discovery asks for the whole list.
         wanted = request.url.params.get("tags")
         kept = rows if wanted is None else [r for r in rows if wanted in (r.get("tags") or [])]
         return httpx.Response(200, json={"count": len(kept), "results": kept})
@@ -63,8 +43,6 @@ def tagged(queries: list[dict[str, Any]], dashboards: list[dict[str, Any]]) -> N
     def dashboard_handler(request: httpx.Request) -> httpx.Response:
         return filtered(dashboards, request)
 
-    # url__startswith, not a bare url: respx matches the query string exactly,
-    # and these calls carry ?tags=&page_size=.
     respx.get(url__startswith=f"{REDASH}/api/queries").mock(side_effect=query_handler)
     respx.get(url__startswith=f"{REDASH}/api/dashboards").mock(side_effect=dashboard_handler)
 
@@ -74,8 +52,6 @@ def warehouse_catalog(rows: list[dict[str, Any]]) -> None:
 
 
 def filed_under(db: Session, *, object_id: str, name: str, domain: str | None, reading: float | None) -> None:
-    """One object the registered provider will find, or leave out if it has no
-    reading. Its shape is the provider's business, not the hub's."""
     make_widget(db, object_id=object_id, name=name, domain=domain, reading=reading)
 
 
@@ -106,8 +82,6 @@ def test_joins_tagged_queries_dashboards_and_counters_into_one_hub(domains_api: 
     assert set(hub) == {"key", "label", "icon", "datasetIds", "dashboardIds", "counters"}
     assert hub["key"] == "transit"
     assert hub["label"] == "Transit"
-    # The bare table name, matching the ids /catalog emits, because the page
-    # resolves these against that list.
     assert hub["datasetIds"] == ["q_rail_vehicle_positions_21"]
     assert hub["dashboardIds"] == [6]
     assert hub["counters"] == [
@@ -132,8 +106,6 @@ def test_leaves_out_an_object_that_has_never_been_evaluated(domains_api: TestCli
 
     hub = domains_api.get("/domains/transit", cookies={"session": "s"}).json()
 
-    # Zero would be a number this service invented. An object with no reading has
-    # nothing to show, so it shows nothing.
     assert hub["counters"] == []
 
 
@@ -145,8 +117,6 @@ def test_a_domain_nobody_has_tagged_reads_as_empty_not_missing(domains_api: Test
 
     response = domains_api.get("/domains/air-quality", cookies={"session": "s"})
 
-    # 404 would claim this is not a domain, and this service has no registry to
-    # know that. The tenant's domain list lives in veodyn-de's config.
     assert response.status_code == 200
     hub = response.json()
     assert hub == {
@@ -171,8 +141,6 @@ def test_lists_every_domain_anything_is_filed_under(domains_api: TestClient, db:
 
     hubs = domains_api.get("/domains", cookies={"session": "s"}).json()
 
-    # Discovered from the tags and from the registered key provider, not from a
-    # list that can go stale. Non-domain tags are ignored.
     assert [h["key"] for h in hubs] == ["environment", "operations", "transit"]
 
 
@@ -188,14 +156,11 @@ def test_asks_redash_for_the_tag_as_this_caller(domains_api: TestClient) -> None
     assert query_calls, "the hub never asked Redash for its tagged queries"
     request = query_calls[0].request
     assert request.url.params.get("tags") == TRANSIT_TAG
-    # The caller's own key, so Redash's permissions decide what the hub holds.
     assert request.headers.get("authorization") == "Key user-key"
 
 
 @respx.mock
 def test_discovery_asks_for_everything_rather_than_the_empty_tag(domains_api: TestClient) -> None:
-    """Redash reads `tags=` as a filter for a tag equal to the empty string,
-    which nothing carries, so sending it discovered no domains at all."""
     as_user(USER)
     tagged(queries=[{"id": 21, "tags": [TRANSIT_TAG]}], dashboards=[])
     warehouse_catalog([])
@@ -209,14 +174,6 @@ def test_discovery_asks_for_everything_rather_than_the_empty_tag(domains_api: Te
 
 @respx.mock
 def test_a_hub_on_a_warehouse_with_nothing_captured_is_empty_not_broken(domains_api: TestClient) -> None:
-    """A fresh install has no historical._catalog: Redash creates it on its
-    first capture. The hub for a tagged query then has no datasets, which is
-    what this reads back, rather than a 502 that says the warehouse is down.
-
-    Uses the shape a real ClickHouse 25.3 sends, pretty-printed JSON with the
-    code inside an `exception` field, because a compact body would not exercise
-    the parsing that makes the distinction possible.
-    """
     as_user(USER)
     tagged([{"id": 1, "name": "Rail positions", "tags": [TRANSIT_TAG]}], [])
     body = (
@@ -237,13 +194,6 @@ def test_a_hub_on_a_warehouse_with_nothing_captured_is_empty_not_broken(domains_
 
 @respx.mock
 def test_a_hub_on_a_warehouse_with_no_historical_database_is_empty_not_broken(domains_api: TestClient) -> None:
-    """One step earlier than the case above: on a stack fresh enough that the
-    `historical` database itself has never been created, ClickHouse answers
-    UNKNOWN_DATABASE (code 81) rather than UNKNOWN_TABLE (code 60). Splitting
-    WarehouseTableMissing into two classes narrowed the except clause this hub
-    read used to rely on, so this case regressed to a 502 until the catch here
-    was widened back to both.
-    """
     as_user(USER)
     tagged([{"id": 1, "name": "Rail positions", "tags": [TRANSIT_TAG]}], [])
     body = (
@@ -264,9 +214,6 @@ def test_a_hub_on_a_warehouse_with_no_historical_database_is_empty_not_broken(do
 
 @respx.mock
 def test_a_hub_still_fails_when_the_warehouse_really_fails(domains_api: TestClient) -> None:
-    """The control. Swallowing the missing registry must not swallow a warehouse
-    that is genuinely refusing, or a hub would report "no datasets" for a
-    domain that has them."""
     as_user(USER)
     tagged([{"id": 1, "name": "Rail positions", "tags": [TRANSIT_TAG]}], [])
     respx.post(WAREHOUSE).mock(side_effect=httpx.ConnectError("refused"))
@@ -284,9 +231,3 @@ def test_an_unshadowed_table_keeps_its_own_name(domains_api: TestClient, db: Ses
     warehouse_catalog([{"table_name": "historical.q_trips_9"}])
     body = domains_api.get("/domains/transit", cookies={"session": "s"}).json()
     assert body["datasetIds"] == ["q_trips_9"]
-
-
-# The shadow-id tests (a single rename, and a chain of renames) live in
-# test_domains_shadowing.py: adding the chain test here pushed this file past
-# the 300-line block, the same reason test_registry_providers.py split off
-# test_dataset_source_registry.py.

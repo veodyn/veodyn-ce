@@ -1,10 +1,3 @@
-"""Reading one feed's publish record.
-
-`@respx.mock` is a per-test decorator here for the same reason it is next door
-in test_published_feeds_route.py: an autouse fixture would intercept every
-call in the module, including the ones a test means to leave alone.
-"""
-
 import pytest
 import respx
 from fastapi.testclient import TestClient
@@ -50,7 +43,6 @@ def test_the_findings_ship_with_the_attempt(api: TestClient, db: Session, monkey
 
 @respx.mock
 def test_the_served_bytes_never_ship(api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The artifact is up to a few megabytes and nothing on the page renders it."""
     _a_feed(api, db, monkeypatch)
     run(db, binding(db), CLEAN, result_id=100)
 
@@ -62,7 +54,6 @@ def test_the_served_bytes_never_ship(api: TestClient, db: Session, monkeypatch: 
 
 @respx.mock
 def test_a_member_may_read_the_record(api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reads are open to the org, the same line the list and get endpoints hold."""
     _a_feed(api, db, monkeypatch)
     run(db, binding(db), CLEAN, result_id=100)
     as_user(MEMBER)
@@ -75,7 +66,6 @@ def test_a_member_may_read_the_record(api: TestClient, db: Session, monkeypatch:
 
 @respx.mock
 def test_an_unknown_slug_is_a_404_not_an_empty_list(api: TestClient) -> None:
-    """A feed that was deleted and a feed with no attempts are different facts."""
     as_user(ADMIN)
 
     response = api.get("/published-feeds/nothing-here/attempts", headers=auth())
@@ -100,12 +90,6 @@ def test_only_the_most_recent_page_comes_back(api: TestClient, db: Session, monk
 
 @respx.mock
 def test_the_served_artifact_survives_the_cap(api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A page full of refusals must not hide what the endpoint is still handing out.
-
-    The client derives "is this feed on the air" from this list, so an
-    `is_current` row that fell off the page reads as a dark feed: it would offer
-    to publish over a live artifact, and skip the going-dark warning on an edit.
-    """
     _a_feed(api, db, monkeypatch)
     feed = binding(db)
     db.add(attempt_row(feed, decision="published", is_current=True, query_result_id=199))
@@ -116,7 +100,6 @@ def test_the_served_artifact_survives_the_cap(api: TestClient, db: Session, monk
     body = api.get("/published-feeds/vehicles/attempts", headers=auth()).json()
 
     assert [row["queryResultId"] for row in body if row["isCurrent"]] == [199]
-    # Still one newest-first sequence with the extra row folded back in.
     attempt_ids = [row["attemptId"] for row in body]
     assert attempt_ids == sorted(attempt_ids, reverse=True)
     assert body[0]["queryResultId"] == 224

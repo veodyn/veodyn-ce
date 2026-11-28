@@ -1,13 +1,3 @@
-"""The public option allowlist, one schema per visualization type.
-
-Mirrors `app/src/lib/public-report-options.ts` key for key; keep the two in
-step. This service answers on its own public ingress, so the browser's copy
-guards nobody calling the API directly.
-
-Options are rebuilt key by key, never copied: an undeclared option does not
-survive, and a declared one of the wrong shape is dropped rather than coerced.
-"""
-
 from dataclasses import dataclass
 from math import isfinite
 from typing import Any, TypeAlias
@@ -15,7 +5,7 @@ from typing import Any, TypeAlias
 
 @dataclass(frozen=True)
 class StringMap:
-    """dict[str, str]: the chart column mapping and nothing else."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -25,8 +15,6 @@ class Obj:
 
 @dataclass(frozen=True)
 class ObjMap:
-    """dict[str, <object>]: keyed series options."""
-
     fields: "Fields"
 
 
@@ -69,12 +57,8 @@ TABLE_COLUMN: Fields = {
     "displayAs": "string",
 }
 
-# min/max bounds, shared by the word cloud's two limits.
 WORD_LIMIT: Fields = {"min": "number", "max": "number"}
 
-# One entry per type the renderer's switch can reach. A type missing from here
-# gets no options at all, which degrades to the renderer's own "unsupported
-# visualization" branch.
 PUBLIC_VIZ_OPTIONS: dict[str, Fields] = {
     "CHART": {
         "globalSeriesType": "string",
@@ -118,8 +102,6 @@ PUBLIC_VIZ_OPTIONS: dict[str, Fields] = {
         "keyColumn": "string",
         "targetField": "string",
         "valueColumn": "string",
-        # 'map' (the bundled world map, and what an absent value means) or
-        # 'column', where each row carries its own outline in geometryColumn.
         "boundarySource": "string",
         "geometryColumn": "string",
     },
@@ -130,8 +112,6 @@ PUBLIC_VIZ_OPTIONS: dict[str, Fields] = {
         "aggregation": "string",
     },
     "FUNNEL": {"stepColumn": "string", "valueColumn": "string", "sortOrder": "string"},
-    # Column names, not the table's column descriptors: the details renderer
-    # reads `options.columns` as a list of names to show.
     "DETAILS": {"columns": Arr("string")},
     "HEATMAP": {
         "columnMapping": StringMap(),
@@ -159,14 +139,10 @@ PUBLIC_VIZ_OPTIONS: dict[str, Fields] = {
     },
 }
 
-# "This value does not belong in an anonymous response." A distinct sentinel
-# rather than None, which is a legitimate option value here.
 DROP: Any = object()
 
 
 def _survivors(out: Any, source_size: int, kept_size: int) -> Any:
-    """Drop a container that arrived with entries and kept none; an already empty
-    one is the author's own value and is kept."""
     return DROP if source_size > 0 and kept_size == 0 else out
 
 
@@ -174,8 +150,6 @@ def _sanitize_value(rule: Rule, value: Any) -> Any:
     if rule == "string":
         return value if isinstance(value, str) else DROP
     if rule == "number":
-        # bool is a subclass of int in Python, and a boolean where a number was
-        # declared is the wrong shape, not a zero.
         ok = isinstance(value, int | float) and not isinstance(value, bool) and isfinite(value)
         return value if ok else DROP
     if rule == "boolean":
@@ -206,8 +180,6 @@ def _sanitize_value(rule: Rule, value: Any) -> Any:
     if isinstance(rule, Obj):
         return _sanitize_fields(rule.fields, value)
 
-    # A scalar rule name nobody defined. Refusing is the safe reading of a typo
-    # in the table above.
     return DROP
 
 
@@ -225,11 +197,6 @@ def _sanitize_fields(fields: Fields, value: Any) -> Any:
 
 
 def sanitize_viz_options(viz_type: str, options: Any) -> dict[str, Any]:
-    """The options a reader may see for one visualization type, rebuilt.
-
-    An unknown type gets nothing, which is the right outcome for a renderer
-    nobody has declared a public shape for.
-    """
     schema = PUBLIC_VIZ_OPTIONS.get(viz_type)
     if schema is None:
         return {}

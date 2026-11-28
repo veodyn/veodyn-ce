@@ -1,18 +1,9 @@
-"""published_feed table
-
-Revision ID: 0011
-Revises: 0010
-Create Date: 2026-08-13
-
-"""
-
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-# revision identifiers, used by Alembic.
 revision: str = "0011"
 down_revision: str | None = "0010"
 branch_labels: str | Sequence[str] | None = None

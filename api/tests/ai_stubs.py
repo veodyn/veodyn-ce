@@ -1,17 +1,7 @@
-"""A stand-in for the model.
-
-Every AI test drives this rather than a real provider. That is not only about
-cost: the behaviour worth testing is what happens to a model's answer AFTER it
-arrives, and the interesting answers (an invented query id, a missing section, a
-refused statement) are exactly the ones a real model will not produce on demand.
-"""
-
 from typing import Any
 
 
 class FakeLlm:
-    """Returns queued answers in order and records what it was asked."""
-
     def __init__(self, *answers: dict[str, Any]) -> None:
         self.answers = list(answers)
         self.prompts: list[str] = []
@@ -44,8 +34,6 @@ class FakeLlm:
 
 
 class FailingLlm:
-    """A provider that is down. Used to check what still works without it."""
-
     def __init__(self, error: Exception) -> None:
         self.error = error
         self.calls = 0

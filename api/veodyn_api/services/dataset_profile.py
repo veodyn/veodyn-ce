@@ -1,11 +1,3 @@
-"""What one warehouse table actually holds, for the model that must query it.
-
-Value facts are read from the LATEST SNAPSHOT only: these are append-only
-captures, so averaging a column over months of re-captures describes the capture
-schedule as much as the data. Table facts (span, row count, snapshot count) come
-from the whole table, off the primary index.
-"""
-
 import logging
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,15 +8,10 @@ from veodyn_api.services.capture_sources import is_identifier
 
 logger = logging.getLogger(__name__)
 
-# The ceiling the prompt already applies to a table's columns.
 MAX_PROFILED_COLUMNS = 60
 
-# Few enough values to be a category rather than an identifier. The same ceiling
-# the shape guide gives a bar chart.
 MAX_CATEGORY_DISTINCT = 25
 
-# At or above this share of distinct values, a column identifies its row. Not 1.0:
-# a snapshot with a few duplicate rows is still keyed by that column.
 IDENTIFIER_SHARE = 0.9
 
 EXAMPLE_VALUES = 3
@@ -58,11 +45,6 @@ class DatasetProfile:
     columns: tuple[ColumnProfile, ...]
 
     def as_prompt_block(self) -> dict[str, Any]:
-        """The profile as the prompt carries it: facts, no prose.
-
-        Cadence is in seconds and is span / (snapshots - 1), which is wrong for an
-        irregular schedule, so the snapshot count and span are stated alongside it.
-        """
         block: dict[str, Any] = {
             "table": self.table,
             "rows": self.rows,
@@ -93,16 +75,6 @@ def _column_block(column: ColumnProfile) -> dict[str, Any]:
 
 
 def unwrap(declared: str) -> str:
-    """`Nullable(LowCardinality(String))` is a String.
-
-    Loops until nothing changes, because the wrappers nest in either order and one
-    pass each would leave `LowCardinality(Nullable(DateTime))` as
-    `Nullable(DateTime)`.
-
-    `SimpleAggregateFunction(` is not here: its first argument is a function name,
-    so stripping it yields "sum, UInt64". Nothing in a capture table can be one
-    (node/redash/historical/schema.py maps every column to a Nullable scalar).
-    """
     inner = declared.strip()
     changed = True
     while changed:
@@ -123,10 +95,6 @@ def _is_time(declared: str) -> bool:
 
 
 def role_of(name: str, declared: str, distinct: int, rows: int) -> str:
-    """What this column is FOR, as far as the shape of its values can say.
-
-    A hint the model may overrule, offered beside the raw counts.
-    """
     if name == CAPTURE_COLUMN or _is_time(declared):
         return "time"
     if name.lower() in GEO_NAMES:
@@ -141,11 +109,6 @@ def role_of(name: str, declared: str, distinct: int, rows: int) -> str:
 
 
 def _table_facts(client: Any, table: str) -> dict[str, Any] | None:
-    """Span, volume and snapshot count in one read.
-
-    count() and min/max over the ORDER BY key come off the primary index, so this
-    does not scan the data.
-    """
     rows = client.query(
         f"SELECT count() AS rows, uniqExact({CAPTURE_COLUMN}) AS snapshots, "
         f"min({CAPTURE_COLUMN}) AS first_at, max({CAPTURE_COLUMN}) AS last_at, "
@@ -167,10 +130,6 @@ def _column_expressions(name: str, declared: str) -> list[str]:
 
 
 def _snapshot_facts(client: Any, table: str, columns: list[tuple[str, str]]) -> dict[str, Any]:
-    """Every column's values, from the latest snapshot, in one statement.
-
-    One statement rather than sixty round trips inside a turn someone waits on.
-    """
     selects = ["count() AS n"]
     for name, declared in columns:
         selects.extend(_column_expressions(name, declared))
@@ -219,11 +178,6 @@ def _column_profile(name: str, declared: str, row: dict[str, Any], rows: int) ->
 
 
 def profile_dataset(client: Any, dataset: DatasetOut) -> DatasetProfile | None:
-    """The profile, or None when the warehouse cannot answer.
-
-    None rather than an exception: a warehouse that is down must not take the
-    interview down with it.
-    """
     table = dataset.id
     if not is_identifier(table):
         return None
@@ -234,8 +188,6 @@ def profile_dataset(client: Any, dataset: DatasetOut) -> DatasetProfile | None:
         facts = _table_facts(client, table)
         snapshot = _snapshot_facts(client, table, columns) if columns else {}
     except Exception:
-        # Broad: httpx errors, ApiError and an unexpected response shape all get
-        # the same answer, no profile.
         logger.warning("could not profile %s; the prompt will carry the catalog entry alone", table, exc_info=True)
         return None
     if facts is None:

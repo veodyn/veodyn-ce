@@ -1,14 +1,3 @@
-"""The Data Catalog endpoint: the wire contract, and what it refuses to invent.
-
-The shape asserted here is app/src/types/catalog.ts. Assertions are on
-exact JSON keys rather than on the pydantic models, because the camelCase
-aliases (and `schema`, which pydantic cannot name directly) are the part the
-frontend actually depends on.
-
-ClickHouse is stubbed at the HTTP layer: the warehouse answers `FORMAT JSON`, so
-a response is `{"data": [...]}` and the statement is whatever this service sent.
-"""
-
 from typing import Any
 
 import httpx
@@ -23,8 +12,6 @@ WAREHOUSE = "http://clickhouse.test"
 
 USER = session_payload(user_id=7, name="Jane Analyst", email="jane@x.org")
 
-# In the order ClickHouse returns them: the registry read is ORDER BY
-# query_name, so the stub sorts the way the real table would.
 REGISTRY = [
     {
         "query_id": 32,
@@ -61,11 +48,6 @@ TABLES = [
 
 
 def warehouse_answers(spans: dict[str, dict[str, str]] | None = None) -> None:
-    """Route each statement this service sends to the rows it asks for.
-
-    Matching on the statement text keeps the stub honest: a change to what the
-    service reads shows up here as an unrouted call rather than as silence.
-    """
     spans = spans or {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -129,7 +111,6 @@ def test_returns_every_captured_table_in_the_catalog_shape(catalog_api: TestClie
     ]
 
     rail = next(d for d in datasets if d["id"].endswith("_21"))
-    # Exactly the keys catalog.ts declares, in the spelling it reads.
     assert set(rail) == {
         "id",
         "name",
@@ -148,9 +129,6 @@ def test_returns_every_captured_table_in_the_catalog_shape(catalog_api: TestClie
     assert rail["name"] == "Regional Demo - Transit: rail vehicle positions"
     assert rail["rowCount"] == 148_233
     assert rail["sampleQueryId"] == 21
-    # No literal any more. Every dataset used to carry "historical", which meant
-    # `?tag=historical` selected all of them and discriminated between none. An
-    # untagged dataset now says so.
     assert rail["tags"] == []
     assert [c["name"] for c in rail["schema"]] == ["captured_at", "query_id", "vehicle_id"]
     assert rail["coverage"] == {"start": "2026-07-01T00:00:00Z", "end": "2026-07-25T11:30:00Z"}
@@ -171,21 +149,12 @@ def test_marks_a_table_stale_once_nothing_new_lands(catalog_api: TestClient) -> 
 @respx.mock
 def test_states_no_coverage_for_a_table_that_has_captured_nothing(catalog_api: TestClient) -> None:
     as_user(USER)
-    warehouse_answers()  # every span comes back empty
+    warehouse_answers()
 
     datasets = catalog_api.get("/catalog", cookies={"session": "s"}).json()
 
     bikes = next(d for d in datasets if d["id"].endswith("_32"))
-    # Empty rather than a plausible-looking range: the registry row exists from
-    # the first capture attempt, so "no rows yet" is a real state to report.
     assert bikes["coverage"] == {"start": "", "end": ""}
-    # captureId is known even here, and is deliberately not None. The capture is
-    # the scheduled query that owns this table; it is registered from the first
-    # capture ATTEMPT, so "which capture fills this" has an answer before "what
-    # has it delivered" does. /captures still leaves this one off the board,
-    # because a freshness row with nothing received is not something a reader can
-    # act on (services/captures.py). The two are consistent: a dataset may name a
-    # capture the board has nothing to say about yet.
     assert bikes["freshness"] == {
         "lastUpdatedAt": "",
         "status": "stale",
@@ -227,9 +196,6 @@ def test_reports_an_unreachable_warehouse_as_a_named_cause(catalog_api: TestClie
 
 @respx.mock
 def test_never_names_a_table_it_cannot_verify(catalog_api: TestClient) -> None:
-    """A registry row is data, and the one statement that interpolates a table
-    name would carry it straight into SQL. Anything that is not a plain
-    identifier is dropped rather than sent."""
     as_user(USER)
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -244,9 +210,3 @@ def test_never_names_a_table_it_cannot_verify(catalog_api: TestClient) -> None:
     assert catalog_api.get("/catalog", cookies={"session": "s"}).json() == []
     statements = [call.request.content.decode() for call in route.calls]
     assert not any("DROP TABLE" in sql for sql in statements)
-
-
-# The ClickHouse-error-body cases (unknown table, memory limit, a non-JSON
-# refusal, and the stub-shape control they all rely on) live in
-# test_catalog_warehouse_errors.py, which imports catalog_api, USER, WAREHOUSE
-# and as_user from here.

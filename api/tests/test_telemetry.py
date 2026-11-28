@@ -15,9 +15,6 @@ def _reset() -> None:
 
 
 class Recording:
-    """Stands in for the PostHog client, which this service should never need
-    running to be testable."""
-
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
 
@@ -48,15 +45,12 @@ def test_enabled_with_both() -> None:
 
 
 def test_capture_is_a_noop_when_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
-    # No key configured, so _client() returns None and nothing is sent. This is
-    # the prod posture: the same image, dark.
     monkeypatch.setattr("veodyn_api.telemetry.get_settings", lambda: Settings())
     capture_api_error(7, RuntimeError("boom"), {"route": "/kpis"})
 
 
 def test_capture_swallows_a_posthog_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("veodyn_api.telemetry._client", lambda: Exploding())
-    # Fail-open: a telemetry failure must never become the caller's problem.
     capture_api_error(7, RuntimeError("boom"), {"route": "/kpis"})
 
 
@@ -100,7 +94,6 @@ def test_unhandled_exception_answers_an_envelope_and_captures(monkeypatch: pytes
 
     response = TestClient(app, raise_server_exceptions=False).get("/boom")
     assert response.status_code == 500
-    # One envelope shape for every failure the caller sees, 500 included.
     assert response.json()["error"]["id"] == "VEODYN_INTERNAL_ERROR"
     assert len(captured) == 1
 
@@ -114,7 +107,6 @@ def test_a_4xx_refusal_is_not_captured(monkeypatch: pytest.MonkeyPatch) -> None:
         raise ApiError(ErrorId.KPI_NOT_FOUND, "no such kpi", status_code=404)
 
     assert TestClient(app, raise_server_exceptions=False).get("/refused").status_code == 404
-    # A deliberate refusal is not an incident.
     assert captured == []
 
 

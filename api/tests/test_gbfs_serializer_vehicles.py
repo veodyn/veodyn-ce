@@ -1,12 +1,3 @@
-"""The GBFS vehicles shape, per version, plus its field vocabulary ratchet.
-
-The shape is free-floating rather than docked, and the two versions disagree
-about more than one spelling: 2.3 files it as `free_bike_status.json` under
-`data.bikes` keyed by `bike_id`, 3.0 as `vehicle_status.json` under
-`data.vehicles` keyed by `vehicle_id`. Both spellings come out of the schemas in
-the pinned gbfs-validator distribution.
-"""
-
 import json
 from pathlib import Path
 from typing import Any
@@ -34,8 +25,6 @@ COLUMN_MAP = {
 }
 SYSTEM_23 = {"system_id": "city", "language": "en", "name": "City Bikes", "timezone": "America/New_York"}
 SYSTEM_30 = dict(SYSTEM_23, opening_hours="24/7", feed_contact_email="ops@city.example")
-# Values a query really returns: a coordinate as text, a flag as 0/1, a range as
-# text. What is asserted below is what the serializer makes of them.
 ROW = {"vid": "v1", "y": "34.05", "x": "-118.24", "res": 0, "dis": 1, "seen": 1755400000, "range": "12000"}
 
 
@@ -88,8 +77,6 @@ def test_30_files_it_as_vehicle_status_and_stamps_rfc3339() -> None:
 
 
 def test_no_station_file_is_written_for_this_shape() -> None:
-    """A docked file set published off a dockless binding would validate as a
-    system with no stations, which is not the same claim."""
     for version in ("2.3", "3.0"):
         assert not [name for name in _serialize(version=version) if name.startswith("station_")]
         assert not [name for name in member_files("vehicles", version) if name.startswith("station_")]
@@ -117,8 +104,6 @@ def test_every_required_field_is_refused_unmapped_by_name(field: str) -> None:
 
 
 def test_a_field_this_shape_does_not_write_is_refused_not_dropped() -> None:
-    """`vehicle_type_id` is the one somebody reaches for first, and it names a
-    vehicle_types.json this version does not publish."""
     with pytest.raises(SerializationError, match="vehicle_type_id"):
         _serialize(column_map={**COLUMN_MAP, "vehicle_type_id": "kind"})
     with pytest.raises(SerializationError, match="station_id"):
@@ -154,8 +139,6 @@ def test_a_repeated_vehicle_id_is_refused_naming_the_row() -> None:
 
 
 def test_member_files_refuses_a_shape_rather_than_answering_free_floating() -> None:
-    """The two-branch pick reads as "stations, otherwise vehicles", so an unknown
-    shape would be handed the dockless file set instead of a refusal."""
     with pytest.raises(SerializationError, match="shape 'docks'"):
         member_files("docks", "2.3")
     with pytest.raises(SerializationError, match="version '9.9'"):

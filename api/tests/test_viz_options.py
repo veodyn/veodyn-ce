@@ -1,5 +1,3 @@
-"""What the model may say about a chart, derived from what the renderer reads."""
-
 from typing import Any
 
 import pytest
@@ -30,9 +28,6 @@ def test_every_shape_resolves_to_a_type_the_allowlist_knows() -> None:
 
 
 def test_the_chart_shapes_collapse_onto_the_one_type_the_renderer_has() -> None:
-    """The five chart ids differ by globalSeriesType alone, and that difference
-    is the analyst's. Mapping one of them to its own type, or to TABLE, would ask
-    the model for the wrong type's options and pass the check above in silence."""
     assert {choice: viz_type_for(choice) for choice in CHOICE_IDS if choice.startswith("chart-")} == {
         "chart-line": "CHART",
         "chart-bar": "CHART",
@@ -55,27 +50,19 @@ def test_the_tool_schema_is_derived_from_the_allowlist() -> None:
     assert properties["yAxis"]["type"] == "array"
     assert properties["yAxis"]["items"]["properties"]["rangeMin"] == {"type": "number"}
     assert properties["seriesOptions"]["additionalProperties"]["properties"]["curve"] == {"type": "string"}
-    # Nothing outside the allowlist can be asked for, so nothing outside it can
-    # come back and be dropped later with the analyst none the wiser.
     assert set(properties) == set(PUBLIC_VIZ_OPTIONS["CHART"])
 
 
 @pytest.mark.parametrize("viz_type", sorted(PUBLIC_VIZ_OPTIONS))
 def test_every_type_in_the_allowlist_can_be_asked_for(viz_type: str) -> None:
-    """A rule form the schema builder does not handle raises rather than
-    degrades, and it would raise inside a proposal, so every declared type is
-    built here."""
     assert set(options_tool_schema(viz_type)["properties"]) == set(PUBLIC_VIZ_OPTIONS[viz_type])
 
 
 def test_the_guide_offers_every_key_the_allowlist_declares() -> None:
-    """Both halves of the guide: a key with a note is explained, a key without
-    one is still listed. A key the guide leaves out is one the model has no
-    reason to set, even though the tool schema accepts it."""
     guide = option_guide("CHART")
 
     assert OPTION_NOTES["CHART"]["columnMapping"] in guide
-    assert "stacking" in guide  # carries no note, and is offered anyway
+    assert "stacking" in guide
     assert [key for key in PUBLIC_VIZ_OPTIONS["CHART"] if key not in guide] == []
 
 
@@ -106,8 +93,6 @@ def test_the_shape_is_not_the_models_to_change() -> None:
         columns=(),
     )
 
-    # The analyst was told "a line chart". The card must not draw a pie because
-    # the option pass changed its mind.
     assert options == {"swappedAxes": True}
 
 

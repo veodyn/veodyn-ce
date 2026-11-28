@@ -1,10 +1,3 @@
-"""The model client: what it retries, what it logs, and what it refuses.
-
-The logging is security-relevant, not cosmetic. Pod logs are read by more people
-and shipped to more places than the pod environment is, so the one thing that
-must never reach them is the key.
-"""
-
 import json
 import logging
 
@@ -60,8 +53,6 @@ def test_the_answer_is_the_forced_tool_input() -> None:
 
 @respx.mock
 def test_temperature_is_not_sent_unless_an_operator_asks_for_it() -> None:
-    """Current Claude models answer 400 to a request carrying `temperature`, so
-    a default sent "just in case" failed every single call."""
     route = respx.post(f"{PROVIDER}/v1/messages").mock(
         return_value=httpx.Response(200, json={"content": [{"type": "tool_use", "input": {"sql": "SELECT 1"}}]})
     )
@@ -84,8 +75,6 @@ def test_a_configured_temperature_is_sent() -> None:
 
 @respx.mock
 def test_a_truncated_answer_is_a_failure_not_a_partial_result() -> None:
-    """The tool input of a max_tokens stop is cut mid-object. A half-written
-    report section would otherwise be validated and shipped as a draft."""
     respx.post(f"{PROVIDER}/v1/messages").mock(
         return_value=httpx.Response(
             200, json={"stop_reason": "max_tokens", "content": [{"type": "tool_use", "input": {"sql": "SELE"}}]}
@@ -123,8 +112,6 @@ def test_an_overloaded_provider_is_retried() -> None:
 
 @respx.mock
 def test_a_rejected_request_is_not_retried() -> None:
-    """A 400 is our own malformed request and a 401 is a bad key. Repeating
-    either spends the caller's wait on the same answer."""
     route = respx.post(f"{PROVIDER}/v1/messages").mock(return_value=httpx.Response(400, json={"error": "bad model"}))
 
     with pytest.raises(ApiError):
@@ -140,16 +127,7 @@ def test_an_unconfigured_client_refuses_before_making_a_request() -> None:
     assert failed.value.error_id == ErrorId.AI_NOT_CONFIGURED
 
 
-# --- as_objects -------------------------------------------------------------
-#
-# A forced tool call buys a shape, not a guarantee. Every case below was
-# observed or is one step from what was: the model answered an array field with
-# a JSON string, and every consumer silently produced nothing.
-
-
 def test_a_list_field_that_arrived_as_a_json_string_is_read() -> None:
-    """The real failure. Iterating the string yielded characters, each one
-    failed the isinstance check, and an outline came back with no sections."""
     answer = '[{"title":"Overall Feed Health"},{"title":"Breakdown"}]'
 
     assert [row["title"] for row in as_objects(answer)] == ["Overall Feed Health", "Breakdown"]
@@ -180,17 +158,11 @@ def test_entries_that_are_not_objects_are_dropped_and_the_rest_survive() -> None
 
 
 def test_a_python_repr_string_is_read_too() -> None:
-    """Single quotes are not JSON. Both encodings have turned up in answers."""
     assert as_objects("[{'title': 'A'}]") == [{"title": "A"}]
 
 
 @respx.mock
 def test_an_empty_forced_tool_input_is_logged(caplog: pytest.LogCaptureFixture) -> None:
-    """`{}` is a dict, so it passes every check here and reaches the caller as
-    "the model said nothing". Each caller then papers over it with a fallback
-    sentence, and the reader sees a bland answer with nothing in the pod log to
-    explain it. The empty answer still comes back: this is a diagnosis, not a
-    new failure mode."""
     respx.post(f"{PROVIDER}/v1/messages").mock(
         return_value=httpx.Response(
             200, json={"stop_reason": "tool_use", "content": [{"type": "tool_use", "name": "write_sql", "input": {}}]}

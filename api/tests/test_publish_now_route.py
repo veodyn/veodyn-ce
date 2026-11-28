@@ -1,11 +1,3 @@
-"""Driving one publish attempt from a request.
-
-A community deployment runs no worker (api/README.md:30), so this endpoint is
-the only thing that makes a saved binding do anything. The engine is left to
-decide: these tests assert what the endpoint hands it and what it hands back,
-not what publishing means.
-"""
-
 from typing import Any
 
 import httpx
@@ -32,11 +24,6 @@ from veodyn_api.services.published_feed_validator import Finding, ValidationOutc
 
 
 def _result(rows: list[Any], result_id: int = 500, retrieved_at: str | None = "2026-08-14T10:00:00.000Z") -> None:
-    """Redash answering with a cached result for query 42.
-
-    `retrieved_at` is a parameter because it is what the GTFS header timestamp is
-    built from, and its absence is a refusal rather than a detail.
-    """
     result: dict[str, Any] = {
         "id": result_id,
         "data": {"columns": [{"name": name} for name in BOUND_COLUMNS], "rows": rows},
@@ -109,7 +96,6 @@ def test_a_blocked_attempt_is_recorded_and_returned_with_its_findings(
 def test_a_query_that_has_never_run_is_refused_before_an_attempt_is_recorded(
     api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """No result means nothing to publish, which is not a failed attempt."""
     _a_feed(api, monkeypatch)
     respx.get(f"{REDASH}/api/queries/42").mock(return_value=httpx.Response(200, json={"id": 42}))
 
@@ -124,7 +110,6 @@ def test_a_query_that_has_never_run_is_refused_before_an_attempt_is_recorded(
 def test_a_missing_validator_fails_closed_rather_than_publishing(
     api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """No VEODYN_FEED_VALIDATOR_URL is the community default, and it must not publish."""
     _a_feed(api, monkeypatch)
     _result([{"bus": "b1", "lat": 34.05, "lon": -118.25}])
 
@@ -141,7 +126,6 @@ def test_a_missing_validator_fails_closed_rather_than_publishing(
 def test_a_result_that_will_not_say_when_it_was_retrieved_is_refused(
     api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The alternative is a header swearing stale rows were just fetched."""
     _a_feed(api, monkeypatch)
     _result([{"bus": "b1", "lat": 34.05, "lon": -118.25}], retrieved_at=None)
     _validator(monkeypatch, CLEAN)
@@ -171,7 +155,6 @@ def test_an_unparseable_retrieved_at_is_refused_too(
 def test_a_result_carrying_a_row_that_is_not_an_object_is_refused_whole(
     api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Filtering it out would publish a shorter feed that validates cleanly."""
     _a_feed(api, monkeypatch)
     _result([{"bus": "b1", "lat": 34.05, "lon": -118.25}, ["b2", 34.06, -118.26]])
     _validator(monkeypatch, CLEAN)
@@ -187,12 +170,6 @@ def test_a_result_carrying_a_row_that_is_not_an_object_is_refused_whole(
 def test_the_response_is_this_calls_attempt_not_whatever_committed_last(
     api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A second publish landing mid-request must not answer this one.
-
-    The wrapper stands in for that second request: it lets the real engine run,
-    then commits another attempt for the same feed, exactly as a concurrent
-    publish would. Reading back "the newest row for this feed" returns that one.
-    """
     _a_feed(api, monkeypatch)
     _result([{"bus": "b1", "lat": 34.05, "lon": -118.25}])
     _validator(monkeypatch, CLEAN)

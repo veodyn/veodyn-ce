@@ -91,12 +91,6 @@ async def test_sealing_puts_an_expiry_on_the_frame_log(bus: TurnBus, redis_url: 
 
 
 async def test_the_shared_client_retries_a_dropped_connection(redis_url: str) -> None:
-    # redis-py ships a Retry policy on every client but leaves it off by
-    # default (retry_on_timeout=False, retry_on_error=[]), so a connection
-    # blip during stream_turn's read loop used to surface as a live
-    # RedisError and fail the turn outright instead of being retried
-    # transparently. get_redis() must turn both on, or a blip is a turn
-    # failure again.
     client = get_redis()
     try:
         kwargs = client.connection_pool.connection_kwargs

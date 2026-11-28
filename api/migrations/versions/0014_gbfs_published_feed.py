@@ -1,32 +1,9 @@
-"""gbfs published feeds: optional static ref, system_info, feed_files artifact
-
-Revision ID: 0014
-Revises: 0013
-Create Date: 2026-08-18
-
-`static_gtfs_ref` is what a GTFS-RT feed is validated against, and a GBFS feed
-has no schedule to validate against, so it drops NOT NULL. What replaces it for
-GBFS is `system_info`, the system-level declaration that is not query output.
-Neither column is merely optional: each is required by exactly one standard and
-refused by the other, so a binding cannot carry the wrong half.
-
-`publish_attempt` gains `feed_files`, the parsed JSON file set a GBFS publish
-serves; GTFS-RT keeps `feed_bytes`. The bytes CHECK is replaced by two, because
-"published if and only if bytes exist" would refuse every GBFS publish. The
-pair keeps both halves of what it said: an artifact exists if and only if the
-attempt published, and an attempt holds one kind of artifact, never both.
-
-Existing rows satisfy all four: every one is `gtfs-rt` with a non-null ref, and
-`feed_files` starts NULL everywhere.
-"""
-
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
 
-# revision identifiers, used by Alembic.
 revision: str = "0014"
 down_revision: str | None = "0013"
 branch_labels: str | Sequence[str] | None = None

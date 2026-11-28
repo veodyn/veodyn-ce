@@ -1,21 +1,3 @@
-"""The binding row: what it accepts and what it refuses at the database.
-
-Two schemas, deliberately, because the table is written down twice and the two
-copies can disagree without anything going red:
-
-- the session `engine` builds `published_feed` from `Base.metadata`, which is
-  the model file
-- `migrated_engine` below builds it by running the community chain, which is
-  `migrations/versions/0011_published_feed.py`
-
-Every test above the migration fixture runs against the first, every test below
-it against the second, and the pair of default tests asserts the same answer of
-both. That pairing is the point: `migrations/env.py` sets `compare_type` and not
-`compare_server_default`, so autogenerate cannot see a default drifting apart,
-and a model declaring a Python-side `default=` where the migration declares a
-`server_default` reads as agreement everywhere except a raw INSERT.
-"""
-
 import json
 from collections.abc import Iterator
 
@@ -91,13 +73,6 @@ def _binding(**overrides):
 
 
 def _raw_row(**overrides: object) -> tuple[TextClause, dict[str, object]]:
-    """An INSERT in SQL rather than through the ORM.
-
-    `revision`, `on_error` and `visibility` are absent from the base row on
-    purpose. An ORM insert names every column it maps, so a statement that omits
-    them is the only way to ask what the schema itself supplies; a caller
-    testing a constraint passes the one it needs as an override.
-    """
     row: dict[str, object] = {
         "org_slug": "acme",
         "slug": "vehicles",
@@ -137,26 +112,18 @@ def test_same_slug_in_two_orgs_is_two_rows(db):
 
 
 def test_last_good_requires_a_cap(db):
-    """`last_good` without a cap has no safety boundary, so the row is refused."""
     db.add(_binding(on_error="last_good", last_good_max_age_seconds=None))
     with pytest.raises(IntegrityError):
         db.commit()
 
 
 def test_block_may_not_carry_a_cap(db):
-    """A cap on `block` would be an uncapped `last_good` wearing the wrong name."""
     db.add(_binding(on_error="block", last_good_max_age_seconds=60))
     with pytest.raises(IntegrityError):
         db.commit()
 
 
 def test_a_capped_last_good_is_accepted(db):
-    """The half the three refusals above cannot show.
-
-    A constraint reading `on_error <> 'last_good'` refuses every row those tests
-    submit and passes all of them, so without this one nothing distinguishes the
-    binding the design is built around from a mode banned outright.
-    """
     db.add(_binding(on_error="last_good", last_good_max_age_seconds=300))
     db.commit()
 
@@ -166,14 +133,6 @@ def test_a_capped_last_good_is_accepted(db):
 
 
 def test_the_schema_the_model_builds_fills_in_the_three_defaults(db: Session) -> None:
-    """`create_all()`'s table, asked the question only a raw INSERT can ask.
-
-    A Python-side `default=` lives in the ORM and never reaches the DDL, so this
-    is where a model declaring one and a migration declaring a `server_default`
-    stop describing the same table. Paired with
-    `test_the_migrated_table_fills_in_the_three_defaults`, which asks the other
-    copy of the schema and has to get the same answer.
-    """
     db.execute(*_raw_row())
     db.commit()
 
@@ -182,19 +141,6 @@ def test_the_schema_the_model_builds_fills_in_the_three_defaults(db: Session) ->
 
 @pytest.fixture(scope="module")
 def migrated_engine() -> Iterator[Engine]:
-    """An engine on a database built by `alembic upgrade head`, nothing else.
-
-    Its own database, and not the session `engine`: that one is built from
-    `Base.metadata` by `create_all`, so no test using it can see the migration
-    at all, which is the gap these tests close. Named rather than randomised,
-    for the reason `test_migration_upgrade.py` gives, and module scoped because
-    the chain is run once and every test below reads a rolled-back transaction.
-
-    `env.py` takes the URL from `veodyn_api.settings`, so pointing the settings
-    at this database is what makes the upgrade land here rather than on the
-    suite's own. The patch is undone before the first test runs: the upgrade is
-    the only thing that may see it.
-    """
     from veodyn_api.settings import get_settings
 
     database = "veodyn_published_feed_chain"
@@ -232,16 +178,12 @@ def test_the_migration_builds_the_columns_the_model_declares(migrated_engine: En
     migrated = {column["name"]: bool(column["nullable"]) for column in inspector.get_columns("published_feed")}
     declared = {column.name: column.nullable for column in PublishedFeed.__table__.columns}
 
-    # Three-way, and equality rather than a superset in each direction: a
-    # superset is green while the migration carries a column the model has never
-    # heard of, which is exactly the drift this is here to name.
     assert migrated == COLUMNS
     assert declared == COLUMNS
     assert inspector.get_pk_constraint("published_feed")["constrained_columns"] == ["org_slug", "slug"]
 
 
 def test_the_migrated_table_fills_in_the_three_defaults(migrated_engine: Engine) -> None:
-    """The other half of the pair: the migration's answer to the same INSERT."""
     with migrated_engine.connect() as connection:
         connection.execute(*_raw_row())
 
@@ -268,13 +210,6 @@ def test_the_migrated_table_carries_the_models_check_constraints(migrated_engine
 def test_the_migrated_table_refuses_the_row_each_constraint_names(
     migrated_engine: Engine, constraint: str, row: dict[str, object]
 ) -> None:
-    """Named, not just counted.
-
-    Asserting `IntegrityError` alone would be satisfied by any of the three
-    firing, so a constraint written against the wrong column still reads as
-    coverage; Postgres puts the constraint's own name in the message, and each
-    row here violates exactly one.
-    """
     with migrated_engine.connect() as connection:
         with pytest.raises(IntegrityError) as refused:
             connection.execute(*_raw_row(**row))
@@ -283,7 +218,6 @@ def test_the_migrated_table_refuses_the_row_each_constraint_names(
 
 
 def test_the_migrated_table_accepts_what_the_constraints_permit(migrated_engine: Engine) -> None:
-    """The positive case again, against the migration's own DDL."""
     with migrated_engine.connect() as connection:
         connection.execute(*_raw_row(on_error="last_good", last_good_max_age_seconds=300, visibility="public"))
 

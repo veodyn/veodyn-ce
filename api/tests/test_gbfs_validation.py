@@ -72,7 +72,6 @@ def _vehicle_files(version: str = "2.3", system: dict[str, str] = SYSTEM_23) -> 
 
 
 def _blank_urls(discovery: dict[str, Any]) -> dict[str, Any]:
-    """The discovery document with every member url replaced, so two can be compared."""
     data = discovery["data"]
     groups = [data] if isinstance(data.get("feeds"), list) else list(data.values())
     for group in groups:
@@ -102,8 +101,6 @@ def test_a_clean_vehicles_feed_validates_clean(version: str, system: dict[str, s
 
 
 def test_the_shape_decides_which_member_files_are_required() -> None:
-    """The same file set, judged as a docked system: the two station files it does
-    not carry are then required, and every dockless publish would block on them."""
     outcome = validate_gbfs_files(_vehicle_files(), "2.3", "stations")
     missing = {finding.rule_id for finding in outcome.errors}
     assert {"station_information.json:missing", "station_status.json:missing"} <= missing
@@ -131,9 +128,6 @@ def test_a_broken_feed_blocks_with_a_named_pointer(version: str, system: dict[st
     [("2.3", SYSTEM_23, "free_bike_status.json"), ("3.0", SYSTEM_30, "vehicle_status.json")],
 )
 def test_a_dockless_feed_owes_its_status_file(version: str, system: dict[str, str], name: str) -> None:
-    """Not merely validated when present: REQUIRED. Without the free-floating flag
-    the package treats this file as optional, so a set that lost it would publish
-    a system declaring no vehicles at all."""
     files = _vehicle_files(version=version, system=system)
     del files[name]
 
@@ -146,8 +140,6 @@ def test_a_dockless_feed_owes_its_status_file(version: str, system: dict[str, st
 
 
 def test_a_shape_this_adapter_cannot_name_a_file_table_for_is_refused() -> None:
-    """Not judged as free-floating by falling through: a shape outside the two is
-    a shape whose required files nobody has stated."""
     with pytest.raises(ValidatorUnavailable, match="docks"):
         validate_gbfs_files(_vehicle_files(), "2.3", "docks")
 
@@ -190,7 +182,6 @@ def test_a_version_the_package_does_not_implement_is_refused() -> None:
 
 
 def test_a_report_that_names_no_version_is_refused() -> None:
-    """With no discovery document the package answers a summary and no files."""
     files = _files()
     del files["gbfs.json"]
     with pytest.raises(ValidatorUnavailable, match="does not implement"):
@@ -203,9 +194,6 @@ def test_a_discovery_that_is_not_an_object_is_refused() -> None:
 
 
 def test_a_report_with_results_but_no_summary_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The summary is the verdict. `report.get("summary") or {}` turned an absent
-    one into a clean pass carrying a non-empty enabled_rules, which is exactly
-    the shape publish_engine reads as validated with no findings."""
     report = {"files": [{"file": "gbfs.json", "required": True, "exists": True, "errors": False}]}
     monkeypatch.setattr(gbfs_validation, "_run", lambda files, version, shape: report)
     with pytest.raises(ValidatorUnavailable, match="summary"):

@@ -1,10 +1,3 @@
-"""The sixth seam: where a dataset the warehouse did not capture comes from.
-
-Same shape as tests/test_registry_providers.py. Register a fake provider, assert
-it resolves, and assert that a build with nothing registered degrades to "no
-datasets from anywhere" rather than to a built-in default.
-"""
-
 from typing import Any
 
 import pytest
@@ -19,8 +12,6 @@ from veodyn_api.registry import (
 
 
 class FakeWarehouse:
-    """Stands in for ClickHouseClient. A provider is handed one and may ignore it."""
-
     def query(self, statement: str, params: dict[str, str] | None = None) -> list[dict[str, Any]]:
         return []
 
@@ -53,10 +44,6 @@ def test_providers_concatenate_in_registration_order() -> None:
 
 
 def test_no_provider_means_no_datasets() -> None:
-    """Register a provider, confirm it resolves, then confirm empty_registries()
-    actually clears it while the block is open. The original version of this
-    test never registered anything anywhere, so it could not tell "the sixth
-    registry got cleared" apart from "the sixth registry was never touched"."""
     with restored_registries():
         register_dataset_source_provider(lambda client, database: [restrooms()])
         assert [source.table for source in dataset_sources(FakeWarehouse(), "historical")] == ["restrooms"]
@@ -65,8 +52,6 @@ def test_no_provider_means_no_datasets() -> None:
 
 
 def test_the_registry_is_restored_after_the_block() -> None:
-    """The failure this catches is a sixth registry that leaks between tests,
-    which is exactly what registry.py's own header warns about."""
     with restored_registries():
         register_dataset_source_provider(lambda client, database: [restrooms()])
     with restored_registries():
@@ -74,8 +59,6 @@ def test_the_registry_is_restored_after_the_block() -> None:
 
 
 def test_defaults_describe_a_captured_dataset() -> None:
-    """A provider that says nothing extra is describing a capture, because that
-    is what every dataset in this platform was until this seam existed."""
     source = DatasetSource(table="q_trips_9", database="historical", name="Trips")
     assert source.origin == "capture"
     assert source.shadows is None
@@ -85,8 +68,6 @@ def test_defaults_describe_a_captured_dataset() -> None:
 
 
 def test_build_catalog_reads_every_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A pack-contributed dataset reaches the catalog without the pack touching
-    build_catalog, which is the whole point of the seam."""
     from veodyn_api.services import catalog as catalog_service
 
     monkeypatch.setattr(catalog_service, "_columns_by_table", lambda client, databases: {})
@@ -100,8 +81,6 @@ def test_build_catalog_reads_every_provider(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_dataset_ids_unions_every_provider(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tagging a contributed dataset has to pass the same existence check a
-    captured one does, or the tag write refuses a dataset that plainly exists."""
     from veodyn_api.services import catalog as catalog_service
 
     with empty_registries():
@@ -111,9 +90,6 @@ def test_dataset_ids_unions_every_provider(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_a_shadowed_source_is_dropped() -> None:
-    """After a pack renames a captured table and puts a view in its place, the
-    registry still returns a row for the renamed table. Two entries for one
-    dataset would leave every id-keyed consumer taking whichever came first."""
     from veodyn_api.services import catalog as catalog_service
 
     renamed = DatasetSource(table="_road_events_ingested", database="historical", name="Road events")
@@ -132,8 +108,6 @@ def test_a_shadowed_source_is_dropped() -> None:
 
 
 def test_shadowing_a_name_nobody_registered_is_harmless() -> None:
-    """A declaration whose rename has not run yet, or has been reversed, must
-    not remove anything."""
     from veodyn_api.services import catalog as catalog_service
 
     view = DatasetSource(table="restrooms", database="historical", name="Restrooms", shadows="_restrooms_ingested")
@@ -141,8 +115,6 @@ def test_shadowing_a_name_nobody_registered_is_harmless() -> None:
 
 
 def test_a_provider_description_replaces_the_capture_sentence() -> None:
-    """The catalog says "Captured from Redash" about every dataset. For one a
-    person typed, that is a false statement about where the data came from."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(
@@ -156,11 +128,6 @@ def test_a_provider_description_replaces_the_capture_sentence() -> None:
 
 
 def test_a_captured_dataset_keeps_its_sentence() -> None:
-    """The control: a source with no description of its own still gets the
-    existing capture sentence, unchanged by this task. 12,345 rather than 400,
-    so the thousands separator in `{row_count:,}` is actually exercised: 400
-    reads identically with or without it, which let a mutated format string
-    pass unnoticed."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(table="q_trips_9", database="historical", name="Trips", query_id=9)
@@ -169,9 +136,6 @@ def test_a_captured_dataset_keeps_its_sentence() -> None:
 
 
 def test_an_empty_description_still_falls_back_to_the_capture_sentence() -> None:
-    """`""` is a description a provider explicitly set, not the absence of one,
-    but it must be treated as absent: an `is not None` check would print a
-    blank description instead of falling back."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(table="q_trips_9", database="historical", name="Trips", query_id=9, description="")
@@ -180,11 +144,6 @@ def test_an_empty_description_still_falls_back_to_the_capture_sentence() -> None
 
 
 def test_a_contributed_dataset_with_no_description_is_not_given_a_capture_one() -> None:
-    """The empty string is where the two rules above meet, and it is the case
-    that shipped wrong: a managed dataset declared without a description holds
-    `""`, which is falsy, so it fell through to the capture sentence and its
-    own page announced "Captured from Redash on every scheduled run" about rows
-    a person had typed in by hand. Origin settles this, not the description."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(
@@ -194,8 +153,6 @@ def test_a_contributed_dataset_with_no_description_is_not_given_a_capture_one() 
 
 
 def test_a_provider_row_count_wins_over_system_tables(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A view stores no rows, so system.tables reports null and the coercion
-    turns it into 0. Every contributed dataset would read as empty."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(
@@ -212,12 +169,6 @@ def test_a_provider_row_count_wins_over_system_tables(monkeypatch: pytest.Monkey
 
 
 def test_a_provider_zero_row_count_is_believed_over_system_tables(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The case the fixture above cannot separate: `source.row_count or
-    row_counts.get(key, 0)` and the correct `is not None` check agree whenever
-    the provider's count is truthy, so a provider legitimately reporting zero
-    rows against a warehouse table that has rows is the only input that tells
-    them apart. Contributed datasets are exactly where this can happen: the
-    provider counts something the warehouse's total_rows does not."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(
@@ -234,11 +185,6 @@ def test_a_provider_zero_row_count_is_believed_over_system_tables(monkeypatch: p
 
 
 def test_build_catalog_drops_a_shadowed_source(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The two tests above call apply_shadowing directly, which only proves the
-    function is correct in isolation, not that build_catalog still calls it.
-    This drives a shadower and its target through build_catalog itself, so
-    deleting the apply_shadowing() line from build_catalog fails here instead
-    of passing every other test in the suite."""
     from veodyn_api.services import catalog as catalog_service
 
     monkeypatch.setattr(catalog_service, "_columns_by_table", lambda client, databases: {})
@@ -256,8 +202,6 @@ def test_build_catalog_drops_a_shadowed_source(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_both_new_fields_default_to_a_captured_dataset(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A community build has no contributed datasets, so every dataset in a
-    no-pack response must read as captured and not writable."""
     from veodyn_api.services import catalog as catalog_service
 
     source = DatasetSource(table="q_trips_9", database="historical", name="Trips", query_id=9)

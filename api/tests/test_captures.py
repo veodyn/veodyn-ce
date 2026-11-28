@@ -1,16 +1,7 @@
-"""cadence_label and build_captures: pure, so the whole board is testable
-without a backend.
-
-The route-level contract (the /captures endpoint, degradation when Redash is
-unreachable, the expectation and alert writes) is in test_captures_route.py.
-"""
-
 import pytest
 
 from veodyn_api.schemas.catalog import DatasetCoverageOut, DatasetFreshnessOut, DatasetOut
 from veodyn_api.services.captures import NO_SCHEDULE, QueryFacts, build_captures, cadence_label
-
-# ─── cadence_label: the round trip lib/capture-status.ts depends on ──────────────
 
 
 @pytest.mark.parametrize(
@@ -32,9 +23,6 @@ def test_cadence_label_reads_as_english(seconds: int, label: str) -> None:
     assert cadence_label(seconds) == label
 
 
-# `cadenceToMs` in app/src/lib/capture-status.ts, transcribed. The browser
-# derives fresh/stale/down by comparing this period against the last capture, so
-# a label it cannot parse silently disables the derivation instead of failing.
 def cadence_to_ms(cadence: str) -> int | None:
     import re
 
@@ -55,12 +43,7 @@ def test_every_label_survives_the_round_trip_through_the_frontend_parser(seconds
 
 
 def test_an_unscheduled_query_is_labelled_so_the_parser_gives_up_cleanly() -> None:
-    # Not a cosmetic choice: a label that parsed would invent a period and start
-    # calling a hand-run capture late.
     assert cadence_to_ms(cadence_label(0)) is None
-
-
-# ─── build_captures: pure, so the whole board is testable without a backend ──────
 
 
 def dataset(id_: str, *, query_id: int, last: str, status: str = "fresh", origin: str = "capture") -> DatasetOut:
@@ -93,8 +76,6 @@ def test_a_capture_carries_its_cadence_and_the_source_its_query_reads() -> None:
 
 
 def test_a_query_missing_from_redash_keeps_its_row_and_loses_only_its_labels() -> None:
-    # An archived query still captured the table somebody is reading. Dropping
-    # the row would be the empty-list failure this endpoint exists to end.
     captures = build_captures(
         [dataset("t_99", query_id=99, last="2026-07-25T11:30:00+00:00")],
         facts={},
@@ -114,8 +95,6 @@ def test_a_table_that_never_captured_anything_is_not_a_capture() -> None:
 
 
 def test_the_status_is_the_catalog_s_own_verdict_not_a_second_opinion() -> None:
-    # The disagreement that produced this endpoint was two surfaces computing
-    # freshness separately. build_captures must copy, never recompute.
     captures = build_captures(
         [dataset("t_1", query_id=1, last="2026-01-01T00:00:00+00:00", status="stale")],
         facts={1: QueryFacts(interval_seconds=60, data_source_id=3)},

@@ -1,21 +1,9 @@
-"""The columns a statement will return, asked for without running it.
-
-A chart binds to column NAMES, and a generated statement's names are its aliases:
-`avg(speed_kph) AS speed` produces `speed`, which no catalog entry mentions.
-
-Two rules. The statement must already have passed validate_sql, because DESCRIBE
-plans whatever it is given. And a failure here is an empty shape, never an
-exception: the chart falls back to the frontend's own inference.
-"""
-
 import logging
 from dataclasses import dataclass
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Storage, not meaning: both wrap the type a chart cares about, and they nest in
-# either order.
 WRAPPERS = ("Nullable(", "LowCardinality(")
 
 NUMERIC_PREFIXES = ("Int", "UInt", "Float", "Decimal")
@@ -25,8 +13,6 @@ TIME_PREFIXES = ("Date", "DateTime")
 @dataclass(frozen=True)
 class ResultColumn:
     name: str
-    # Unwrapped: a chart cares that a column is a String, not that it is stored as
-    # LowCardinality(Nullable(String)).
     type: str
     kind: str
 
@@ -57,7 +43,6 @@ def kind_of(declared: str) -> str:
 
 
 def describe_result(client: Any, sql: str) -> tuple[ResultColumn, ...]:
-    """The statement's result columns, or () when anything at all goes wrong."""
     try:
         rows = client.query(f"DESCRIBE (\n{sql}\n)")
     except Exception:

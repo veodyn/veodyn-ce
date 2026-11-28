@@ -1,19 +1,3 @@
-"""The binding endpoints: creating, reading, editing, deleting, and refusing.
-
-Authorization is the assertion several of these make from different angles: a
-published feed is an anonymous read surface over query results, so writing one
-is admin-only, unlike the cadence expectations on the feed board next door.
-
-What an edit does to the artifact the endpoint is already serving is the other
-half of this router's contract, and it lives in
-`test_published_feed_serving.py`.
-
-`@respx.mock` per test rather than an autouse fixture, for the reason
-`tag_stubs.py` gives: the decorator wraps the test function, so a fixture would
-register its routes on a different router and the session call would escape to
-the network.
-"""
-
 import pytest
 import respx
 from fastapi.testclient import TestClient
@@ -41,9 +25,6 @@ from veodyn_api.models.published_feed import PublishedFeed
 
 @respx.mock
 def test_the_column_read_runs_as_the_service_not_the_caller(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """_require_admin has already proven this caller may publish, and the read is
-    metadata about a query the binding names rather than a row of its data. The
-    caller's own cookie is deliberately not forwarded to it."""
     as_user(ADMIN)
     calls = record_column_reads(monkeypatch, BOUND_COLUMNS)
 
@@ -81,7 +62,6 @@ def test_a_non_admin_may_not_publish(api: TestClient, db: Session, monkeypatch: 
 
 @respx.mock
 def test_a_non_admin_may_not_edit_or_delete(api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The guard is on every write, not only on the one that creates a feed."""
     as_user(ADMIN)
     set_columns(monkeypatch, REBOUND_COLUMNS)
     assert create(api).status_code == 201
@@ -94,11 +74,6 @@ def test_a_non_admin_may_not_edit_or_delete(api: TestClient, db: Session, monkey
 
 @respx.mock
 def test_a_never_run_query_saves_as_unvalidated(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The query is READABLE and has simply never run, which is the legitimate
-    case `()` was always meant to describe. It still saves as pending, and it is
-    the reason the existence check had to be a separate read rather than a
-    stricter reading of `()`.
-    """
     as_user(ADMIN)
     set_columns(monkeypatch, ())
 
@@ -135,18 +110,6 @@ def test_editing_the_column_map_bumps_the_revision(api: TestClient, monkeypatch:
 
 @respx.mock
 def test_listing_returns_the_org_bindings(api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A second tenant's binding is created for real and must not be listed.
-
-    Without it this test could not fail: every row it made belonged to the
-    caller's org, so deleting the router's `org_slug` predicate outright still
-    left the same two slugs in the same order. A cross-tenant leak needs a row on
-    the other side of the boundary to leak.
-
-    `bo` rather than `ada` as the cookie, and never both on one value:
-    `require_identity` caches the resolved session against the credential alone,
-    so a shared cookie would hand Bo Ada's identity and put all three bindings in
-    one org, which is the shape that made the old assertion vacuous.
-    """
     as_user(OTHER_ADMIN)
     set_columns(monkeypatch, BOUND_COLUMNS)
     assert api.post("/published-feeds", json={**BODY, "slug": "trams"}, headers=auth("bo")).status_code == 201
@@ -159,22 +122,12 @@ def test_listing_returns_the_org_bindings(api: TestClient, db: Session, monkeypa
     response = api.get("/published-feeds", headers=auth())
 
     assert response.status_code == 200
-    # Sorted by slug, so a board does not reorder itself between reads. `trams`
-    # sorts last, so a leak would show up as a third entry rather than as a
-    # reordering this assertion could confuse for one.
     assert [item["slug"] for item in response.json()] == ["alerts", "vehicles"]
-    # And the other tenant sees only its own, so the predicate is not merely
-    # excluding a hardcoded org.
     assert [item["slug"] for item in api.get("/published-feeds", headers=auth("bo")).json()] == ["trams"]
 
 
 @respx.mock
 def test_a_read_does_not_claim_a_binding_is_ok(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The read paths do not run the check, so they must not report its verdict.
-
-    Reporting `ok` here would put a green tick on a binding whose query may have
-    lost the column since, which is the one answer worse than no answer.
-    """
     as_user(ADMIN)
     set_columns(monkeypatch, BOUND_COLUMNS)
     assert create(api).status_code == 201

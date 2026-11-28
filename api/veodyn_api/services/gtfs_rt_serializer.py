@@ -1,17 +1,3 @@
-"""Query rows to GTFS-Realtime bytes.
-
-Pure: no database, no HTTP, no clock. `feed_timestamp` is passed in because the
-caller owns the clock, which keeps the validator's freshness rules testable.
-
-**Nothing is dropped.** A short feed validates clean, so every refusal below names
-the row and the field. The same holds for values: protobuf will encode `nan`,
-`inf` and a latitude of 91 into bytes that parse but are false, so a value that
-cannot honestly become its field is refused here, where the row index is known.
-
-Genuine absence stays absent: an optional field that is unmapped, or mapped onto
-NULL or blank, says nothing rather than saying a default.
-"""
-
 from typing import Any
 
 from google.transit import gtfs_realtime_pb2
@@ -28,24 +14,18 @@ from veodyn_api.services.gtfs_rt_values import (
     whole_epoch_seconds,
 )
 
-# The versions this serializer can write. `schemas/published_feed.py` refuses
-# anything else, and `published_feed_registry.VERSIONS_BY_STANDARD` must agree.
 SUPPORTED_VERSIONS: tuple[str, ...] = ("2.0",)
 
 REQUIRED_FIELDS: dict[str, frozenset[str]] = {
     "vehicle_positions": frozenset({"vehicle_id", "latitude", "longitude"}),
 }
 
-# Every key this serializer knows how to write. A key outside this set is refused
-# rather than skipped, which would publish a quietly incomplete feed.
 SUPPORTED_FIELDS: dict[str, frozenset[str]] = {
     "vehicle_positions": frozenset(
         {"vehicle_id", "latitude", "longitude", "bearing", "speed", "trip_id", "route_id", "timestamp"}
     ),
 }
 
-# Written only when a value is present: an unset protobuf float reads as 0.0,
-# which is a real bearing and a real speed.
 _OPTIONAL_POSITION_FLOATS = ("bearing", "speed")
 
 
@@ -54,7 +34,6 @@ def serialize_vehicle_positions(
     column_map: dict[str, str],
     feed_timestamp: int,
 ) -> bytes:
-    """One VehiclePositions FeedMessage, or a SerializationError naming why not."""
     missing = sorted(REQUIRED_FIELDS["vehicle_positions"] - set(column_map))
     if missing:
         raise SerializationError(f"column_map is missing required field(s): {', '.join(missing)}")
@@ -93,9 +72,6 @@ def serialize_vehicle_positions(
             if value is not None:
                 setattr(vehicle.position, field, value)
 
-        # `trip` is a submessage, so touching it at all creates it: both fields are
-        # read before it is reached for, or an unmapped trip publishes an empty
-        # TripDescriptor a reader takes as a claim.
         trip_id = optional_text(row, column_map, "trip_id")
         route_id = optional_text(row, column_map, "route_id")
         if trip_id is not None:

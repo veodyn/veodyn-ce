@@ -1,15 +1,3 @@
-"""Shared fixtures.
-
-This file is owned by the controller, not by any single task: several tasks
-depend on these fixtures and none of them may redefine one. If a task needs a
-new fixture, add it here rather than shadowing an existing name in a test
-module.
-
-The model imports are deliberately inside the fixture bodies. The fixtures are
-collected for every test run, including runs from before the models exist, and
-a module-level import would make an unrelated test file fail to collect.
-"""
-
 import importlib.util
 import os
 from collections.abc import Iterator
@@ -31,34 +19,23 @@ REDASH_TEST_URL = "http://redash.test"
 
 @pytest.fixture(autouse=True)
 def _reset_caches() -> Iterator[None]:
-    """Settings and the Redash client are lru_cached, and the session cache is
-    process-local. Without this, a monkeypatched env var from one test leaks
-    into the next one."""
     from veodyn_api.settings import get_settings
 
     get_settings.cache_clear()
-    # find_spec rather than a try/except around the import: this must skip the
-    # auth caches only while that module does not exist yet, and must not
-    # swallow a real ImportError from inside it once it does.
     if importlib.util.find_spec("veodyn_api.auth") is not None:
         from veodyn_api.auth import clear_session_cache, get_redash_client
 
         clear_session_cache()
         get_redash_client.cache_clear()
-    # The model client is lru_cached on settings the same way.
     from veodyn_api.services.llm import get_llm_client
 
     get_llm_client.cache_clear()
-    # The digest cache used to be cleared here. It left with the endpoint that
-    # fills it, so there is nothing process-wide to clear in a community build;
-    # the pack's own conftest clears it for the tests that moved with it.
     yield
     get_settings.cache_clear()
 
 
 @pytest.fixture
 def client() -> TestClient:
-    """The app with no database and no Redash. For /health and error shapes."""
     return TestClient(create_app(), raise_server_exceptions=False)
 
 
@@ -77,17 +54,6 @@ def engine() -> Engine:
 
 
 def created_tables() -> list[str]:
-    """Every table the session engine built, children before parents.
-
-    Derived rather than listed. The list it replaced named `kpi`,
-    `kpi_history_point`, `report` and `external_access`, and once those tables
-    stopped existing in a community build the TRUNCATE raised for EVERY database
-    test rather than for the enterprise ones, because one statement naming a
-    missing relation fails whole. Reading `sorted_tables` means the fixture
-    cleans whatever the installed edition actually created, community tables
-    plus the pack's four and the fixture table in a composed run, without this
-    docstring having to carry a count that goes stale every time a table lands.
-    """
     from tests.fixture_objects import FixtureBase
     from veodyn_api.models.base import Base
 
@@ -107,8 +73,6 @@ def db(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def api(db: Session, monkeypatch: pytest.MonkeyPatch) -> TestClient:
-    """The full app wired to the test database, with Redash pointed at a host
-    respx can intercept. Every router test uses this."""
     monkeypatch.setenv("VEODYN_REDASH_URL", REDASH_TEST_URL)
     monkeypatch.setenv("VEODYN_REDASH_SERVICE_API_KEY", "service-key")
 
@@ -127,13 +91,6 @@ def api(db: Session, monkeypatch: pytest.MonkeyPatch) -> TestClient:
 
 @pytest.fixture
 def fixture_kind() -> Iterator[str]:
-    """Register the test-only object kinds and yield the primary one's name.
-
-    Community tags, favorites and hub tests used `kpi` and `report` until those
-    kinds left the tree with the pack. These are the replacement, contributed
-    through the same registry seam a pack uses, and torn down again so a module
-    that does not ask for them still sees the three kinds a community build has.
-    """
     from tests.fixture_objects import registered_fixture_kinds
 
     with registered_fixture_kinds() as (primary, _second):
@@ -148,7 +105,6 @@ def session_payload(
     permissions: list[str] | None = None,
     org_slug: str = "default",
 ) -> dict[str, Any]:
-    """Redash's GET /api/session shape for a signed-in user."""
     return {
         "user": {
             "id": user_id,
@@ -218,8 +174,6 @@ def alembic_engine_at_0020(monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
 
 
 def upgrade_to(engine: Engine, target: str) -> None:
-    """Advance the database `engine` points at to `target` in the community
-    chain. `alembic_engine_at_0014` already pointed settings at it."""
     from alembic import command
 
     from tests.migration_chains import ce_config

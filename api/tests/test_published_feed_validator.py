@@ -1,10 +1,3 @@
-"""The validator's report shape in, findings out. No transport here.
-
-`test_published_feed_validator_transport.py` is the other half: the same
-report arriving over HTTP, and every way the call itself can fail to produce a
-verdict.
-"""
-
 import pytest
 
 from tests.validator_stubs import NOTICES, RULES_RUN, notice
@@ -28,13 +21,6 @@ def test_each_sample_becomes_its_own_finding():
 
 
 def test_a_finding_carries_the_true_count_not_the_sample_count():
-    """THE reason occurrence_count exists.
-
-    `sampleNotices` is capped (1000 per rule in 0.3.0) while `totalNotices` is
-    the true number, so above that ceiling the rows are a sample. Reporting the
-    sample size as the truth is a silent under-report, and it is precise enough
-    to be believed.
-    """
     findings = normalize_report([notice("ERROR", samples=({"prefix": "bus-1"},), total=40)])
 
     assert len(findings) == 1
@@ -52,7 +38,6 @@ def test_an_empty_notice_list_is_no_findings():
 
 
 def test_a_notice_with_no_samples_is_still_reported():
-    """The rule is in the report, so it fired; it just did not say where."""
     findings = normalize_report([notice("ERROR", samples=(), total=3)])
 
     assert len(findings) == 1
@@ -75,14 +60,9 @@ def test_a_notice_with_no_samples_still_blocks():
 
 
 def test_a_sample_with_no_prefix_becomes_an_empty_locator():
-    """The validator omits `prefix` rather than sending it empty, and the other
-    keys in a sample are rule-specific context this model does not carry."""
     findings = normalize_report([notice("ERROR", samples=({"entityPath": "entity[0].trip"},), total=1)])
 
     assert findings[0].locator == ""
-
-
-# --- unreadable reports fail closed -----------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -102,8 +82,6 @@ def test_an_unreadable_notice_fails_closed(entry):
 
 
 def test_an_unreadable_notice_fails_the_whole_report():
-    """Not skipped. A report half of which could not be read is not a report of
-    the half that could."""
     with pytest.raises(ValidatorUnavailable):
         normalize_report([NOTICES[0], {"severity": "ERROR"}])
 
@@ -119,8 +97,6 @@ def test_an_unreadable_notice_fails_the_whole_report():
     ],
 )
 def test_an_unusable_total_fails_closed(total):
-    """Defaulting a missing count to the number of samples would restate the
-    sample size as the truth, which is the one thing this field exists to stop."""
     entry = {"code": "E003", "severity": "ERROR", "sampleNotices": [{"prefix": "x"}]}
     if total is not None:
         entry["totalNotices"] = total
@@ -140,9 +116,6 @@ def test_a_sample_that_is_not_an_object_fails_closed():
 
     with pytest.raises(ValidatorUnavailable):
         normalize_report([entry])
-
-
-# --- severity ----------------------------------------------------------------
 
 
 @pytest.mark.parametrize("severity", ["ERROR", "error", "eRRoR", "FATAL", "critical", "", "   ", None, 3, True])

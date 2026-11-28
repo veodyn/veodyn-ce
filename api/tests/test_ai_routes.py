@@ -1,11 +1,3 @@
-"""The community AI routes as the veodyn-de relay sees them.
-
-The gate is unlike every other router here: there is no Redash session to
-resolve, only a shared bearer, because the relay strips the browser cookie
-before calling out. That makes the bearer the entire authorization story, so
-most of these tests are about it.
-"""
-
 from collections.abc import Iterator
 
 import pytest
@@ -33,7 +25,6 @@ def llm() -> FakeLlm:
 
 
 def build(db: Session, llm: FakeLlm, monkeypatch: pytest.MonkeyPatch, **env: str) -> TestClient:
-    """The app with AI configured, Redash interceptable, and a stand-in model."""
     monkeypatch.setenv("VEODYN_REDASH_URL", REDASH_TEST_URL)
     monkeypatch.setenv("VEODYN_REDASH_SERVICE_API_KEY", "service-key")
     monkeypatch.setenv("VEODYN_AI_RELAY_KEY", RELAY_KEY)
@@ -79,8 +70,6 @@ def test_a_request_with_the_wrong_bearer_is_refused(ai_api: TestClient, llm: Fak
 def test_an_instance_with_no_relay_key_answers_unavailable_rather_than_open(
     db: Session, llm: FakeLlm, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A deployment that forgot the key must not become one with an open
-    generation endpoint that anyone on the network can spend the model quota on."""
     api = build(db, llm, monkeypatch, VEODYN_AI_RELAY_KEY="")
 
     response = api.post("/ai/generate-sql", json={"prompt": "x", "dataset": DATASET}, headers=AUTH)
@@ -101,8 +90,6 @@ def test_an_instance_with_no_model_key_answers_unavailable(
 
 
 def test_generate_sql_answers_the_two_fields_the_relay_accepts(ai_api: TestClient, llm: FakeLlm) -> None:
-    """The relay's schema is exact: `sql` and `rationale`, nothing else. An extra
-    field is refused rather than stripped, so the response is a 502 to the user."""
     llm.answers.append(GENERATED)
 
     response = ai_api.post("/ai/generate-sql", json={"prompt": "average speed", "dataset": DATASET}, headers=AUTH)

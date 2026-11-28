@@ -1,14 +1,3 @@
-"""How to read an append-only capture, said once.
-
-Every table the AI can query is written by node/redash/historical/tasks.py: each
-scheduled run re-inserts the source query's WHOLE result set, stamped with one
-captured_at per run. So count(*) counts rows times snapshots, and avg(x) over a
-whole table is weighted by how often the capture ran. No downstream validator
-catches either, which is why the prompt says it.
-
-Its own module because ai_sql.py must not import the interview's prompt module.
-"""
-
 CAPTURE_SEMANTICS = """How these tables are written:
 
 Every table is an append-only capture. Each scheduled run of the source query

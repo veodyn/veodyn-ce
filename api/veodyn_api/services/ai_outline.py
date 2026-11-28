@@ -1,31 +1,11 @@
-"""The outline tool shape, shared by the two things that ask for an outline.
-
-The Create-with-AI report conversation can also write a query for a section
-nothing answers yet, so its schema carries `datasetTable`; `/ai/outline` has no
-catalog and no generator, so its schema does not.
-
-**The two callers sit on opposite sides of the CE/EE line**, the conversation in
-services/ai_converse_schema.py and `/ai/outline` in services/ai_outline_ee.py, so
-the shared tool shape stays in the half that is always installed.
-"""
-
 from typing import Any
 
 from veodyn_api.services.ai_viz_choice import VIZ_FIELD_DESCRIPTION
 
-# The model says "no query fits" with 0 rather than null: a nullable integer in
-# a tool schema is answered inconsistently, and 0 is not a Redash query id.
 NO_QUERY = 0
 
 
 def outline_schema(*, can_write: bool) -> dict[str, Any]:
-    """The outline tool's shape, with or without the write-a-query fields.
-
-    Only the writing caller can act on a table the model names, so only it gets
-    `datasetTable` and a shape. `queryId` stops being required there: requiring it
-    made the model tell the analyst to create the query themselves. See
-    PROPOSAL_FIELDS["dashboard"] in ai_converse_prompt.py.
-    """
     section: dict[str, Any] = {
         "title": {"type": "string", "description": "A short section heading."},
         "intent": {

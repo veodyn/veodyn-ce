@@ -13,8 +13,6 @@ from veodyn_api.settings import Settings, get_settings
 
 @dataclass(frozen=True)
 class Identity:
-    """Who the caller is, as Redash sees them. This service stores no users."""
-
     user_id: int
     name: str
     email: str
@@ -28,32 +26,12 @@ class Identity:
 
 
 def identity_credential(cookie: str | None, authorization: str | None) -> tuple[str | None, str | None]:
-    """Pick the ONE credential that establishes identity, as (cookie, authorization).
-
-    Exactly one wins, and only that one is ever forwarded to Redash for a later
-    authorization check. That closes a real bypass: Redash resolves an API key
-    against the *route* it is used on, so a saved query's key is unresolvable on
-    /api/session (it falls back to the session cookie) but fully resolvable on
-    /api/queries/<id>, where it grants that query's groups. Sending both
-    authenticated the caller as the cookie user while the source check passed on
-    the query key, letting anyone attach a query their identity cannot read.
-
-    The cookie wins when both are present because that is the browser path
-    through the Next.js proxy. A user API key resolves to a real user on
-    /api/session, so a caller with only a key still authenticates.
-    """
     if cookie:
         return cookie, None
     return None, authorization
 
 
 def caller_api_key(authorization: str | None) -> str | None:
-    """The bare token out of an Authorization header.
-
-    RedashClient re-adds the `Key ` scheme Redash expects, so passing the
-    header through verbatim would send `Key Key <token>`. Any scheme is
-    stripped; a header with no scheme is taken as the token itself.
-    """
     if not authorization:
         return None
     header = authorization.strip()
@@ -62,12 +40,6 @@ def caller_api_key(authorization: str | None) -> str | None:
 
 
 def caller_credential(cookie: str | None, authorization: str | None) -> tuple[str | None, str | None]:
-    """The (api_key, cookie) pair to run a Redash call as this caller.
-
-    Applies the same one-credential rule that established the identity, so a
-    credential that did NOT authenticate the caller is never forwarded. See the
-    bypass `identity_credential` closes.
-    """
     session_cookie, session_authorization = identity_credential(cookie, authorization)
     return caller_api_key(session_authorization), session_cookie
 
@@ -77,13 +49,8 @@ def get_redash_client() -> RedashClient:
     return RedashClient(get_settings().redash_url)
 
 
-# Keyed on a hash of the credential, never the credential itself, so a heap
-# dump or a log of this dict does not hand out sessions.
 _session_cache: dict[str, tuple[float, Identity]] = {}
 
-# One entry per distinct credential, and a long-lived process sees a lot of them.
-# Nothing reads an expired entry, but without a sweep they accumulate for the life
-# of the process, so prune on a miss once the dict crosses this.
 _SESSION_CACHE_PRUNE_AT = 1024
 
 
@@ -103,8 +70,6 @@ def _identity_from_payload(payload: dict[str, Any]) -> Identity:
     user = payload.get("user") or {}
     user_id = user.get("id")
     if user_id is None:
-        # A query API key resolves to an ApiUser with no id. It can read query
-        # results, but nothing here can be attributed to it.
         raise ApiError(
             ErrorId.FORBIDDEN,
             "this credential has no user identity; use a signed-in session or a user API key",
@@ -112,9 +77,6 @@ def _identity_from_payload(payload: dict[str, Any]) -> Identity:
         )
     org_slug = payload.get("org_slug")
     if not org_slug:
-        # Never fall back to "default". Every row is scoped by org_slug, so
-        # guessing the tenant on a malformed session would silently hand the
-        # caller another tenant's KPIs.
         raise ApiError(
             ErrorId.FORBIDDEN,
             "redash did not report an organization for this credential",
@@ -139,8 +101,6 @@ def require_identity(
     if not cookie and not authorization:
         raise ApiError(ErrorId.UNAUTHENTICATED, "no credential on the request", status_code=401)
 
-    # Resolve against the one identity credential, and cache on that alone, so a
-    # varying second header can neither change the identity nor multiply entries.
     session_cookie, session_authorization = identity_credential(cookie, authorization)
     key = _cache_key(session_cookie, session_authorization)
     now = time.monotonic()
@@ -154,5 +114,4 @@ def require_identity(
 
 
 def clear_session_cache() -> None:
-    """Test seam. The cache is process-local and intentionally not shared."""
     _session_cache.clear()

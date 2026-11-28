@@ -1,8 +1,3 @@
-"""The per-kind grounding and its TTL cache.
-
-Tests the module of the same name: what a kind is ALLOWED to name.
-"""
-
 from collections.abc import Iterator
 from typing import cast
 
@@ -30,7 +25,6 @@ def _clear_grounding() -> Iterator[None]:
 
 
 def dataset_at(table: str, day: str) -> DatasetOut:
-    """A catalog entry that differs only in name and freshness."""
     return DatasetOut(
         id=table,
         name=table,
@@ -52,8 +46,6 @@ def catalog_settings() -> Settings:
 
 @respx.mock
 def test_the_grounding_cache_is_keyed_by_kind() -> None:
-    """A single-slot cache would hand the query list to a `query` conversation,
-    whose grounding is the warehouse catalog, and do it silently."""
     mock_data_sources((1, "Warehouse"))
     listing = respx.get(f"{REDASH_TEST_URL}/api/queries").mock(
         return_value=httpx.Response(200, json={"results": [{"id": 11, "name": "Speeds", "updated_at": "2026-07-20"}]})
@@ -66,19 +58,11 @@ def test_the_grounding_cache_is_keyed_by_kind() -> None:
 
     assert [one.id for one in report.queries] == [11]
     assert snippet.queries == ()
-    # Cached: the second report build did not go back to Redash for the list.
     assert again.queries == report.queries
     assert listing.call_count == 1
 
 
 def test_every_kind_is_given_the_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Three kinds had no catalog and so could name no table.
-
-    That is why a KPI conversation could only offer the query list, and a report
-    section nothing answered became prose. A snippet writes no SQL through the
-    generator and still needs the tables: one naming a column that does not exist
-    fails the first time somebody expands it.
-    """
     catalog = [dataset_at("regional_speeds", "2026-07-27")]
     monkeypatch.setattr(ai_catalog_grounding, "build_catalog", lambda *_args, **_kwargs: catalog)
     monkeypatch.setattr(ai_catalog_grounding, "get_clickhouse_client", lambda _settings: object())
@@ -98,13 +82,6 @@ def test_every_kind_is_given_the_catalog(monkeypatch: pytest.MonkeyPatch) -> Non
 
 
 def test_the_catalog_is_built_once_for_all_five_kinds(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keyed by kind, giving every kind the catalog would be five full ClickHouse
-    introspections per TTL for five identical answers.
-
-    Counted rather than asserted on identity: the cache returning the same tuple
-    object would also pass an implementation that rebuilt it and happened to
-    memoize elsewhere.
-    """
     builds = 0
 
     def counted(*_args: object, **_kwargs: object) -> list[DatasetOut]:
@@ -126,13 +103,6 @@ def test_the_catalog_is_built_once_for_all_five_kinds(monkeypatch: pytest.Monkey
 def test_the_catalog_grounding_keeps_the_freshest_datasets_and_no_more(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The one grounding list build_catalog does not bound for us.
-
-    An instance capturing two hundred feeds would otherwise build a system
-    prompt with no ceiling, and the failure is not a clean one: past the context
-    window it comes back as a provider 400 that the relay reports as "AI is
-    broken".
-    """
     everything = [dataset_at(f"table_{index:03d}", f"2026-07-{index % 28 + 1:02d}") for index in range(120)]
     monkeypatch.setattr(ai_catalog_grounding, "build_catalog", lambda *_args, **_kwargs: everything)
     monkeypatch.setattr(ai_catalog_grounding, "get_clickhouse_client", lambda _settings: object())
@@ -142,9 +112,6 @@ def test_the_catalog_grounding_keeps_the_freshest_datasets_and_no_more(
 
     assert len(grounding.datasets) == MAX_GROUNDED_DATASETS
     kept = [dataset.freshness.last_updated_at for dataset in grounding.datasets]
-    # Freshest first, and every one kept is at least as fresh as every one
-    # dropped. Asserting the count alone would pass an implementation that took
-    # an arbitrary 40.
     assert kept == sorted(kept, reverse=True)
     dropped = {dataset.id for dataset in everything} - {dataset.id for dataset in grounding.datasets}
     assert min(kept) >= max(dataset.freshness.last_updated_at for dataset in everything if dataset.id in dropped)

@@ -1,10 +1,3 @@
-"""Server-side PostHog capture. Fail-open in every path.
-
-distinct_id is the Redash user id as a string, which is exactly what the browser
-identifies with, so a server 500 and the click that caused it land on one person
-timeline without anything being passed in a header.
-"""
-
 import logging
 from typing import Any
 
@@ -33,17 +26,11 @@ def _client() -> Any:
 
 
 def reset_client() -> None:
-    """Test seam. The client is process-local and deliberately not shared."""
     global _posthog
     _posthog = None
 
 
 def capture_api_error(actor_id: int | None, error: BaseException, props: dict[str, object]) -> None:
-    """Report a failure this service could not handle.
-
-    Only 5xx reach here. A 4xx ApiError is a deliberate refusal, not an incident,
-    and capturing those would bury the real failures under validation noise.
-    """
     client = _client()
     if client is None:
         return
@@ -55,5 +42,4 @@ def capture_api_error(actor_id: int | None, error: BaseException, props: dict[st
             properties={**props, "errorId": error_id},
         )
     except Exception:
-        # Telemetry must never turn a handled failure into an unhandled one.
         logger.warning("telemetry capture failed", exc_info=True)

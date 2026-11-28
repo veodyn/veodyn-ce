@@ -1,11 +1,3 @@
-"""The binding endpoints driven with a gbfs body.
-
-A sibling of `test_published_feeds_route.py` rather than more cases inside it:
-that module is at the 300-line ceiling, and a gbfs binding needs its own body,
-its own columns and no shared stub in common with the gtfs-rt one beyond the
-admin identity.
-"""
-
 from typing import Any
 
 import pytest
@@ -94,8 +86,6 @@ def test_a_gbfs_binding_reads_back_with_its_system_info(api: TestClient, monkeyp
 def test_editing_a_gbfs_binding_rewrites_its_system_info(
     api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The system declaration is part of the binding, so an edit moves it and
-    bumps the revision like any other field."""
     as_user(ADMIN)
     set_columns(monkeypatch, COLUMNS)
     assert _create(api).status_code == 201
@@ -111,8 +101,6 @@ def test_editing_a_gbfs_binding_rewrites_its_system_info(
 
 @respx.mock
 def test_a_gbfs_map_is_checked_against_the_gbfs_vocabulary(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """The router passes the standard through, so the map is measured against
-    the serializer that will write it rather than the other one."""
     as_user(ADMIN)
     set_columns(monkeypatch, COLUMNS)
 
@@ -124,7 +112,6 @@ def test_a_gbfs_map_is_checked_against_the_gbfs_vocabulary(api: TestClient, monk
 
 @respx.mock
 def test_a_gbfs_body_carrying_a_static_ref_is_refused(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A 422 naming the field, not the 500 the DB CHECK would give."""
     as_user(ADMIN)
     set_columns(monkeypatch, COLUMNS)
 
@@ -136,8 +123,6 @@ def test_a_gbfs_body_carrying_a_static_ref_is_refused(api: TestClient, monkeypat
 
 @respx.mock
 def test_an_edit_may_swap_the_standard(api: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
-    """`standard` gates the two shape columns, so an edit that leaves it behind
-    writes a row violating both CHECK constraints and 500s at commit."""
     as_user(ADMIN)
     set_columns(monkeypatch, BOUND_COLUMNS)
     assert api.post("/published-feeds", json=GTFS_RT_BODY, headers=auth()).status_code == 201
