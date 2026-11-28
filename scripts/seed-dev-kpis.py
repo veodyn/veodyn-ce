@@ -1,24 +1,4 @@
 #!/usr/bin/env python3
-"""Seed the Tier 1 feed-health KPIs into a Veodyn environment.
-
-    ./scripts/seed-dev-kpis.py --redash-url URL --api-url URL          # plan
-    ./scripts/seed-dev-kpis.py --redash-url URL --api-url URL --apply  # write
-
-Both URLs are required (or supplied as REDASH_URL and VEODYN_API_URL); there is no
-default target.
-
-Written in this order, because the second depends on the first:
-
-  1. Redash gets one saved query per KPI (definitions and thresholds: kpi_specs.py).
-  2. veodyn-api gets one KPI per query, bound to that query id and column.
-
-Both halves are idempotent, matched on name: a second run updates the query text
-and leaves an existing KPI alone rather than creating duplicates.
-
-`schedule` is never sent. The KPI worker runs these itself on the KPI's own cadence,
-and setting one here would re-arm that instance's scheduler against the upstream API.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -38,11 +18,10 @@ ENV_FILE = REPO_ROOT / "app" / ".env.local"
 
 
 class SeedError(RuntimeError):
-    """A failure with a message worth showing the operator verbatim."""
+    pass
 
 
 def read_api_key() -> str:
-    """The write credential. Called only on the --apply path, never on a plan."""
     key = os.environ.get("REDASH_INTERNAL_API_KEY")
     if key:
         return key
@@ -57,12 +36,6 @@ def read_api_key() -> str:
 
 
 class Http:
-    """Just enough HTTP for two JSON APIs, on the stdlib.
-
-    Redash wants `Authorization: Key <token>`; veodyn-api strips whatever scheme
-    it is given and re-adds Redash's, so the bare token is what it wants.
-    """
-
     def __init__(self, base: str, auth: str, timeout: int = 120) -> None:
         self.base = base.rstrip("/")
         self.auth = auth
@@ -92,7 +65,6 @@ def resolve_data_source(redash: Http) -> int:
 
 
 def existing_queries(redash: Http) -> dict[str, dict[str, Any]]:
-    """Saved queries keyed by name. Paged through, since the cap is per page."""
     found: dict[str, dict[str, Any]] = {}
     page = 1
     while True:
@@ -105,10 +77,6 @@ def existing_queries(redash: Http) -> dict[str, dict[str, Any]]:
 
 
 def upsert_query(redash: Http, spec: dict[str, Any], data_source_id: int, existing: dict[str, Any] | None) -> int:
-    """Create or update the saved query and return its id.
-
-    `schedule` is never sent: see the module docstring.
-    """
     body = {
         "name": QUERY_PREFIX + spec["name"],
         "query": spec["sql"],
@@ -118,8 +86,6 @@ def upsert_query(redash: Http, spec: dict[str, Any], data_source_id: int, existi
     }
     if existing is None:
         created = redash("POST", "/api/queries", body)
-        # A new query is a draft, and a draft is invisible on the queries list
-        # to everyone but its author.
         redash("POST", f"/api/queries/{created['id']}", {"is_draft": False})
         return int(created["id"])
     redash("POST", f"/api/queries/{existing['id']}", body | {"is_draft": False})
@@ -127,7 +93,6 @@ def upsert_query(redash: Http, spec: dict[str, Any], data_source_id: int, existi
 
 
 def run_query(redash: Http, query_id: int) -> Any:
-    """Execute once so the KPI's first evaluation has a warm cache to read."""
     result = redash("POST", f"/api/queries/{query_id}/results", {"max_age": 0})
     job = result.get("job")
     if job is not None:
@@ -143,13 +108,10 @@ def run_query(redash: Http, query_id: int) -> Any:
 
 
 def check_shape(data: Any, spec: dict[str, Any]) -> Any:
-    """The evaluator's contract, checked here where the message can be useful."""
     rows = data["rows"]
     if not rows:
         raise SeedError(f"{spec['name']}: the query returned no rows, so the KPI would never evaluate")
     if len(rows) != 1:
-        # Not fatal for the evaluator, which reads the last row, but a
-        # multi-row result almost always means the query is not what was meant.
         print(f"    warning: {len(rows)} rows returned; the KPI will read only the last one")
     value = rows[-1].get(spec["value_column"])
     if value is None or isinstance(value, bool):
@@ -166,18 +128,12 @@ def kpi_summary(spec: dict[str, Any]) -> str:
 
 
 def describe(spec: dict[str, Any], found: dict[str, Any] | None, kpi: dict[str, Any] | None, source_id: int) -> None:
-    """What this run will do, against a target whose contents have been read."""
     print(f"  {spec['name']}")
     print(f"    query: {'update' if found else 'create'} {QUERY_PREFIX + spec['name']!r} on data source {source_id}")
     print(f"    kpi:   {'exists, left alone' if kpi else 'create'} {kpi_summary(spec)}")
 
 
 def describe_planned(spec: dict[str, Any]) -> None:
-    """The same plan without having contacted anything.
-
-    A dry run holds no credential, so whether each of these already exists is unknown
-    here. --apply prints the resolved form above before it writes.
-    """
     print(f"  {spec['name']}")
     print(f"    query: {QUERY_PREFIX + spec['name']!r} on data source {DATA_SOURCE_NAME!r}")
     print(f"    kpi:   {kpi_summary(spec)}")
@@ -192,12 +148,29 @@ def seed_one(redash: Http, api: Http, spec: dict[str, Any], source_id: int, foun
         created = api("POST", "/kpis", kpi_payload(spec, query_id))
         print(f"    created KPI {created['id']}")
     elif kpi["source"].get("queryId") != query_id:
-        # Repointing a KPI deletes its history, so say it rather than doing it.
         print(f"    NOTE: KPI points at query {kpi['source'].get('queryId')}, not {query_id}. Left as-is.")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description="""Seed the Tier 1 feed-health KPIs into a Veodyn environment.
+
+    ./scripts/seed-dev-kpis.py --redash-url URL --api-url URL          # plan
+    ./scripts/seed-dev-kpis.py --redash-url URL --api-url URL --apply  # write
+
+Both URLs are required (or supplied as REDASH_URL and VEODYN_API_URL); there is no
+default target.
+
+Written in this order, because the second depends on the first:
+
+  1. Redash gets one saved query per KPI (definitions and thresholds: kpi_specs.py).
+  2. veodyn-api gets one KPI per query, bound to that query id and column.
+
+Both halves are idempotent, matched on name: a second run updates the query text
+and leaves an existing KPI alone rather than creating duplicates.
+
+`schedule` is never sent. The KPI worker runs these itself on the KPI's own cadence,
+and setting one here would re-arm that instance's scheduler against the upstream API.
+""", formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--apply", action="store_true", help="write; without it the script only prints the plan")
     parser.add_argument(
         "--redash-url", default=os.environ.get("REDASH_URL", ""), help="Redash base URL, or set REDASH_URL"

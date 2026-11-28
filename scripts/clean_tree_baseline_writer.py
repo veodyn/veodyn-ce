@@ -1,30 +1,7 @@
-"""Generating the ratchet for scripts/check-clean-tree.py, and refusing to.
-
-Everything here runs only under `--write-baseline`, and nothing here runs on a
-checking run. It takes `per_term` already counted rather than the raw sites, so
-it needs nothing from clean_tree_report.py; check-clean-tree.py loads it by file
-path like every other module here.
-
-No identity term is written here, by the same rule that governs
-scripts/clean_tree_identity_manifest.py.
-"""
-
 import sys
 
 
 def regeneration_is_refused(previous, term_count, row_count, allow_shrink):
-    """Compare the baseline about to be replaced against what is replacing it.
-
-    A shrinking term list refuses the write: any shrink, not a threshold, because a
-    source whose extraction shape breaks (an array reformatted past the parser, ten
-    terms becoming one) still clears MIN_HARVESTED_TERMS and still contributes "at
-    least one term" to every per-source assertion, and once the new fingerprint is
-    written every later run trusts it. A legitimate shrink, above all the cutover
-    scrub that takes the list to nothing, is where a human types --accept-fewer-terms
-    and says why in the commit message.
-
-    Returns True when the caller must not write.
-    """
     if previous is None:
         print("check-clean-tree: no previous baseline to compare against; writing the first one.")
         return False
@@ -62,7 +39,6 @@ def regeneration_is_refused(previous, term_count, row_count, allow_shrink):
 
 
 def write_baseline(path, counts, per_term, load_bearing, fingerprint, term_count):
-    """Write the generated ratchet module. Paths, counts and term indices."""
     rows = sorted(
         (rel, count, tuple(sorted(per_term.get(rel, {}).items())))
         for rel, count in counts.items()

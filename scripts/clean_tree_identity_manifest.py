@@ -1,38 +1,3 @@
-"""What the identity gate looks for, where it is allowed to find it, and why.
-
-The manifest half of `scripts/check-clean-tree.py`, in its own module so a
-change to the declarations can be reviewed without reading any matching
-logic. Three guards share this repository and do not overlap:
-`scripts/scan-secrets.py` owns credentials, `scripts/check-public-tree.py`
-owns forbidden paths, and check-clean-tree.py owns identity: the reference
-tenant's name and vocabulary, our own internal hostnames and domains,
-internal registry and namespace identifiers, and email addresses at a tenant
-domain.
-
-**This file names no identity term**, because a manifest spelling out the
-customer's name would publish the customer's name. A digest is no better:
-the search space of "transit agencies" is a few thousand entries, so an
-unsalted hash of one is recoverable (`credential_scan_known_exceptions.py`
-reached the same conclusion for short human-chosen strings).
-
-The term list is harvested at runtime from the places in this tree that
-already carry it for their own reasons; `IDENTITY_TERM_SOURCES` below names
-them. Once those sources are scrubbed at the cutover the gate reports that
-it has nothing left to check rather than passing (MIN_HARVESTED_TERMS in
-check-clean-tree.py).
-
-The gate's output obeys the same rule: a path, a line number and a term's
-index in its source list, never the value. Its CI log is public.
-"""
-
-# Where the terms come from. (path, symbol, extraction, reason).
-#
-# `extraction` is the shape check-clean-tree.py knows how to read:
-#   "regex-array"  a TS array of /.../flags literals
-#   "string-array" a TS array of '...' literals
-#
-# Both files are guards in their own right and both are on LOAD_BEARING
-# below: scrubbing either disarms itself and this gate together.
 IDENTITY_TERM_SOURCES = (
     (
         "app/e2e-docs/docs-screens.ts",
@@ -55,13 +20,6 @@ IDENTITY_TERM_SOURCES = (
     ),
 )
 
-# Value-free detectors: a shape, not a term, so they name nothing.
-# (rule_id, regex, what it means, remedy). Each was confirmed to fire on this
-# tree before being added.
-#
-# TERMS_TOKEN is substituted with an alternation over the harvested terms that
-# could occur in a hostname. Plain string replacement rather than str.format,
-# because these are regexes and half of them contain braces of their own.
 TERMS_TOKEN = "<<TERMS>>"
 
 PATTERN_RULES = (
@@ -95,22 +53,8 @@ PATTERN_RULES = (
     ),
 )
 
-# Declared exceptions to PATTERN_RULES, (path, rule_id, count, reason). The
-# count is enforced exactly: one more occurrence than is recorded fails the
-# run, and a declaration matching nothing fails as stale. Everything else a
-# rule finds is fatal, with no baseline to absorb it.
-#
-# EMPTY is the answer here, not an omission: both rules reached zero sites.
-# The two files that cloned a private repository over the pipeline's job token
-# are forbidden by scripts/public_tree_forbidden_paths.py, so a merge from the
-# private branch cannot restore them.
 OPEN_PATTERN_SITES = ()
 
-# Paths where a harvested term is supposed to appear. Each is reported every
-# run with its reason and hit count, and a declaration that stops matching
-# FAILS: a stale claim here is an unguarded path. Not a skip list, and not a
-# place to put a directory: this gate found a tenant mailbox in a node/ test
-# fixture.
 LOAD_BEARING = (
     (
         "app/e2e-docs/docs-screens.ts",
@@ -173,9 +117,6 @@ LOAD_BEARING = (
     ),
 )
 
-# Not scanned at all, with an expiry. Carried as data rather than as a
-# comment so the note cannot be deleted without deleting the decision, and
-# printed on every run including a clean one.
 DEFERRED_PREFIXES = (
     (
         "docs/superpowers/",
@@ -187,12 +128,6 @@ DEFERRED_PREFIXES = (
     ),
 )
 
-# This gate's own sources, excluded because scanning them makes the gate
-# report itself: the baseline's rows are file paths, some containing a
-# connector name that is a harvested term. Same reasoning as SELF_REL_PATHS in
-# scripts/scan-secrets.py, and none of these goes unchecked:
-# test_check_clean_tree_declarations.py asserts every hand-written one names
-# no term.
 SELF_REL_PATHS = (
     "scripts/check-clean-tree.py",
     "scripts/clean_tree_identity_manifest.py",
@@ -201,12 +136,7 @@ SELF_REL_PATHS = (
     "scripts/test_check_clean_tree_patterns.py",
 )
 
-# How the baseline is grouped in the report: scripts/clean_tree_identity_buckets.py
-# holds OPEN_DECISION_BUCKETS, the selector kinds and each group's reason.
 
-# What this gate does not cover, recorded as data rather than as a comment so
-# the note cannot be deleted without deleting the decision. Not an escape
-# hatch, and read the way public_tree_forbidden_paths.py's DEFERRED_PATHS is.
 NOT_CHECKED = (
     (
         "words painted into a file that does not decode as UTF-8 (screenshots, PDFs, any binary)",

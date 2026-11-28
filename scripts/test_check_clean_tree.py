@@ -1,26 +1,3 @@
-"""Unit tests for scripts/check-clean-tree.py.
-
-The tests that matter plant a term in a throwaway tree and assert the gate
-rejects it and names where. Two vacuous-pass shapes are covered by name:
-`test_the_floor_sits_below_the_real_harvest` (a floor set above the value it
-guards), and in the declarations file `test_every_declared_path_exists` and
-`test_every_baseline_path_is_tracked` (an assertion reading a field where it
-does not live).
-
-Three siblings were split off for file size. All four have a `unittest.main()`
-block and ci/scan-secrets.yaml discovers them under the wildcard below. This
-file drives the scanner over planted terms;
-test_check_clean_tree_patterns.py drives the value-free shape rules;
-test_check_clean_tree_ratchet.py drives the baseline comparison and the
-failure printing; test_check_clean_tree_declarations.py holds the shipped
-tree to what the manifest declares about it.
-
-No identity term is written into this file; see clean_tree_test_support.py.
-Stdlib-only, no pytest, same as the two sibling guards' tests.
-
-    python3 -m unittest discover -s scripts -p "test_check_clean_tree*.py"
-"""
-
 import io
 import tempfile
 import unittest
@@ -44,8 +21,6 @@ class TestPlantedTermIsRejected(unittest.TestCase):
             self.assertEqual([lineno for lineno, _group in sites["src/thing.ts"]], [1])
 
     def test_a_term_in_a_FILENAME_is_found_even_with_generic_contents(self):
-        # `git ls-files` publishes every name in the tree, so a file NAMED after
-        # the customer is as public as any line of any file.
         with tempfile.TemporaryDirectory() as tmp:
             counts, sites, _patterns, _text, _name_only = scan_repo(
                 Path(tmp),
@@ -57,8 +32,6 @@ class TestPlantedTermIsRejected(unittest.TestCase):
             self.assertEqual([lineno for lineno, _group in sites[planted]], [gate.PATH_LINENO])
 
     def test_the_report_says_a_name_match_is_a_name_match(self):
-        # A different remedy from a line match (rename the file), and `path:0`
-        # would send the reader looking for a line that does not exist.
         buffer = io.StringIO()
         findings = ([("src/thing.ts", 1)], [], [], [], [], [], [])
         with redirect_stdout(buffer):
@@ -74,16 +47,10 @@ class TestPlantedTermIsRejected(unittest.TestCase):
 
 class TestGuardCannotPassVacuously(unittest.TestCase):
     def test_the_floor_sits_below_the_real_harvest(self):
-        # Both directions: only checking that the harvest clears the floor would
-        # also pass with the floor set to 1.
         self.assertGreater(len(TERMS), gate.MIN_HARVESTED_TERMS)
         self.assertGreaterEqual(gate.MIN_HARVESTED_TERMS, 5)
 
     def test_harvest_returns_terms_from_every_declared_source(self):
-        # "At least one term from each" is all this can assert without a per-source
-        # count that every normal edit would have to update. A source going from ten
-        # terms to one passes here; TERM_COUNT in the baseline is what catches it,
-        # see TestRegenerationRefusesAShrinkingHarvest in the ratchet file.
         sources = {source for _index, source, _pattern in TERMS}
 
         self.assertEqual(len(sources), len(manifest.IDENTITY_TERM_SOURCES))
@@ -136,8 +103,6 @@ class TestExclusions(unittest.TestCase):
             self.assertEqual(text_count, 1)
 
     def test_this_gates_own_modules_are_not_scanned(self):
-        # The baseline module's rows are file paths, and some contain a connector
-        # name that is itself a harvested term, so the gate would report itself.
         for self_path in manifest.SELF_REL_PATHS:
             with self.subTest(self_path=self_path), tempfile.TemporaryDirectory() as tmp:
                 counts, _sites, _p, _text, _names = scan_repo(
@@ -147,9 +112,6 @@ class TestExclusions(unittest.TestCase):
                 self.assertEqual(counts, {})
 
     def test_a_binary_files_contents_are_skipped_but_its_NAME_is_still_checked(self):
-        # A PNG cannot be decoded, so its pixels are not scanned, but its path is:
-        # a capture saved under the customer's name identifies the customer
-        # without a single byte of it being text.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             make_repo(root, {"README.md": "clean\n"})
@@ -168,8 +130,6 @@ class TestExclusions(unittest.TestCase):
             self.assertEqual([lineno for lineno, _group in sites[named]], [gate.PATH_LINENO])
 
     def test_a_tree_of_only_binaries_exits_2_rather_than_reporting_clean(self):
-        # The name check must not become a reason to pass a run that read no text
-        # at all.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             git(root, "init", "-q")

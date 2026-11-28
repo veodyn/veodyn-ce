@@ -1,25 +1,4 @@
 #!/usr/bin/env python3
-"""Print the suppressed_positions tuple for a KNOWN_EXCEPTIONS entry.
-
-Run this after a legitimate change to a file listed in
-node/tests/query_runner/credential_scan_known_exceptions.py (a credential
-rotated with the same shape, or one added or removed on purpose), then paste
-its output into that file's `suppressed_positions` tuple for the matching
-path. Never hand-write an entry: it must come from re-scanning the file's
-current content the same way scripts/scan-secrets.py will at scan time, or the
-two can drift apart silently.
-
-This script never prints a credential value, or anything derived from one. It
-records identity by position and shape (line number, detector, and length), not
-a hash: see credential_scan_known_exceptions.py's own docstring for why.
-
-It takes one or more repo-relative paths, defaulting to every path already in
-KNOWN_EXCEPTIONS.
-
-Usage:
-    python3 scripts/compute_known_exception_positions.py [path ...]
-"""
-
 import importlib.util
 import re
 import sys
@@ -29,8 +8,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CREDENTIAL_SCAN_MODULE_PATH = REPO_ROOT / "node" / "tests" / "query_runner" / "credential_scan.py"
 EXTRA_ALLOWLIST_MODULE_PATH = Path(__file__).resolve().parent / "scan_secrets_extra_allowlist.py"
 
-# Same shape descriptions scripts/scan-secrets.py prints in a finding, duplicated
-# rather than imported; see its module docstring for why.
 _UUID_SHAPE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _HEX_SHAPE = re.compile(r"^[0-9a-fA-F]{24,}$")
 

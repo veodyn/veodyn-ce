@@ -1,45 +1,13 @@
-"""The Tier 1 feed-health KPI definitions, and the queries that feed them.
-
-Data only. `seed-dev-kpis.py` is what writes any of it anywhere.
-
-Every query here returns exactly ONE row with ONE numeric column, because
-`kpi_eval.extract_value` reads the named column out of the LAST row of the
-result. A query whose last row is not the current reading is confidently wrong.
-
-Thresholds are seeded from percentiles measured over 2026-07-22 to 2026-07-25
-(~3.2 days), the whole history the ClickHouse archive held when this was
-written. Each carries the observed numbers it came from. Re-derive them once
-there are two full weeks.
-"""
-
 from typing import Any
 
-# The ClickHouse archive. Resolved by name at runtime so this does not silently
-# write queries against the wrong backend if the id differs per environment.
 DATA_SOURCE_NAME = "DE Historical"
 
-# Prefix on the Redash query names, and a lookup key rather than prose: both halves
-# of seed-dev-kpis.py match a saved query by `QUERY_PREFIX + spec["name"]` against
-# the names already in the target Redash. Changing one character (the em dash
-# included, which the prose ban does not reach) stops matching every query an
-# earlier run created, and the next --apply duplicates the set. A change needs a
-# rename pass over the existing titles in every seeded instance.
 QUERY_PREFIX = "Veodyn KPI — "
 
-# DO NOT edit the three STRING VALUES below, or any `name` in SPECS. Same class as
-# QUERY_PREFIX: the values are the literal ClickHouse table names a seeded
-# instance's queries read, and each `name` is half of the key those queries are
-# matched by. Editing one here renames nothing anywhere else, so a seeded query
-# goes on reading the old table (or stops being found and gets duplicated) while
-# this file claims otherwise. Renaming is a migration over every seeded instance
-# plus the warehouse. The VARIABLE NAMES on the left are local to this module and
-# are not in that class.
 RAIL = "historical.q_riits_demo_transit_rail_vehicle_positions_21"
 BIKE = "historical.q_riits_demo_bikeshare_stations_32"
 PATROLS = "historical.q_riits_demo_transit_fsp_patrols_23"
 
-# `direction` fixes which side of the thresholds is bad, and veodyn-api refuses
-# the pair unless at_risk sits on the better side of breached.
 SPECS: list[dict[str, Any]] = [
     {
         "name": "Rail feed capture rate",
@@ -58,7 +26,6 @@ WHERE captured_at >= now() - INTERVAL 1 HOUR
         "unit": "snapshots/hr",
         "domain": "rail",
         "direction": "higher-is-better",
-        # Observed over 78 whole hours: p05 26, p50 27, min 20, max 29.
         "target": 26,
         "at_risk": 20,
         "breached": 12,
@@ -78,7 +45,6 @@ WHERE captured_at = (SELECT max(captured_at) FROM {BIKE})
         "unit": "stations",
         "domain": "transit",
         "direction": "higher-is-better",
-        # Observed 222 in every one of 868 snapshots, with no variance at all.
         "target": 222,
         "at_risk": 215,
         "breached": 200,
@@ -100,7 +66,6 @@ WHERE captured_at = (SELECT max(captured_at) FROM {PATROLS})
         "unit": "%",
         "domain": "freeway",
         "direction": "higher-is-better",
-        # Observed p50 100, min 99 across 893 snapshots; the device count is a flat 100.
         "target": 100,
         "at_risk": 98,
         "breached": 95,
@@ -122,7 +87,6 @@ WHERE captured_at = (SELECT max(captured_at) FROM {RAIL})
         "unit": "lines",
         "domain": "rail",
         "direction": "higher-is-better",
-        # Observed p50 6, max 6; p05 is 2, which is the overnight lull, not a fault.
         "target": 6,
         "at_risk": 5,
         "breached": 4,
@@ -149,9 +113,6 @@ WHERE speed > 0
         "unit": "mph",
         "domain": "rail",
         "direction": "higher-is-better",
-        # Observed over 298 whole hours (>=20 moving samples each): p50 13.3, p25 12.98,
-        # p05 10.67, min 8.03, max 16.46. NOT the 25 mph the hand-built "Average Rail
-        # Speed by Line" KPI carried: no hour in the archive has ever reached that.
         "target": 13,
         "at_risk": 11,
         "breached": 9,
@@ -160,7 +121,6 @@ WHERE speed > 0
 
 
 def kpi_payload(spec: dict[str, Any], query_id: int) -> dict[str, Any]:
-    """The veodyn-api create body. camelCase, matching app/src/types/kpi.ts."""
     return {
         "name": spec["name"],
         "description": spec["description"],

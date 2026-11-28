@@ -1,42 +1,3 @@
-"""How a finding is grouped when the run reports it, and what each group means.
-
-Read `scripts/clean_tree_identity_manifest.py` first: its rule governs this
-file too, which is that **no identity term is named here**. A bucket is
-described by the KIND of file it selects, never by the strings those files
-carry, and every selector below is a path shape or a question asked of the
-harvest at run time rather than a literal.
-
-The reason there is more than one bucket outside the documentation site is
-that one number meaning four things overstates whichever slice is cheapest to
-fix. `docs/superpowers/specs/2026-08-07-identity-rename-scoping.md` measured
-the old catch-all and found four slices with nothing in common.
-
-A bucket carries a status. `OPEN` is a question nobody has answered yet.
-`CLOSED` is one that has been answered, kept here because the answer has a
-size and the size has to keep being checked.
-
-**A closed bucket is not an exemption.** Nothing about it is skipped: its
-files are scanned like any others, a new one fails as a new baseline row, and
-a recorded count that moves in either direction fails as `grew`, `swapped` or
-`stale`. The status changes only which heading the run prints it under.
-"""
-
-# How a bucket selects its files. `bucket_for` takes the first bucket whose
-# selector matches, so ORDER IS MEANING here and the catch-all stays last.
-#
-#   BY_PREFIX          a path prefix, matched from the left. For a bucket that
-#                      is a PLACE: a directory sharing one decision.
-#   BY_PATH_SHAPE      a regex over the whole path. For a bucket that is a KIND
-#                      of file, since test files and documentation scatter
-#                      across all three codebases and no prefix collects them.
-#   BY_A_NAME_THAT_IS_A_TERM
-#                      the file's own name, with a test prefix or suffix
-#                      stripped, IS one of the harvested terms in full, and the
-#                      path additionally matches the regex given as the value.
-#                      Asked of the harvest because it could not be written as
-#                      a literal without naming a term. Without the bounding
-#                      regex, a term that is an ordinary word would pull an
-#                      unrelated file into a settled bucket.
 BY_PREFIX = "prefix"
 BY_PATH_SHAPE = "path-shape"
 BY_A_NAME_THAT_IS_A_TERM = "name-is-a-term"
@@ -44,9 +5,6 @@ BY_A_NAME_THAT_IS_A_TERM = "name-is-a-term"
 OPEN = "open"
 CLOSED = "closed"
 
-# (selector, label, status, reason). The catch-all is (BY_PREFIX, "") and must
-# stay last. Nothing is resolved by being listed here: the run prints the
-# question, the count and who owns it every time.
 OPEN_DECISION_BUCKETS = (
     (
         (BY_PREFIX, "docs/docs/"),

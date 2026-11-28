@@ -1,21 +1,3 @@
-"""Ratchet tests for scripts/check-clean-tree.py.
-
-Split out of scripts/test_check_clean_tree.py for file size, alongside the
-patterns and declarations files, and discovered by the same
-`test_check_clean_tree*.py` wildcard in ci/scan-secrets.yaml.
-
-Everything here drives classify(), regeneration_is_refused() and the failure
-printing with plain dicts and stubs rather than a repository.
-
-Two records that could not notice a change are covered: the ratchet compared
-totals only, so a swap nets zero; and --write-baseline wrote the new
-fingerprint without loading the old one, so a shrinking harvest passed.
-
-No identity term is written into this file; see clean_tree_test_support.py.
-
-    python3 -m unittest discover -s scripts -p "test_check_clean_tree*.py"
-"""
-
 import io
 import unittest
 from contextlib import redirect_stdout
@@ -37,8 +19,6 @@ class TestRatchet(unittest.TestCase):
         self.assertIn(("src/other.ts", "baseline records 1 but the path now matches nothing"), stale)
 
     def test_the_report_names_the_file_and_the_term_index_but_not_the_value(self):
-        # The output must name what tripped it without putting the customer's
-        # name in the CI log, so the value must NOT appear.
         buffer = io.StringIO()
         findings = ([("src/thing.ts", 1)], [], [], [], [], [], [])
         with redirect_stdout(buffer):
@@ -61,8 +41,6 @@ class TestRatchet(unittest.TestCase):
         self.assertEqual(new, [])
         self.assertEqual(grew, [("src/thing.ts", 2, 3)])
         self.assertEqual(improved, [])
-        # `grew` already fails the run and already names the path, so the
-        # per-term check does not repeat it.
         self.assertEqual(swapped, [])
 
     def test_a_decrease_is_reported_but_does_not_fail(self):
@@ -75,8 +53,6 @@ class TestRatchet(unittest.TestCase):
         self.assertEqual(improved, [("src/thing.ts", 2, 1)])
 
     def test_a_swap_that_nets_zero_fails(self):
-        # Recorded: 3 of term #2. Now: 2 of term #2 and 1 of term #9. Total
-        # unchanged at 3, so a per-file total alone absorbs the new term.
         sites = {"src/thing.ts": [(1, "t2"), (5, "t2"), (40, "t9")]}
         _r, new, grew, _stale, improved, swapped = gate.classify(
             {"src/thing.ts": 3}, sites, manifest, (("src/thing.ts", 3, ((2, 3),)),)
@@ -86,9 +62,6 @@ class TestRatchet(unittest.TestCase):
         self.assertEqual(swapped, [("src/thing.ts", 9, 0, 1, 3, 3)])
 
     def test_a_swap_hiding_under_a_FALLING_total_fails_too(self):
-        # A drop is reported as an improvement and does not fail, so a swap that
-        # also sheds an occurrence is the quietest way through: recorded 4 of
-        # term #2, now 2 of #2 and 1 of #9.
         sites = {"src/thing.ts": [(1, "t2"), (5, "t2"), (40, "t9")]}
         _r, _new, _grew, _stale, improved, swapped = gate.classify(
             {"src/thing.ts": 3}, sites, manifest, (("src/thing.ts", 4, ((2, 4),)),)
@@ -98,9 +71,6 @@ class TestRatchet(unittest.TestCase):
         self.assertEqual(swapped, [("src/thing.ts", 9, 0, 1, 4, 3)])
 
     def test_the_same_terms_at_different_lines_are_not_a_swap(self):
-        # Line numbers are not recorded, because pinning them would churn every
-        # row on any edit above them, so the same term moving within a file reads
-        # as no change.
         sites = {"src/thing.ts": [(80, "t2"), (91, "t2")]}
         _r, new, grew, _stale, improved, swapped = gate.classify(
             {"src/thing.ts": 2}, sites, manifest, (("src/thing.ts", 2, ((2, 2),)),)
@@ -124,10 +94,6 @@ class TestRatchet(unittest.TestCase):
 
 
 class _PreviousBaseline:
-    """The attributes regeneration_is_refused() reads off the module it is about to
-    overwrite, stubbed so a test can say "the last one had 25 terms".
-    """
-
     TERM_FINGERPRINT = "0000000000000000"
     BASELINE = (("src/thing.ts", 2, ((2, 2),)),)
 
@@ -137,13 +103,6 @@ class _PreviousBaseline:
 
 
 class TestRegenerationRefusesAShrinkingHarvest(unittest.TestCase):
-    """A shrinking harvest must refuse the write.
-
-    A source whose extraction shape broke from ten terms to one still clears
-    MIN_HARVESTED_TERMS and every per-source "at least one term" assertion, and
-    every later run then trusts the fingerprint just written.
-    """
-
     def _refused(self, previous, term_count, allow_shrink=False):
         buffer = io.StringIO()
         with redirect_stdout(buffer):
@@ -156,8 +115,6 @@ class TestRegenerationRefusesAShrinkingHarvest(unittest.TestCase):
         self.assertTrue(refused)
 
     def test_one_term_fewer_is_enough_to_refuse(self):
-        # Any shrink, not a threshold: being wrong one way costs a typed flag,
-        # being wrong the other leaves a disarmed gate.
         refused, _out = self._refused(_PreviousBaseline(25), 24)
 
         self.assertTrue(refused)
@@ -183,16 +140,12 @@ class TestRegenerationRefusesAShrinkingHarvest(unittest.TestCase):
         self.assertIn("no previous baseline", output)
 
     def test_a_previous_baseline_without_a_term_count_writes_and_says_it_cannot_compare(self):
-        # The one regeneration after this landed, and only that one. It must
-        # not read as a comparison that succeeded.
         refused, output = self._refused(_PreviousBaseline(None), 15)
 
         self.assertFalse(refused)
         self.assertIn("no TERM_COUNT", output)
 
     def test_the_committed_baseline_records_the_count_it_was_written_from(self):
-        # Without this the shipped file could lose TERM_COUNT and every
-        # regeneration would take the "cannot compare" path forever.
         self.assertEqual(baseline.TERM_COUNT, len(TERMS))
 
 
