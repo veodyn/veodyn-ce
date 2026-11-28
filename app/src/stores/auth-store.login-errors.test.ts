@@ -40,6 +40,18 @@ describe('what a failed sign-in reports', () => {
     )
   })
 
+  it('shows the throttle message when the account is locked out', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({ message: 'Too many sign-in attempts. Try again later.' }, 429)
+      )
+    )
+
+    expect(await useAuthStore.getState().login('a@example.com', 'pw')).toBe(false)
+    expect(useAuthStore.getState().loginError).toBe('Too many sign-in attempts. Try again later.')
+  })
+
   it('still says something specific when the response carries no message', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 502 })))
 
