@@ -130,6 +130,11 @@ that control is gone.
 - Never skip hooks.
 - Never commit secrets. Backend URLs and API keys live in env vars
   (`app/.env.local.example` documents them); `.env*` is gitignored.
+- Never copy a real credential value from a Kubernetes Secret, Helm values, a
+  `.env` file or git history into code, tests, docs or comments, even as an
+  example. Fixtures and examples use obviously synthetic values such as
+  `synthetic-fixture-value-0001`. `scripts/scan-known-values.py` checks a tree,
+  or `git log -p` on stdin, against a file of salted value fingerprints.
 - Use heredoc syntax for multi-line commit messages.
 
 ## The two test gates fail on formatting, not just on tests
