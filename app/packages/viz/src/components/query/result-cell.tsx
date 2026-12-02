@@ -1,6 +1,7 @@
 'use client'
 
 import { TableCell } from '../ui/table'
+import { IconButton } from '../shared/icon-button'
 import { useVizFormats } from '../../lib/viz-formats'
 import {
   resolveImageCell,
@@ -13,9 +14,10 @@ interface ResultCellProps {
   row: Record<string, unknown>
   columnType: string
   config?: ColumnDisplayOptions
+  onOpenImage?: () => void
 }
 
-export function ResultCell({ value, row, columnType, config }: ResultCellProps) {
+export function ResultCell({ value, row, columnType, config, onOpenImage }: ResultCellProps) {
   const formats = useVizFormats()
   const displayAs = config?.displayAs
 
@@ -52,16 +54,31 @@ export function ResultCell({ value, row, columnType, config }: ResultCellProps) 
   if (config && displayAs === 'image') {
     const image = resolveImageCell(config, row, value)
     if (image) {
+      const thumbnail = (
+        <img
+          src={image.src}
+          alt={image.alt}
+          title={onOpenImage ? undefined : image.title}
+          width={image.width}
+          height={image.height}
+          className="max-h-16 w-auto"
+        />
+      )
       return (
         <TableCell data-veodyn-part="table-cell" className="px-3 py-1.5">
-          <img
-            src={image.src}
-            alt={image.alt}
-            title={image.title}
-            width={image.width}
-            height={image.height}
-            className="max-h-16 w-auto"
-          />
+          {onOpenImage ? (
+            <IconButton
+              tooltip="Enlarge"
+              aria-label={`Enlarge ${image.title || image.alt || 'image'}`}
+              variant="ghost"
+              className="h-auto cursor-zoom-in p-0"
+              onClick={onOpenImage}
+            >
+              {thumbnail}
+            </IconButton>
+          ) : (
+            thumbnail
+          )}
         </TableCell>
       )
     }

@@ -17,6 +17,7 @@ export const PARTS = [
   'table-row',
   'table-cell',
   'pagination',
+  'image-viewer',
   'counter',
   'counter-value',
   'counter-label',

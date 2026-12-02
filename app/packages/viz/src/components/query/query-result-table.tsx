@@ -10,6 +10,8 @@ import type { RedashTableColumnOptions } from '../../services/redash/visualizati
 import { displayColumns } from '../../lib/filters/result-filters'
 import { reorderColumns } from '../../lib/table-columns'
 import { useColumnDrag } from '../../hooks/use-column-drag'
+import { useImageViewer } from '../../hooks/use-image-viewer'
+import { ImageViewer } from './image-viewer'
 import { ResultCell } from './result-cell'
 import { Button } from '../ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '../ui/input-group'
@@ -98,6 +100,8 @@ export function QueryResultTable({
     return rows
   }, [data.columns, data.rows, search, sortCol, sortDir])
 
+  const { openerFor, viewerProps } = useImageViewer(filteredRows, configByName)
+
   const pagedRows = filteredRows.slice(page * pageSize, (page + 1) * pageSize)
   const totalPages = Math.ceil(filteredRows.length / pageSize)
 
@@ -177,6 +181,7 @@ export function QueryResultTable({
                     row={row}
                     columnType={col.type}
                     config={configByName.get(col.name)}
+                    onOpenImage={openerFor(col.name, page * pageSize + i)}
                   />
                 ))}
               </TableRow>
@@ -197,6 +202,7 @@ export function QueryResultTable({
           </Button>
         </div>
       )}
+      <ImageViewer {...viewerProps} />
     </div>
   )
 }

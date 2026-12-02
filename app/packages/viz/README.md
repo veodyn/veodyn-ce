@@ -201,6 +201,7 @@ is a breaking change.
 | `legend`, `legend-item` | Chart legends, and the heatmap scale. |
 | `chart` | The frame around line, area, bar, pie and scatter charts. |
 | `table`, `table-toolbar`, `table-head`, `table-row`, `table-cell`, `pagination` | The table visualization. |
+| `image-viewer` | The enlarged view an image column opens on click. |
 | `counter`, `counter-value`, `counter-label`, `counter-trend` | The counter, and a table whose result is a single number. |
 | `map` | The point map and the choropleth. |
 | `map-popup` | A point map marker's popup. |
