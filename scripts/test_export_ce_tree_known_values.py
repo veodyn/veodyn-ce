@@ -13,6 +13,7 @@ COPIED = (
     "export-ce-tree.py",
     "public_tree_forbidden_paths.py",
     "public_tree_forbidden_documents.py",
+    "public_tree_forbidden_private.py",
     "known_values.py",
     "known_values_git.py",
     "known_values_gate.py",

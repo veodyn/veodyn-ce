@@ -34,6 +34,13 @@ DIVERGENT_PATHS = (
         "`git add` for every new spec written in this repository, and the two copies therefore "
         "state opposite and correct things about the tree each one sits in.",
     ),
+    (
+        "scripts/public_tree_forbidden_private.py",
+        "Deploy-only paths whose names alone would describe deployment-side tooling. "
+        "public_tree_forbidden_paths.py loads them into FORBIDDEN_PATHS and enforces them like "
+        "its own entries. The deploy copy lists them; the community tree has no such paths, so "
+        "its copy is empty.",
+    ),
 )
 
 COMMUNITY_ONLY_PATHS = (

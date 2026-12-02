@@ -10,6 +10,7 @@ def _sibling(name):
 
 
 INTERNAL_DOCUMENTS = _sibling("public_tree_forbidden_documents").INTERNAL_DOCUMENTS
+PRIVATE_PATHS = _sibling("public_tree_forbidden_private").PRIVATE_PATHS
 
 FORBIDDEN_PATHS = (
     (
@@ -140,6 +141,7 @@ FORBIDDEN_PATHS = (
         "commit db9e3e4 carried five of them into an already-public repository on 2026-08-14 "
         "while check-public-tree passed, having been told to skip them.",
     ),
+    *PRIVATE_PATHS,
 )
 
 DEFERRED_PATHS = ()
