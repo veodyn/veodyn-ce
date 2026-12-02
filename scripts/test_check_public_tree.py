@@ -18,6 +18,7 @@ def _load(path, name):
 
 checker = _load(SCRIPTS_DIR / "check-public-tree.py", "check_public_tree_under_test")
 manifest = _load(SCRIPTS_DIR / "public_tree_forbidden_paths.py", "public_tree_forbidden_paths_under_test")
+private = _load(SCRIPTS_DIR / "public_tree_forbidden_private.py", "public_tree_forbidden_private_under_test")
 
 PHASE_3_DELETIONS = (
     "helm/envs/secrets",
@@ -185,6 +186,12 @@ class TestManifest(unittest.TestCase):
             with self.subTest(entry=entry):
                 self.assertTrue(entry)
                 self.assertTrue(reason.strip())
+
+    def test_every_private_entry_is_forbidden(self):
+        forbidden = {entry for entry, _ in manifest.FORBIDDEN_PATHS}
+        for entry, _reason in private.PRIVATE_PATHS:
+            with self.subTest(entry=entry):
+                self.assertIn(entry, forbidden)
 
     def test_no_path_is_both_forbidden_and_deferred(self):
         forbidden = {entry for entry, _ in manifest.FORBIDDEN_PATHS}
