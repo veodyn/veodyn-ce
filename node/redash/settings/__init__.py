@@ -222,6 +222,7 @@ default_query_runners = [
     "redash.query_runner.azure_kusto",
     "redash.query_runner.excel",
     "redash.query_runner.csv",
+    "redash.query_runner.google_analytics4",
     "redash.query_runner.oracle",
     "redash.query_runner.duckdb",
     "redash.query_runner.metrocloudalliance",
