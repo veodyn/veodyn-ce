@@ -27,6 +27,7 @@ gbfs
 geotab
 go511
 gofs
+google_analytics4
 google_spreadsheets
 gtfs_realtime
 gtfs_static
