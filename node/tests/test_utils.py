@@ -1,4 +1,3 @@
-from collections import namedtuple
 from unittest import TestCase
 
 import pytest
@@ -13,7 +12,6 @@ from redash.query_runner import (
     TYPE_STRING,
 )
 from redash.utils import (
-    build_url,
     collect_parameters_from_request,
     filter_none,
     generate_token,
@@ -22,8 +20,6 @@ from redash.utils import (
 )
 from redash.utils.pandas import pandas_installed
 
-DummyRequest = namedtuple("DummyRequest", ["host", "scheme"])
-
 skip_condition = pytest.mark.skipif(not pandas_installed, reason="pandas is not installed")
 
 if pandas_installed:
@@ -31,44 +27,6 @@ if pandas_installed:
     import pandas as pd
 
     from redash.utils.pandas import get_column_types_from_dataframe, pandas_to_result
-
-
-class TestBuildUrl(TestCase):
-    def test_simple_case(self):
-        self.assertEqual(
-            "http://example.com/test",
-            build_url(DummyRequest("", "http"), "example.com", "/test"),
-        )
-
-    def test_uses_current_request_port(self):
-        self.assertEqual(
-            "http://example.com:5000/test",
-            build_url(DummyRequest("example.com:5000", "http"), "example.com", "/test"),
-        )
-
-    def test_uses_current_request_schema(self):
-        self.assertEqual(
-            "https://example.com/test",
-            build_url(DummyRequest("example.com", "https"), "example.com", "/test"),
-        )
-
-    def test_skips_port_for_default_ports(self):
-        self.assertEqual(
-            "https://example.com/test",
-            build_url(DummyRequest("example.com:443", "https"), "example.com", "/test"),
-        )
-        self.assertEqual(
-            "http://example.com/test",
-            build_url(DummyRequest("example.com:80", "http"), "example.com", "/test"),
-        )
-        self.assertEqual(
-            "https://example.com:80/test",
-            build_url(DummyRequest("example.com:80", "https"), "example.com", "/test"),
-        )
-        self.assertEqual(
-            "http://example.com:443/test",
-            build_url(DummyRequest("example.com:443", "http"), "example.com", "/test"),
-        )
 
 
 class TestCollectParametersFromRequest(TestCase):

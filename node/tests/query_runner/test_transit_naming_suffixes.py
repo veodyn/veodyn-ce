@@ -5,12 +5,13 @@ from redash.transit_naming import provenance
 from redash.transit_naming.profile_loader import CORE_PROFILE_DIR, build_profile_set
 from redash.transit_naming.stop_rows import stop_row
 from redash.transit_naming.stops import name_stop
-from redash.transit_naming.suffixes import build_index, donor_entries, name_stops
+from redash.transit_naming.suffixes import build_index, donor_entries
 from tests.query_runner.transit_naming_fixtures import (
     MT_STOPS,
     MT_YAML,
     mca_stop,
     metro_suffix_profiles,
+    name_stops,
 )
 
 PROFILE = metro_suffix_profiles().for_carrier("MT", "Metro")
@@ -32,8 +33,7 @@ def stop(stop_id, raw, meters_north, on="", cross="", east_m=0, **kwargs):
 
 
 def named(stops):
-    index = build_index(stops, PROFILE)
-    return {s["stop_id"]: name for s, name in zip(stops, name_stops(stops, PROFILE, index))}
+    return {s["stop_id"]: name for s, name in zip(stops, name_stops(stops, PROFILE))}
 
 
 class TestDonors(TestCase):
@@ -229,7 +229,7 @@ class TestRules(TestCase):
             stop("a", "Elmwood/10th", 0, "Elmwood Blvd", "10th St"),
             stop("b", "Elmwood/10th", 100, "Elmwood", "10th"),
         ]
-        results = name_stops(stops, plain, build_index(stops, plain))
+        results = name_stops(stops, plain)
         self.assertEqual([r.public_name for r in results], ["Elmwood Bl/10th St", "Elmwood/10th"])
         self.assertEqual([r.suffix_completion for r in results], ["", ""])
 
@@ -299,5 +299,5 @@ class TestRows(TestCase):
         self.assertEqual((plain["original_public_name"], plain["suffix_completion"]), ("Elmwood Bl/10th St", ""))
 
     def test_the_shared_fixture_stops_are_unchanged_by_completion(self):
-        for item, result in zip(MT_STOPS, name_stops(MT_STOPS, PROFILE, build_index(MT_STOPS, PROFILE))):
+        for item, result in zip(MT_STOPS, name_stops(MT_STOPS, PROFILE)):
             self.assertEqual(result.original_public_name or result.public_name, name_stop(item, PROFILE).public_name)

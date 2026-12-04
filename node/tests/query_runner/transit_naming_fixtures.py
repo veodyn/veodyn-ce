@@ -1,6 +1,7 @@
 import os
 
 from redash.transit_naming.profile_loader import CORE_PROFILE_DIR, build_profile_set
+from redash.transit_naming.suffixes import CarrierIndexes
 
 MT_YAML = """carrier_code: MT
 carrier_display_name: Metro
@@ -133,6 +134,11 @@ MT_ROUTES = [
     mca_route("MT261", "260", 214, 1175),
 ]
 BU_ROUTES = [mca_route("BUORA", "ORA", 5, 900, route_name="", carrier="BU")]
+
+
+def name_stops(stops, profile):
+    indexes = CarrierIndexes("test", None, lambda carrier: stops)
+    return [indexes.name(stop, profile) for stop in stops]
 
 
 def mca_stop(stop_id, name, lat, lng, on="", cross="", modes="BUS", direction="", predictions=1):

@@ -187,10 +187,6 @@ def complete_name(stop, name, profile, index):
     )
 
 
-def name_stops(stops, profile, index):
-    return [complete_name(stop, name_stop(stop, profile), profile, index) for stop in stops]
-
-
 def _cached(key):
     try:
         from redash import redis_connection

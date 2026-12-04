@@ -2,7 +2,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from redash.query_runner.tods import TODS
-from redash.query_runner.tods_merge import merge_supplement
+from redash.query_runner.tods_merge import SupplementIndex
 from tests.query_runner.gtfs_realtime_fixtures import fake_response
 from tests.query_runner.gtfs_static_fixtures import (
     ROUTES,
@@ -180,9 +180,14 @@ class TestMergedReads(TestCase):
         self.assertTrue(all(call.kwargs["timeout"] == 7 for call in get.call_args_list))
 
 
+def merged_with_supplement(table, base_header, base_rows, supplement_header, supplement_rows):
+    index = SupplementIndex(table, base_header, supplement_header, supplement_rows)
+    return index.header, list(index.merge(base_rows))
+
+
 class TestMergeRules(TestCase):
     def test_a_blank_supplement_value_keeps_the_base_value(self):
-        header, rows = merge_supplement(
+        header, rows = merged_with_supplement(
             "stops",
             ["stop_id", "stop_name"],
             [{"stop_id": "S1", "stop_name": "Union"}],
@@ -193,7 +198,7 @@ class TestMergeRules(TestCase):
         self.assertEqual(rows, [{"stop_id": "S1", "stop_name": "Union", "TODS_location_type": "garage"}])
 
     def test_a_delete_row_carrying_other_values_still_deletes(self):
-        _header, rows = merge_supplement(
+        _header, rows = merged_with_supplement(
             "stops",
             ["stop_id", "stop_name"],
             [{"stop_id": "S1", "stop_name": "Union"}, {"stop_id": "S2", "stop_name": "7th"}],
@@ -203,7 +208,7 @@ class TestMergeRules(TestCase):
         self.assertEqual([row["stop_id"] for row in rows], ["S2"])
 
     def test_a_delete_of_an_unknown_key_is_ignored(self):
-        _header, rows = merge_supplement(
+        _header, rows = merged_with_supplement(
             "routes",
             ["route_id"],
             [{"route_id": "12"}],
@@ -214,5 +219,5 @@ class TestMergeRules(TestCase):
 
     def test_a_supplement_missing_its_key_column_is_refused(self):
         with self.assertRaises(ValueError) as caught:
-            merge_supplement("stop_times", ["trip_id", "stop_sequence"], [], ["trip_id", "arrival_time"], [])
+            merged_with_supplement("stop_times", ["trip_id", "stop_sequence"], [], ["trip_id", "arrival_time"], [])
         self.assertIn("stop_sequence", str(caught.exception))

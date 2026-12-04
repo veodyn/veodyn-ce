@@ -176,4 +176,4 @@ FORMAT JSON""",
         self.assertRegex(session_id, r"redash_[a-f0-9]+")
 
         if expected_id:
-            self.assertEqual(kwargs["params"]["session_id"], session_id)
+            self.assertEqual(session_id, expected_id)

@@ -131,16 +131,6 @@ def mustache_render_escape(template, context=None, **kwargs):
     return renderer.render(template, context, **kwargs)
 
 
-def build_url(request, host, path):
-    parts = request.host.split(":")
-    if len(parts) > 1:
-        port = parts[1]
-        if (port, request.scheme) not in (("80", "http"), ("443", "https")):
-            host = "{}:{}".format(host, port)
-
-    return "{}://{}{}".format(request.scheme, host, path)
-
-
 class UnicodeWriter:
     def __init__(self, f, dialect=csv.excel, encoding=WRITER_ENCODING, **kwds):
         self.queue = io.StringIO()

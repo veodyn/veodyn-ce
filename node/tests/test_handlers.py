@@ -6,18 +6,6 @@ from redash import models, settings
 from tests import BaseTestCase, authenticated_user
 
 
-class AuthenticationTestMixin:
-    def test_returns_404_when_not_unauthenticated(self):
-        for path in self.paths:
-            rv = self.client.get(path)
-            self.assertEqual(404, rv.status_code)
-
-    def test_returns_content_when_authenticated(self):
-        for path in self.paths:
-            rv = self.make_request("get", path, is_json=False)
-            self.assertEqual(200, rv.status_code)
-
-
 class TestAuthentication(BaseTestCase):
     def test_responds_with_success_for_signed_in_user(self):
         with self.client as c:
@@ -61,12 +49,6 @@ class StatusTest(BaseTestCase):
     def test_redirects_non_authenticated_user(self):
         rv = self.client.get("/status.json")
         self.assertEqual(rv.status_code, 302)
-
-
-class JobAPITest(BaseTestCase, AuthenticationTestMixin):
-    def setUp(self):
-        self.paths = []
-        super(JobAPITest, self).setUp()
 
 
 class TestLogin(BaseTestCase):

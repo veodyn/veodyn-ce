@@ -4,8 +4,8 @@ from unittest import TestCase
 
 from redash.transit_naming.profile_loader import CORE_PROFILE_DIR, build_profile_set
 from redash.transit_naming.profiles import ProfileError
-from redash.transit_naming.suffixes import CarrierIndexes, build_index, name_stops
-from tests.query_runner.transit_naming_fixtures import MT_YAML, mca_stop
+from redash.transit_naming.suffixes import CarrierIndexes
+from tests.query_runner.transit_naming_fixtures import MT_YAML, mca_stop, name_stops
 
 LAT = 33.8
 LNG = -117.9
@@ -51,7 +51,7 @@ def stop(stop_id, raw, north_m=0, east_m=0):
 def complete(raw, streets, option=STREETS_OPTION, **where):
     profile = profiles(streets, option).for_carrier("MT", "Metro")
     stops = [stop("1", raw, **where)]
-    return name_stops(stops, profile, build_index(stops, profile))[0]
+    return name_stops(stops, profile)[0]
 
 
 class TestStreetReference(TestCase):
@@ -91,27 +91,27 @@ class TestStreetReference(TestCase):
     def test_the_reference_is_tried_before_the_stop_donors(self):
         stops = [stop("1", "HASTER-ORANGEWOOD"), stop("2", "Haster Way-Orangewood Avenue", north_m=20)]
         profile = profiles(CROSSING, BOTH_OPTIONS).for_carrier("MT", "Metro")
-        name = name_stops(stops, profile, build_index(stops, profile))[0]
+        name = name_stops(stops, profile)[0]
         self.assertEqual((name.public_name, name.suffix_completion), ("Haster St/Orangewood Av", "street_reference"))
 
     def test_the_stop_donors_fill_what_the_reference_cannot(self):
         stops = [stop("1", "HASTER-ORANGEWOOD"), stop("2", "Haster Way-Orangewood Avenue", north_m=20)]
         profile = profiles([east_west("Orangewood Avenue", 30)], BOTH_OPTIONS).for_carrier("MT", "Metro")
-        name = name_stops(stops, profile, build_index(stops, profile))[0]
+        name = name_stops(stops, profile)[0]
         self.assertEqual(name.public_name, "Haster Way/Orangewood Av")
 
     def test_the_stop_donors_settle_a_reference_conflict_among_its_candidates(self):
         streets = CROSSING + [east_west("Orangewood Street", 70)]
         stops = [stop("1", "HASTER-ORANGEWOOD"), stop("2", "Haster Way-Orangewood Street", north_m=20)]
         profile = profiles(streets, BOTH_OPTIONS).for_carrier("MT", "Metro")
-        name = name_stops(stops, profile, build_index(stops, profile))[0]
+        name = name_stops(stops, profile)[0]
         self.assertEqual(name.public_name, "Haster St/Orangewood St")
 
     def test_a_donor_suffix_the_reference_did_not_find_is_not_used_in_a_conflict(self):
         streets = CROSSING + [east_west("Orangewood Street", 70)]
         stops = [stop("1", "HASTER-ORANGEWOOD"), stop("2", "Haster Way-Orangewood Drive", north_m=20)]
         profile = profiles(streets, BOTH_OPTIONS).for_carrier("MT", "Metro")
-        name = name_stops(stops, profile, build_index(stops, profile))[0]
+        name = name_stops(stops, profile)[0]
         self.assertEqual(name.public_name, "Haster St/Orangewood")
 
     def test_a_reference_alone_needs_no_stop_load(self):

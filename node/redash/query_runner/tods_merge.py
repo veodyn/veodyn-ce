@@ -73,9 +73,3 @@ class SupplementIndex:
         for key, patch in self.patches.items():
             if key not in seen and not _is_delete(patch):
                 yield {field: value for field, value in patch.items() if field != DELETE_FIELD}
-
-
-def merge_supplement(table, base_header, base_rows, supplement_header, supplement_rows):
-    index = SupplementIndex(table, base_header, supplement_header, supplement_rows)
-    rows = [{field: row.get(field) or "" for field in index.header} for row in index.merge(base_rows)]
-    return index.header, rows

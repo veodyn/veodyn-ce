@@ -217,7 +217,7 @@ class TestPrometheus(TestCase):
         prometheus = Prometheus({"url": "url"})
         prometheus_kwargs = {"verify": True, "cert": ()}
 
-        requests_get_mock.get.return_value = mock.Mock(ok=True)
+        requests_get_mock.return_value = mock.Mock(ok=True)
 
         connected = prometheus.test_connection()
 
