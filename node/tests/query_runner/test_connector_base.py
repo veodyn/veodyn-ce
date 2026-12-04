@@ -1,6 +1,9 @@
 import json
 from unittest import TestCase
 from unittest.mock import patch
+from urllib.parse import quote, quote_plus
+
+import requests
 
 from redash.query_runner import TYPE_FLOAT, TYPE_INTEGER, TYPE_STRING
 from redash.query_runner.connector_base import (
@@ -103,6 +106,25 @@ class FakeRunner(BaseResourceRunner):
         return extract_records(raw), raw
 
 
+class SecretRunner(FakeRunner):
+    @classmethod
+    def configuration_schema(cls):
+        return {"type": "object", "properties": {"api_key": {"type": "string"}}, "secret": ["api_key"]}
+
+    def _fetch(self, resource, params):
+        response = requests.Response()
+        response.status_code = 403
+        response.reason = "Forbidden"
+        response.url = (
+            requests.Request(
+                "GET", "https://upstream.example/things", params={"api_key": self.configuration["api_key"]}
+            )
+            .prepare()
+            .url
+        )
+        response.raise_for_status()
+
+
 class TestSyntax(TestCase):
     def test_base_runner_reports_json(self):
         self.assertEqual(FakeRunner({}).syntax, "json")
@@ -128,6 +150,15 @@ class TestBaseResourceRunner(TestCase):
         data, error = runner.run_query("nope", None)
         self.assertIsNone(data)
         self.assertIn("Invalid query JSON", error)
+
+    def test_a_failed_request_names_its_status_without_the_configured_secret(self):
+        secret = "k/y+z ok"
+        runner = SecretRunner({"api_key": secret})
+        data, error = runner.run_query('{"resource": "things"}', None)
+        self.assertIsNone(data)
+        self.assertIn("403", error)
+        for form in (secret, quote(secret, safe=""), quote_plus(secret)):
+            self.assertNotIn(form, error)
 
     def test_fetch_error_is_returned(self):
         runner = FakeRunner({})

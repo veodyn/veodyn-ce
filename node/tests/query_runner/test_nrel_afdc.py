@@ -1,6 +1,8 @@
 from unittest import TestCase
 from unittest.mock import Mock, patch
 
+import requests
+
 from redash.query_runner.nrel_afdc import NrelAfdc, station_row
 
 STATION = {
@@ -84,10 +86,19 @@ class TestNrelAfdc(TestCase):
         self.assertIsNotNone(error)
 
     def test_never_puts_the_key_in_an_error(self):
-        with patch("redash.query_runner.nrel_afdc.requests.get", side_effect=RuntimeError("boom")):
-            data, error = self.runner.run_query('{"resource": "stations"}', None)
+        def refused(url, params=None, headers=None, timeout=None):
+            answer = requests.Response()
+            answer.status_code = 403
+            answer.reason = "Forbidden"
+            answer.url = requests.Request("GET", url, params=params).prepare().url
+            return answer
+
+        runner = NrelAfdc({"api_key": "nrel-secret-key"})
+        with patch("redash.query_runner.nrel_afdc.requests.get", side_effect=refused):
+            data, error = runner.run_query('{"resource": "stations"}', None)
         self.assertIsNone(data)
-        self.assertNotIn("api_key=k", error)
+        self.assertIn("403", error)
+        self.assertNotIn("nrel-secret-key", error)
 
     def test_station_row_projects_the_declared_columns_only(self):
         row = station_row({**STATION, "ev_connector_types": None})

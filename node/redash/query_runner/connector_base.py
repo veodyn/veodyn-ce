@@ -2,6 +2,7 @@ import json
 import logging
 import time
 from datetime import date, datetime
+from urllib.parse import quote, quote_plus
 
 from redash import __version__
 from redash.query_runner import (
@@ -15,6 +16,15 @@ from redash.query_runner.connector_validation import parse_object_query
 logger = logging.getLogger(__name__)
 
 REQUEST_HEADERS = {"User-Agent": "Redash/{} (Veodyn connectors)".format(__version__.split("-")[0])}
+
+REDACTED = "[redacted]"
+
+
+def without_secrets(message, secrets):
+    forms = {form for secret in secrets for form in (secret, quote(secret, safe=""), quote_plus(secret))}
+    for form in sorted(forms, key=len, reverse=True):
+        message = message.replace(form, REDACTED)
+    return message
 
 
 def infer_type(value):
@@ -163,6 +173,11 @@ class BaseResourceRunner(RedisPublisherMixin, BaseQueryRunner):
     def _fetch(self, resource, params):
         raise NotImplementedError
 
+    def _secret_values(self):
+        names = self.configuration_schema().get("secret", [])
+        values = (self.configuration.get(name) for name in names)
+        return [value for value in values if isinstance(value, str) and value]
+
     def run_query(self, query, user):
         config, params, error = parse_object_query(query)
         if error:
@@ -176,7 +191,7 @@ class BaseResourceRunner(RedisPublisherMixin, BaseQueryRunner):
         try:
             records, raw = self._fetch(resource, params)
         except Exception as e:
-            return None, f"{self.name()} request failed: {e}"
+            return None, without_secrets(f"{self.name()} request failed: {e}", self._secret_values())
 
         pubsub_channel = config.get("pubsub_channel", "")
         if pubsub_channel:
