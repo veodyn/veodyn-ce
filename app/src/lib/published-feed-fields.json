@@ -1,0 +1,28 @@
+{
+  "gtfs-rt": {
+    "vehicle_positions": {
+      "required": ["vehicle_id", "latitude", "longitude"],
+      "optional": ["trip_id", "route_id", "bearing", "speed", "timestamp"]
+    }
+  },
+  "gbfs": {
+    "stations": {
+      "required": [
+        "station_id",
+        "name",
+        "lat",
+        "lon",
+        "num_vehicles_available",
+        "is_installed",
+        "is_renting",
+        "is_returning",
+        "last_reported"
+      ],
+      "optional": ["num_docks_available", "capacity", "address"]
+    },
+    "vehicles": {
+      "required": ["vehicle_id", "lat", "lon", "is_reserved", "is_disabled", "last_reported"],
+      "optional": ["current_range_meters"]
+    }
+  }
+}

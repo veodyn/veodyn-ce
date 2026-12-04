@@ -9,7 +9,6 @@ BASELINE = {
     "api/tests/test_migration_ownership.py": 1,
     "api/tests/test_migration_upgrade.py": 5,
     "api/tests/test_registry_providers.py": 5,
-    "api/tests/test_viz_options.py": 3,
     "api/veodyn_api/models/publish_attempt.py": 1,
     "api/veodyn_api/services/capture_expectations.py": 1,
     "api/veodyn_api/services/connector_registry.py": 1,
@@ -122,6 +121,6 @@ BASELINE = {
     "validator/validator_service/archive_limits.py": 1,
 }
 
-FILES_WITH_COMMENTS = 121
-COMMENT_LINES = 168
-FILES_SCANNED = 2941
+FILES_WITH_COMMENTS = 120
+COMMENT_LINES = 165
+FILES_SCANNED = 2942

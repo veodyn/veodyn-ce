@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 
 from veodyn_api.services import gbfs_validation
-from veodyn_api.services.gbfs_serializer import serialize_gbfs, serialize_gbfs_stations
+from veodyn_api.services.gbfs_serializer import serialize_gbfs
 from veodyn_api.services.gbfs_validation import discovery_for_validation, validate_gbfs_files
 from veodyn_api.services.published_feed_validator import ValidatorUnavailable
 
@@ -47,7 +47,8 @@ VEHICLE_ROW = {"vid": "v1", "y": 34.05, "x": -118.24, "res": 0, "dis": 0, "seen"
 
 
 def _files(version: str = "2.3", system: dict[str, str] = SYSTEM_23) -> dict[str, Any]:
-    return serialize_gbfs_stations(
+    return serialize_gbfs(
+        "stations",
         [ROW],
         COLUMN_MAP,
         system,

@@ -163,10 +163,6 @@ def viz_choice(value: object) -> str:
     return DEFAULT_CHOICE_ID
 
 
-def viz_type_for(choice_id: str) -> str:
-    return CHOICE_TYPE.get(choice_id, "TABLE")
-
-
 def choice_id_for(viz_type: str, options: dict[str, object] | None = None) -> str:
     wanted = (viz_type or "").strip().upper()
     if wanted == CHOICE_TYPE["chart-line"]:

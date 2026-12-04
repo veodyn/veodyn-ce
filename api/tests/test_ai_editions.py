@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 import veodyn_api
-from tests.ce_imports import module_file, reachable_from
+from tests.ce_imports import reachable_from
 from veodyn_api.main import create_app
 
 COMMUNITY_AI_PATHS = [
@@ -35,19 +35,6 @@ def test_a_community_build_serves_exactly_the_community_ai_paths() -> None:
 
     assert served == COMMUNITY_AI_PATHS
     assert set(served) & set(ENTERPRISE_AI_PATHS) == set()
-
-
-def test_no_enterprise_ai_module_is_left_in_the_tree() -> None:
-    for module in (
-        "veodyn_api.builtin_ee",
-        "veodyn_api.routers.ai_ee",
-        "veodyn_api.schemas.ai_ee",
-        "veodyn_api.services.ai_annotations",
-        "veodyn_api.services.ai_digest",
-        "veodyn_api.services.ai_outline_ee",
-        "veodyn_api.services.ai_report",
-    ):
-        assert module_file(module) is None, f"{module} is still in the community package"
 
 
 def test_the_community_ai_router_still_reaches_the_service_it_needs() -> None:

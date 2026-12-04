@@ -1,18 +1,16 @@
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.feed_field_vocabulary import offered, required
 from veodyn_api.services.gbfs_serializer import (
     REQUIRED_FIELDS,
     SUPPORTED_FIELDS,
     SUPPORTED_VERSIONS,
-    serialize_gbfs_stations,
+    serialize_gbfs,
 )
 from veodyn_api.services.gtfs_rt_serializer import SerializationError
-
-VOCABULARY = json.loads((Path(__file__).parent / "gbfs_field_vocabulary.json").read_text())
 
 COLUMN_MAP = {
     "station_id": "sid",
@@ -46,7 +44,8 @@ def _serialize(
     system: dict[str, str] = SYSTEM_23,
     rows: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    return serialize_gbfs_stations(
+    return serialize_gbfs(
+        "stations",
         rows if rows is not None else [ROW],
         COLUMN_MAP,
         system,
@@ -112,8 +111,8 @@ def test_refusals_name_row_and_field() -> None:
     with pytest.raises(SerializationError, match="station_id"):
         _serialize(rows=[ROW, dict(ROW)])
     with pytest.raises(SerializationError, match="required"):
-        serialize_gbfs_stations(
-            [ROW], {"station_id": "sid"}, SYSTEM_23, "2.3", slug="s", origin="https://x", feed_timestamp=1
+        serialize_gbfs(
+            "stations", [ROW], {"station_id": "sid"}, SYSTEM_23, "2.3", slug="s", origin="https://x", feed_timestamp=1
         )
 
 
@@ -133,8 +132,8 @@ def test_a_value_that_cannot_honestly_become_its_field_is_refused() -> None:
 
 def test_a_feed_timestamp_out_of_range_is_refused_not_crashed() -> None:
     with pytest.raises(SerializationError, match="feed_timestamp"):
-        serialize_gbfs_stations(
-            [ROW], COLUMN_MAP, SYSTEM_23, "2.3", slug="s", origin="https://x", feed_timestamp=10**18
+        serialize_gbfs(
+            "stations", [ROW], COLUMN_MAP, SYSTEM_23, "2.3", slug="s", origin="https://x", feed_timestamp=10**18
         )
 
 
@@ -142,10 +141,9 @@ def test_a_clean_feed_is_serializable_as_real_json() -> None:
     assert "NaN" not in json.dumps(_serialize())
 
 
-def test_the_required_fields_are_the_ones_the_frontend_marks_required() -> None:
-    assert sorted(REQUIRED_FIELDS["stations"]) == sorted(VOCABULARY["stations"]["required"])
+def test_the_required_fields_are_the_ones_the_app_marks_required() -> None:
+    assert sorted(REQUIRED_FIELDS["stations"]) == sorted(required("gbfs", "stations"))
 
 
-def test_the_supported_fields_are_the_ones_the_frontend_offers() -> None:
-    offered = VOCABULARY["stations"]["required"] + VOCABULARY["stations"]["optional"]
-    assert sorted(SUPPORTED_FIELDS["stations"]) == sorted(offered)
+def test_the_supported_fields_are_the_ones_the_app_offers() -> None:
+    assert sorted(SUPPORTED_FIELDS["stations"]) == sorted(offered("gbfs", "stations"))

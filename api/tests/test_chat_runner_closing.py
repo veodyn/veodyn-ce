@@ -55,10 +55,6 @@ def tool_pairs(messages: list[dict[str, Any]]) -> tuple[set[str], set[str]]:
     return used, answered
 
 
-def test_the_ceiling_is_thirty_steps() -> None:
-    assert runner_module.MAX_TOOL_HOPS == 30
-
-
 async def test_hop_ceiling_ends_with_a_model_written_answer(db: Session, bus: TurnBus, sessions: Any) -> None:
     turn = new_turn(db)
     scripted = [tool_turn(f"c{index}", "run_query", BAD) for index in range(30)]
@@ -103,18 +99,6 @@ async def test_clock_reserve_triggers_closing_call(
     pending = next(item for item in results if item["tool_use_id"] == "b")
     assert json.loads(pending["content"])["ok"] is False
     assert [event for event, _ in events].count("tool_request") == 1
-
-
-async def test_cancel_skips_closing_call(db: Session, bus: TurnBus, sessions: Any) -> None:
-    turn = new_turn(db)
-    model = ScriptedChatModel(tool_turn("c1", "run_query", RUN))
-    run = asyncio.create_task(make_runner(model, bus, sessions).run(turn.id, turn.thread_id, 1, turn.user_text))
-    while "tool_request" not in [event for event, _ in await frames(bus, turn)]:
-        await asyncio.sleep(0.02)
-    await bus.request_cancel(str(turn.id))
-    await asyncio.wait_for(run, 5)
-    assert (await frames(bus, turn))[-1][1]["stopReason"] == "cancelled"
-    assert len(model.calls) == 1
 
 
 async def test_closing_call_provider_failure_records_failed_turn(

@@ -196,11 +196,8 @@
     "services/redash_lookups.py",
     "services/redash_payload.py",
     "services/redash_query_writes.py",
-    "services/result_shape.py",
     "services/tag_rules.py",
     "services/tags.py",
-    "services/viz_binding.py",
-    "services/viz_options.py",
     "settings.py",
     "telemetry.py"
   ]

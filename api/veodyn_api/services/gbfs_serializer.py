@@ -238,15 +238,3 @@ def serialize_gbfs(
     for name, payload in data.items():
         files[name] = wrap(payload)
     return files
-
-
-def serialize_gbfs_stations(
-    rows: list[dict[str, Any]],
-    column_map: dict[str, str],
-    system_info: dict[str, str],
-    version: str,
-    slug: str,
-    origin: str,
-    feed_timestamp: int,
-) -> dict[str, Any]:
-    return serialize_gbfs("stations", rows, column_map, system_info, version, slug, origin, feed_timestamp)

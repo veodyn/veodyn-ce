@@ -2,6 +2,7 @@ import logging
 
 import pytest
 
+from veodyn_api.schemas.public_viz_options import PUBLIC_VIZ_OPTIONS
 from veodyn_api.services.ai_viz_choice import _ALIASES, CHOICE_IDS, CHOICE_TYPE, VIZ_RULES, viz_choice
 
 
@@ -52,6 +53,10 @@ def test_every_alias_lands_on_a_shape_this_build_offers() -> None:
 
 def test_every_shape_this_build_offers_has_a_redash_type() -> None:
     assert set(CHOICE_TYPE) == set(CHOICE_IDS)
+
+
+def test_every_redash_type_a_shape_maps_to_is_one_the_options_allowlist_knows() -> None:
+    assert set(CHOICE_TYPE.values()) <= set(PUBLIC_VIZ_OPTIONS)
 
 
 def test_the_guide_covers_every_shape_and_invents_none() -> None:

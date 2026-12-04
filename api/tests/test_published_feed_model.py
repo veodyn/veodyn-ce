@@ -226,3 +226,16 @@ def test_the_migrated_table_accepts_what_the_constraints_permit(migrated_engine:
         ).one()
 
     assert stored == ("last_good", 300, "public")
+
+
+def test_the_migrated_publish_attempt_carries_its_artifact_checks(migrated_engine: Engine) -> None:
+    inspector = inspect(migrated_engine)
+    names = {constraint["name"] for constraint in inspector.get_check_constraints("publish_attempt")}
+    columns = {column["name"]: bool(column["nullable"]) for column in inspector.get_columns("publish_attempt")}
+
+    assert names == {
+        "ck_publish_attempt_decision",
+        "ck_publish_attempt_artifact_matches_decision",
+        "ck_publish_attempt_one_artifact_kind",
+    }
+    assert columns["feed_files"] is True

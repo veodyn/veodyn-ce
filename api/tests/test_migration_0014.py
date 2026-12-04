@@ -69,27 +69,6 @@ def _attempt(**overrides: Any) -> PublishAttempt:
     return PublishAttempt(**fields)
 
 
-def test_static_gtfs_ref_is_nullable_and_gated_by_standard() -> None:
-    names = {constraint.name for constraint in PublishedFeed.__table__.constraints}
-
-    assert PublishedFeed.__table__.c.static_gtfs_ref.nullable is True
-    assert "ck_published_feed_static_ref_matches_standard" in names
-    assert "ck_published_feed_system_info_matches_standard" in names
-
-
-def test_system_info_column_exists_and_is_nullable() -> None:
-    assert PublishedFeed.__table__.c.system_info.nullable is True
-
-
-def test_attempt_artifact_checks_cover_both_kinds() -> None:
-    names = {constraint.name for constraint in PublishAttempt.__table__.constraints}
-
-    assert "ck_publish_attempt_artifact_matches_decision" in names
-    assert "ck_publish_attempt_one_artifact_kind" in names
-    assert "ck_publish_attempt_bytes_match_decision" not in names
-    assert PublishAttempt.__table__.c.feed_files.nullable is True
-
-
 def test_a_gbfs_binding_without_system_info_is_refused(db: Session) -> None:
     db.add(_gbfs_binding(system_info=None))
     with pytest.raises(IntegrityError):

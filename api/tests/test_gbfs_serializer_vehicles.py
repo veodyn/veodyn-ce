@@ -1,9 +1,9 @@
 import json
-from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tests.feed_field_vocabulary import offered, required
 from veodyn_api.services.gbfs_serializer import (
     REQUIRED_FIELDS,
     SUPPORTED_FIELDS,
@@ -11,8 +11,6 @@ from veodyn_api.services.gbfs_serializer import (
     serialize_gbfs,
 )
 from veodyn_api.services.gtfs_rt_serializer import SerializationError
-
-VOCABULARY = json.loads((Path(__file__).parent / "gbfs_field_vocabulary.json").read_text())
 
 COLUMN_MAP = {
     "vehicle_id": "vid",
@@ -156,10 +154,9 @@ def test_a_clean_vehicles_feed_is_serializable_as_real_json() -> None:
     assert "NaN" not in json.dumps(_serialize(version="3.0"))
 
 
-def test_the_required_fields_are_the_ones_the_frontend_marks_required() -> None:
-    assert sorted(REQUIRED_FIELDS["vehicles"]) == sorted(VOCABULARY["vehicles"]["required"])
+def test_the_required_fields_are_the_ones_the_app_marks_required() -> None:
+    assert sorted(REQUIRED_FIELDS["vehicles"]) == sorted(required("gbfs", "vehicles"))
 
 
-def test_the_supported_fields_are_the_ones_the_frontend_offers() -> None:
-    offered = VOCABULARY["vehicles"]["required"] + VOCABULARY["vehicles"]["optional"]
-    assert sorted(SUPPORTED_FIELDS["vehicles"]) == sorted(offered)
+def test_the_supported_fields_are_the_ones_the_app_offers() -> None:
+    assert sorted(SUPPORTED_FIELDS["vehicles"]) == sorted(offered("gbfs", "vehicles"))
