@@ -93,7 +93,7 @@ def get_latest_version():
 
 
 def _compare_and_update(latest_version):
-    is_newer = semver.compare(current_version, latest_version) == -1
+    is_newer = semver.Version.parse(current_version).compare(latest_version) == -1
     logging.info("Latest version: %s (newer: %s)", latest_version, is_newer)
 
     if is_newer:
