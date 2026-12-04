@@ -1,3 +1,8 @@
+---
+paths:
+  - "app/**"
+---
+
 # Starter patterns: apply on touch
 
 These apply to **`app/`** only. `node/` keeps its own conventions; leave it

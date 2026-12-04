@@ -8,6 +8,15 @@
     }
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true
+    "superpowers@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(/api/openapi.json)",
+      "Read(/api/veodyn_api/services/chat/help_index.json)",
+      "Read(/**/*.geojson)"
+    ]
   }
 }
