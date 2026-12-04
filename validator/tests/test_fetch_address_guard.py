@@ -64,9 +64,15 @@ def ok(request: httpx.Request) -> httpx.Response:
     ],
 )
 def test_non_global_address_is_refused_without_a_request(tmp_path: Path, address: str) -> None:
+    sent: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return ok(request)
+
     with pytest.raises(StaticFetchError, match="non-public address"):
-        seen = run(tmp_path, "https://agency.example/gtfs.zip", {"agency.example": [address]}, ok)
-        assert seen == []
+        run(tmp_path, "https://agency.example/gtfs.zip", {"agency.example": [address]}, handler)
+    assert sent == []
 
 
 def test_any_non_global_address_among_several_refuses(tmp_path: Path) -> None:

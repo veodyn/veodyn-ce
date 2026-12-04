@@ -150,9 +150,16 @@ class TestExportMode(unittest.TestCase):
             self.assertEqual([matched for _, _, matched in tracked], [[planted]])
 
     def test_export_does_not_narrow_what_the_default_run_checks(self):
-        combined = tuple(manifest.FORBIDDEN_PATHS) + tuple(manifest.DEFERRED_PATHS)
-        for entry in manifest.FORBIDDEN_PATHS:
-            self.assertIn(entry, combined)
+        entry = manifest.FORBIDDEN_PATHS[0][0]
+        planted = f"{entry.rstrip('/')}/planted.md" if entry.endswith("/") else entry
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_repo(Path(tmp), tracked=["README.md", planted])
+
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                code = checker.main(["--export", "--root", str(root)])
+
+            self.assertEqual(code, checker.EXIT_FOUND)
 
     def test_docs_superpowers_is_forbidden_rather_than_deferred(self):
         forbidden = {entry for entry, _ in manifest.FORBIDDEN_PATHS}

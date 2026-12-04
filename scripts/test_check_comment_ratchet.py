@@ -1,7 +1,9 @@
 import importlib.util
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 
@@ -155,11 +157,21 @@ class TestExclusions(unittest.TestCase):
             self.assertTrue(prefix.endswith("/"), prefix)
             self.assertGreater(len(reason), 20, prefix)
 
-    def test_the_excluded_prefixes_are_the_declared_ones(self):
-        self.assertEqual(
-            ratchet.excluded_prefixes(),
-            tuple(prefix for prefix, _ in ratchet.NOT_WRITTEN_BY_HAND),
-        )
+    def test_a_commented_file_under_an_excluded_prefix_is_not_counted(self):
+        excluded_path = ratchet.NOT_WRITTEN_BY_HAND[0][0] + "generated_fixture.py"
+        hand_written_path = "scripts/hand_written_fixture.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            for relative in (excluded_path, hand_written_path):
+                target = Path(tmp) / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("# a comment\nX = 1\n", encoding="utf-8")
+            with mock.patch.object(ratchet, "REPO_ROOT", Path(tmp)), mock.patch.object(
+                ratchet, "tracked_paths", return_value=[excluded_path, hand_written_path]
+            ):
+                counts, seen, _unreadable = ratchet.scan(scanner)
+
+        self.assertEqual(counts, {hand_written_path: 1})
+        self.assertEqual(seen, {hand_written_path})
 
 
 class TestBaselineIsCurrent(unittest.TestCase):

@@ -168,24 +168,6 @@ def test_malformed_gtfs_url_returns_502() -> None:
     assert response.status_code == 502
 
 
-def test_corrupt_archive_still_returns_200_with_system_errors(monkeypatch: pytest.MonkeyPatch) -> None:
-    canned = {
-        "report": {"summary": {"validatorVersion": "0.1.2"}, "notices": []},
-        "systemErrors": {"notices": [{"code": "runtime_exception", "totalNotices": 1, "sampleNotices": []}]},
-    }
-    monkeypatch.setattr(routes, "validate_static_archive", lambda archive_path, *, gtfs_input: canned)
-    client = _client()
-
-    response = client.post(
-        "/validate-static",
-        files={"archive": ("gtfs.zip", b"not a real zip", "application/zip")},
-    )
-
-    assert response.status_code == 200
-    assert response.json() == canned
-    assert response.json()["systemErrors"]["notices"]
-
-
 def test_unopenable_zip_with_invalid_utf8_filename_still_returns_200() -> None:
     client = _client()
 
