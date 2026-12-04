@@ -1,9 +1,12 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import ts from 'typescript'
 
-export const APP_ROOT = process.cwd()
-const SCANNED_ROOTS = ['src', ...readdirSync(join(APP_ROOT, 'packages')).map((pkg) => join('packages', pkg, 'src'))]
+const APP_ROOT = process.cwd()
+const PACKAGE_SOURCE_ROOTS = readdirSync(join(APP_ROOT, 'packages'))
+  .map((pkg) => join('packages', pkg, 'src'))
+  .filter((root) => existsSync(join(APP_ROOT, root)) && statSync(join(APP_ROOT, root)).isDirectory())
+const SCANNED_ROOTS = ['src', ...PACKAGE_SOURCE_ROOTS]
 const SOURCE_FILE = /\.(?:ts|tsx|mts)$/
 const NOT_RUNTIME_SOURCE = /\.(?:test|spec)\.|\.d\.ts$/
 
