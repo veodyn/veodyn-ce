@@ -72,6 +72,12 @@ const config: Config = {
     colorMode: {
       respectPrefersColorScheme: true,
     },
+    mermaid: {
+      options: {
+        layout: 'dagre',
+        flowchart: { curve: 'basis' },
+      },
+    },
     image: 'img/veodyn-social-card.png',
     navbar: {
       title: 'Veodyn',

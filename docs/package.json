@@ -41,7 +41,10 @@
     "webpack-dev-server": "^5.2.5",
     "http-proxy-middleware": "^2.0.12",
     "websocket-driver": "^0.8.1",
-    "webpack": "5.105.4"
+    "webpack": "5.105.4",
+    "@docusaurus/theme-mermaid": {
+      "mermaid": "^12.4.1"
+    }
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "3.10.2",
