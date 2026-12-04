@@ -13,7 +13,10 @@ afterEach(() => {
 async function load(options: { secret?: string; session?: { id: number } | null } = {}) {
   vi.resetModules()
   const requireSession = vi.fn(async () => (options.session === undefined ? { id: 7 } : options.session))
-  vi.doMock('@/lib/env', () => ({ env: { VEODYN_AI__TOKEN_SECRET: options.secret ?? SECRET } }))
+  vi.doMock('@/lib/env', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/env')>()
+    return { env: { ...actual.env, VEODYN_AI__TOKEN_SECRET: options.secret ?? SECRET } }
+  })
   vi.doMock('@/lib/redash-server', () => ({ requireSession }))
   const subject = await import('./subject')
   return { ...subject, requireSession }

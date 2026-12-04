@@ -7,10 +7,11 @@ import {
   stripOwnCookies,
 } from './proxy-guards'
 import { COOKIE_SECURE_ATTR } from '@/lib/cookie-attrs'
+import { env } from '@/lib/env'
 
 export const dynamic = 'force-dynamic'
 
-const REDASH_URL = process.env.REDASH_URL || ''
+const REDASH_URL = env.REDASH_URL
 
 function getRedashUrl(path: string[]): string | null {
   if (path.length === 1 && path[0] === 'ping') {

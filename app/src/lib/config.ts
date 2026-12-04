@@ -6,7 +6,7 @@ import { dropUnkeyedGoogle } from '@/lib/config-maps'
 import { warnOnHubWithoutEnterprise } from '@/lib/edition'
 import { env } from '@/lib/env'
 
-const CONFIG_PATH = process.env.VEODYN_CONFIG_PATH ?? 'veodyn.config.yaml'
+const CONFIG_PATH = env.VEODYN_CONFIG_PATH
 
 function readConfigFile(path: string): Record<string, unknown> {
   let raw: string

@@ -12,6 +12,9 @@ const envSchema = z.object({
   VEODYN_AI__TOKEN_SECRET: z.string().default(''),
 
   VEODYN_MAPS__GOOGLE__KEY: z.string().default(''),
+  VEODYN_MAP__TILE_URL: z.string().default('https://demotiles.maplibre.org/style.json'),
+
+  VEODYN_CONFIG_PATH: z.string().default('veodyn.config.yaml'),
 
   CATALOG_API_URL: z.string().optional(),
 

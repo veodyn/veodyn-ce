@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { isAnonymousPath, isEmbeddablePath } from '@/features/anonymous-routes'
 import { landingRedirect } from '@/lib/landing-path'
+import { env } from '@/lib/env'
 
 const CONFIGURED = !!process.env.NEXT_PUBLIC_REDASH_URL
 
@@ -18,9 +19,8 @@ function mapOrigins(): string[] {
     'https://*.basemaps.cartocdn.com',
     ...GOOGLE_MAPS_ORIGINS,
   ])
-  const configured = process.env.VEODYN_MAP__TILE_URL ?? 'https://demotiles.maplibre.org/style.json'
   try {
-    origins.add(new URL(configured).origin)
+    origins.add(new URL(env.VEODYN_MAP__TILE_URL).origin)
   } catch {
   }
   return [...origins]
@@ -28,7 +28,7 @@ function mapOrigins(): string[] {
 
 function contentSecurityPolicy(nonce: string, pathname: string): string {
   const map = mapOrigins()
-  const connect = ["'self'", process.env.POSTHOG_HOST, ...map].filter(Boolean)
+  const connect = ["'self'", env.POSTHOG_HOST, ...map].filter(Boolean)
 
   return [
     "default-src 'self'",
