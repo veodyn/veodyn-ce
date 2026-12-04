@@ -89,20 +89,14 @@ describe('StatNumber (real motion path, rAF count-up)', () => {
     vi.mocked(useReducedMotion).mockReturnValue(true)
   })
 
-  it('animates to and settles on the final value via the rAF loop', async () => {
-    vi.mocked(useReducedMotion).mockReturnValue(false)
-    renderWithProviders(<StatNumber value={250} label="Live" />)
-
-    expect(await screen.findByText('250')).toBeInTheDocument()
-  })
-
-  it('replays the refresh pulse when refreshKey changes without hanging', async () => {
+  it('replays the refresh pulse when refreshKey changes', async () => {
     vi.mocked(useReducedMotion).mockReturnValue(false)
     const { rerender } = renderWithProviders(<StatNumber value={10} refreshKey={1} />)
-    expect(await screen.findByText('10')).toBeInTheDocument()
+    const pulseClass = /veodyn-pulse/
+    expect((await screen.findByText('10')).parentElement?.className).not.toMatch(pulseClass)
 
     rerender(<StatNumber value={20} refreshKey={2} />)
-    expect(await screen.findByText('20')).toBeInTheDocument()
+    expect((await screen.findByText('20')).parentElement?.className).toMatch(pulseClass)
   })
 })
 

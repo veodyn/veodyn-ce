@@ -4,9 +4,6 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { useMockDataStore } from '@/stores/mock-data-store'
 import { USE_REAL_API } from '@/services/redash/config'
 import * as execution from '@/services/redash/execution'
-import { cancelJob } from '@/services/redash/jobs'
-
-let currentExecution: { jobId: string | null; controller: AbortController } | null = null
 
 export function useQueryResult(queryDataId: number | null | undefined) {
   const store = useMockDataStore()
@@ -40,29 +37,10 @@ export function useExecuteQuery() {
       savedQuery?: boolean
     }) => {
       if (USE_REAL_API) {
-        const controller = new AbortController()
-        const exec: typeof currentExecution = { jobId: null, controller }
-        currentExecution = exec
-        const onJob = (jobId: string) => {
-          exec.jobId = jobId
+        if (savedQuery && queryId) {
+          return execution.executeSavedQuery(queryId, { parameters, maxAge: 0 })
         }
-        try {
-          if (savedQuery && queryId) {
-            return await execution.executeSavedQuery(queryId, {
-              parameters,
-              maxAge: 0,
-              signal: controller.signal,
-              onJob,
-            })
-          }
-          return await execution.executeAdhoc(dataSourceId, queryText, {
-            parameters,
-            signal: controller.signal,
-            onJob,
-          })
-        } finally {
-          if (currentExecution === exec) currentExecution = null
-        }
+        return execution.executeAdhoc(dataSourceId, queryText, { parameters })
       }
 
       await new Promise((resolve) => setTimeout(resolve, 800 + Math.random() * 1200))
@@ -89,22 +67,6 @@ export function useExecuteQuery() {
         runtime: Math.random() * 2,
         retrieved_at: new Date().toISOString(),
       }
-    },
-  })
-}
-
-export function useCancelQuery() {
-  return useMutation({
-    mutationFn: async () => {
-      if (USE_REAL_API) {
-        const exec = currentExecution
-        if (exec?.jobId) {
-          await cancelJob(exec.jobId).catch(() => {})
-        }
-        exec?.controller.abort()
-        return
-      }
-      await new Promise((resolve) => setTimeout(resolve, 200))
     },
   })
 }

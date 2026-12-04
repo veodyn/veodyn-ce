@@ -215,36 +215,3 @@ export function useUnshareDashboard() {
     },
   })
 }
-
-export function useForkDashboard() {
-  const owner = mockOwner(useAuthStore((s) => s.currentUser))
-  const qc = useQueryClient()
-  const store = useMockDataStore()
-  return useMutation({
-    mutationKey: ['dashboard-fork'],
-    mutationFn: async (id: number) => {
-      if (USE_REAL_API) {
-        throw new Error('Dashboard fork is not supported with a real query service')
-      }
-      const original = store.dashboards.find((d) => d.id === id)
-      if (!original) throw new Error('Dashboard not found')
-      const newId = store.nextId('dashboards')
-      const now = new Date().toISOString()
-      const forked: MockDashboard = {
-        ...original,
-        id: newId,
-        name: `Copy of ${original.name}`,
-        slug: `copy-of-${original.slug}`,
-        is_favorite: false,
-        user: owner,
-        created_at: now,
-        updated_at: now,
-        public_url: null,
-        api_key: null,
-      }
-      store.addDashboard(forked)
-      return forked
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['dashboards'] }),
-  })
-}

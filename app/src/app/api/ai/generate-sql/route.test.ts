@@ -158,7 +158,20 @@ describe('POST /api/ai/generate-sql: request validation', () => {
       endpoint: 'http://ai.test',
       realMode: false,
     })
-    const payload = { ...validPayload, prompt: 'x'.repeat(70_000) }
+    const payload = {
+      prompt: 'x'.repeat(10_000),
+      currentSql: 'y'.repeat(50_000),
+      dataset: {
+        table: 't',
+        columns: Array.from({ length: 4 }, (_unused, index) => ({
+          name: `c${index}`,
+          type: 'integer',
+          description: 'z'.repeat(4_000),
+        })),
+      },
+    }
+
+    expect(JSON.stringify(payload).length).toBeGreaterThan(64 * 1024)
 
     const response = await POST(request(payload))
 

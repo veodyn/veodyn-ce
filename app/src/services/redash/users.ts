@@ -59,23 +59,3 @@ export async function get(id: number): Promise<MockUser | null> {
     throw err
   }
 }
-
-export async function create(data: { name: string; email: string }) {
-  return normalizeUser(await redashApi.post<RedashUser>('users', data))
-}
-
-export async function update(id: number, changes: Partial<MockUser>) {
-  const payload: Record<string, unknown> = {}
-  if (changes.name !== undefined) payload.name = changes.name
-  if (changes.email !== undefined) payload.email = changes.email
-  if (changes.groups !== undefined) payload.group_ids = changes.groups
-  return normalizeUser(await redashApi.post<RedashUser>(`users/${id}`, payload))
-}
-
-export async function disable(id: number): Promise<void> {
-  await redashApi.post(`users/${id}/disable`)
-}
-
-export async function enable(id: number): Promise<void> {
-  await redashApi.delete(`users/${id}/disable`)
-}

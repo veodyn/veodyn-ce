@@ -84,7 +84,9 @@ describe('buildCohortModel', () => {
     expect(model.stages).toEqual([])
   })
 
-  it('does not throw when required columns are missing entirely', () => {
-    expect(() => buildCohortModel({ stageColumn: 'stage', valueColumn: 'value' }, data)).not.toThrow()
+  it('returns the empty model when required columns are missing entirely', () => {
+    const model = buildCohortModel({ stageColumn: 'stage', valueColumn: 'value' }, data)
+    expect(model.rows).toEqual([])
+    expect(model.stages).toEqual([])
   })
 })

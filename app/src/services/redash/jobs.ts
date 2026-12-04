@@ -48,7 +48,3 @@ export async function pollJob(jobId: string, signal?: AbortSignal): Promise<numb
 
   throw new Error('Query execution timed out')
 }
-
-export async function cancelJob(jobId: string): Promise<void> {
-  await redashApi.delete(`jobs/${jobId}`)
-}

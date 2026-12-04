@@ -1,6 +1,6 @@
 {
   "name": "@veodyn/viz",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "Render Veodyn visualizations natively in a React or Next.js page.",
   "license": "AGPL-3.0-only",
   "repository": {
@@ -50,13 +50,14 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "d3-cloud": "^1.2.9",
-    "d3-hierarchy": "^3.1.2",
-    "d3-shape": "^3.2.0",
     "date-fns": "^4.1.0",
     "lucide-react": "^0.577.0",
     "maplibre-gl": "^4.7.1",
     "react-map-gl": "^7.1.9",
     "recharts": "^3.8.0",
     "tailwind-merge": "^3.5.0"
+  },
+  "devDependencies": {
+    "d3-hierarchy": "^3.1.2"
   }
 }

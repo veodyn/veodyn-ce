@@ -8,7 +8,6 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import {
   useCreateDashboard,
   useDashboard,
-  useForkDashboard,
   useShareDashboard,
   useUnshareDashboard,
   useUpdateDashboard,
@@ -52,7 +51,6 @@ function harness() {
       update: useUpdateDashboard(),
       share: useShareDashboard(),
       unshare: useUnshareDashboard(),
-      fork: useForkDashboard(),
     }),
     { wrapper: Wrapper }
   )
@@ -196,64 +194,5 @@ describe('sharing a dashboard', () => {
 
     await waitFor(() => expect(result.current.board.data?.public_url).toBeNull())
     expect(stored()?.api_key).toBeNull()
-  })
-})
-
-describe('forking a dashboard', () => {
-  it('copies the widgets and tags under a new id', async () => {
-    const result = await settled()
-
-    const forked = await act(async () => result.current.fork.mutateAsync(BOARD_ID))
-
-    expect(forked.id).not.toBe(BOARD_ID)
-    expect(forked.name).toBe('Copy of Fleet overview')
-    expect(forked.slug).toBe('copy-of-fleet-overview')
-    expect(forked.tags).toEqual(['rail'])
-  })
-
-  it('does not inherit the share token or the star', async () => {
-    useMockDataStore.setState({
-      dashboards: [board({ public_url: 'https://example.test/dashboards/public/tok', api_key: 'tok' })],
-    })
-    const result = await settled()
-
-    const forked = await act(async () => result.current.fork.mutateAsync(BOARD_ID))
-
-    expect(forked.public_url).toBeNull()
-    expect(forked.api_key).toBeNull()
-    expect(forked.is_favorite).toBe(false)
-  })
-
-  it('files the copy under whoever forked it', async () => {
-    useAuthStore.setState({
-      currentUser: { id: 8, name: 'Sam', email: 'sam@example.test' } as CurrentUser,
-    })
-    const result = await settled()
-
-    const forked = await act(async () => result.current.fork.mutateAsync(BOARD_ID))
-
-    expect(forked.user).toEqual({ id: 8, name: 'Sam', email: 'sam@example.test' })
-  })
-
-  it('leaves the original untouched', async () => {
-    const result = await settled()
-
-    await act(async () => {
-      await result.current.fork.mutateAsync(BOARD_ID)
-    })
-
-    expect(stored()?.name).toBe('Fleet overview')
-    expect(stored()?.is_favorite).toBe(true)
-  })
-
-  it('fails for a board the store does not have', async () => {
-    const result = await settled()
-
-    await act(async () => {
-      await result.current.fork.mutateAsync(99999).catch(() => {})
-    })
-
-    await waitFor(() => expect(result.current.fork.isError).toBe(true))
-    expect(result.current.fork.error?.message).toContain('Dashboard not found')
   })
 })

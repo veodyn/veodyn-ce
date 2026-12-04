@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   DYNAMIC_DATE_RANGES,
   DYNAMIC_DATES,
-  isDynamicValue,
   resolveParameterValue,
   sameParameterValue,
 } from './dynamic-dates'
@@ -114,16 +113,6 @@ describe('sameParameterValue', () => {
     expect(sameParameterValue(['Open'], ['Open', 'Closed'])).toBe(false)
     expect(sameParameterValue(['Open', 'Closed'], ['Closed', 'Open'])).toBe(false)
     expect(sameParameterValue([], [])).toBe(true)
-  })
-})
-
-describe('isDynamicValue', () => {
-  it('recognises known sentinels only', () => {
-    expect(isDynamicValue('d_today')).toBe(true)
-    expect(isDynamicValue('d_now')).toBe(true)
-    expect(isDynamicValue('d_since_forever')).toBe(false)
-    expect(isDynamicValue('2026-07-15')).toBe(false)
-    expect(isDynamicValue({ start: 'a', end: 'b' })).toBe(false)
   })
 })
 

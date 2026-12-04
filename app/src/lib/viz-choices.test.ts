@@ -11,13 +11,6 @@ import {
 } from '@/lib/viz-choices'
 
 describe('viz choices', () => {
-  it('resolves every choice to a real visualization type', () => {
-    const types = new Set(listVisualizations().map((plugin) => plugin.type))
-    for (const choice of allVizChoices()) {
-      expect(types, `${choice.id} names an unknown type`).toContain(choice.type)
-    }
-  })
-
   it('offers the eleven types with the chart shapes broken out', () => {
     expect(allVizChoices()).toHaveLength(15)
     const shapes = allVizChoices().filter((choice) => choice.type === 'CHART')

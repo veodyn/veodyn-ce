@@ -118,8 +118,11 @@ describe('CohortRenderer', () => {
     expect(screen.queryByText('Total')).not.toBeInTheDocument()
   })
 
-  it('never throws when required columns are missing entirely', () => {
-    expect(() => render(<CohortRenderer visualization={viz({})} data={data} />)).not.toThrow()
+  it('shows the muted requirements message when required columns are missing entirely', () => {
+    render(<CohortRenderer visualization={viz({})} data={data} />)
+    const message = screen.getByText(/requires cohort, period, and value columns/i)
+    expect(message).toHaveClass('text-muted-foreground')
+    expect(screen.queryByText('Total')).not.toBeInTheDocument()
   })
 
   it('carries no native title attribute, which is the tooltip the repo bans', () => {

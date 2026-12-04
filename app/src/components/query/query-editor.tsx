@@ -13,6 +13,8 @@ interface QueryEditorProps {
   schema: SchemaTable[]
 }
 
+const EDITOR_FONT_SIZE_PX = 14
+
 export function QueryEditor({ value, onChange, onExecute, onSave, schema }: QueryEditorProps) {
   const editorRef = useRef<Parameters<OnMount>[0] | null>(null)
 
@@ -138,7 +140,7 @@ export function QueryEditor({ value, onChange, onExecute, onSave, schema }: Quer
       theme="vs"
       options={{
         minimap: { enabled: false },
-        fontSize: 14,
+        fontSize: EDITOR_FONT_SIZE_PX,
         lineNumbers: 'on',
         scrollBeyondLastLine: false,
         wordWrap: 'on',

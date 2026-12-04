@@ -1,25 +1,17 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 vi.mock('@/services/redash/users', () => ({
   list: vi.fn(),
   get: vi.fn(),
-  create: vi.fn(),
-  update: vi.fn(),
-  disable: vi.fn(),
-  enable: vi.fn(),
 }))
 
 import type { MockUser } from '@/lib/mock-data'
 import * as usersService from '@/services/redash/users'
 import {
-  useCreateUser,
-  useDisableUser,
-  useEnableUser,
-  useUpdateUser,
   useUser,
   useUsers,
 } from './use-users'
@@ -56,10 +48,6 @@ function harness(filter?: 'active' | 'pending' | 'disabled') {
     () => ({
       list: useUsers(filter),
       detail: useUser(USER_ID),
-      create: useCreateUser(),
-      update: useUpdateUser(),
-      disable: useDisableUser(),
-      enable: useEnableUser(),
     }),
     { wrapper: Wrapper }
   )
@@ -73,13 +61,6 @@ async function settled(filter?: 'active' | 'pending' | 'disabled') {
     expect(h.result.current.detail.isSuccess).toBe(true)
   })
   return h
-}
-
-function callCounts() {
-  return {
-    list: vi.mocked(usersService.list).mock.calls.length,
-    detail: vi.mocked(usersService.get).mock.calls.length,
-  }
 }
 
 beforeEach(() => {
@@ -149,87 +130,5 @@ describe('reading users', () => {
 
     await waitFor(() => expect(result.current.fetchStatus).toBe('idle'))
     expect(vi.mocked(usersService.get)).not.toHaveBeenCalled()
-  })
-})
-
-describe('writing a user, and what it repairs afterwards', () => {
-  it('hands back the invite link a mail-less install answers with', async () => {
-    vi.mocked(usersService.create).mockResolvedValue({
-      ...user({ id: 43, is_invitation_pending: true }),
-      invite_link: 'https://redash.test/invite/abc',
-    })
-    const { result } = await settled()
-
-    const created = await act(async () =>
-      result.current.create.mutateAsync({ name: 'New Person', email: 'new@example.test' })
-    )
-
-    expect(created).toMatchObject({ invite_link: 'https://redash.test/invite/abc' })
-  })
-
-  it('refreshes the list after a create, since a new user has no detail entry yet', async () => {
-    vi.mocked(usersService.create).mockResolvedValue(user({ id: 43 }))
-    const { result } = await settled()
-    const before = callCounts()
-
-    await act(async () => {
-      await result.current.create.mutateAsync({ name: 'New Person', email: 'new@example.test' })
-    })
-
-    await waitFor(() => expect(callCounts().list).toBe(before.list + 1))
-    expect(callCounts().detail).toBe(before.detail)
-  })
-
-  it('refreshes both the list and that user after an update', async () => {
-    vi.mocked(usersService.update).mockResolvedValue(user({ name: 'Dana O.' }))
-    const { result } = await settled()
-    const before = callCounts()
-
-    await act(async () => {
-      await result.current.update.mutateAsync({ id: USER_ID, name: 'Dana O.' })
-    })
-
-    await waitFor(() => expect(callCounts().detail).toBe(before.detail + 1))
-    expect(callCounts().list).toBe(before.list + 1)
-    expect(vi.mocked(usersService.update)).toHaveBeenCalledWith(USER_ID, { name: 'Dana O.' })
-  })
-
-  it('refreshes the list but NOT that user after a disable', async () => {
-    vi.mocked(usersService.disable).mockResolvedValue(undefined)
-    const { result } = await settled()
-    const before = callCounts()
-
-    await act(async () => {
-      await result.current.disable.mutateAsync(USER_ID)
-    })
-
-    await waitFor(() => expect(callCounts().list).toBe(before.list + 1))
-    expect(callCounts().detail).toBe(before.detail)
-  })
-
-  it('refreshes the list but NOT that user after an enable', async () => {
-    vi.mocked(usersService.enable).mockResolvedValue(undefined)
-    const { result } = await settled()
-    const before = callCounts()
-
-    await act(async () => {
-      await result.current.enable.mutateAsync(USER_ID)
-    })
-
-    await waitFor(() => expect(callCounts().list).toBe(before.list + 1))
-    expect(callCounts().detail).toBe(before.detail)
-  })
-
-  it('leaves the list alone when the write is refused', async () => {
-    vi.mocked(usersService.disable).mockRejectedValue(new Error('403'))
-    const { result } = await settled()
-    const before = callCounts()
-
-    await act(async () => {
-      await result.current.disable.mutateAsync(USER_ID).catch(() => {})
-    })
-
-    await waitFor(() => expect(result.current.disable.isError).toBe(true))
-    expect(callCounts().list).toBe(before.list)
   })
 })

@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { MockUser } from '@/lib/mock-data'
 import { useMockDataStore } from '@/stores/mock-data-store'
 import {
-  useCreateUser,
-  useDisableUser,
-  useEnableUser,
-  useUpdateUser,
   useUser,
   useUsers,
 } from './use-users'
@@ -47,10 +43,6 @@ function harness(filter?: 'active' | 'pending' | 'disabled', detailId = ACTIVE.i
     () => ({
       list: useUsers(filter),
       detail: useUser(detailId),
-      create: useCreateUser(),
-      update: useUpdateUser(),
-      disable: useDisableUser(),
-      enable: useEnableUser(),
     }),
     { wrapper: Wrapper }
   )
@@ -113,78 +105,5 @@ describe('which tab a user lands on', () => {
 
     expect(result.current.detail.data).toBeNull()
     expect(result.current.detail.isError).toBe(false)
-  })
-})
-
-describe('writing a user with no backend', () => {
-  it('creates the account as an outstanding invitation, not as an active user', async () => {
-    const { result } = await settled('pending')
-
-    await act(async () => {
-      await result.current.create.mutateAsync({ name: 'Newcomer', email: 'new@example.test' })
-    })
-
-    await waitFor(() => expect(names(result.current.list.data)).toEqual(['Invited', 'Newcomer']))
-    const created = useMockDataStore.getState().users.find((u) => u.name === 'Newcomer')
-    expect(created?.is_invitation_pending).toBe(true)
-    expect(created?.is_disabled).toBe(false)
-  })
-
-  it('gives the new user an id nothing else in the store holds', async () => {
-    const { result } = await settled('pending')
-
-    await act(async () => {
-      await result.current.create.mutateAsync({ name: 'Newcomer', email: 'new@example.test' })
-    })
-
-    const ids = useMockDataStore.getState().users.map((u) => u.id)
-    expect(new Set(ids).size).toBe(ids.length)
-  })
-
-  it('resolves an update with the renamed user, not the one from before the write', async () => {
-    const { result } = await settled()
-
-    const updated = await act(async () =>
-      result.current.update.mutateAsync({ id: ACTIVE.id, name: 'Renamed' })
-    )
-
-    expect(updated.name).toBe('Renamed')
-    expect(updated.updated_at).not.toBe(ACTIVE.updated_at)
-  })
-
-  it('moves a disabled user out of the active tab and into the disabled one', async () => {
-    const { result } = await settled()
-    expect(names(result.current.list.data)).toEqual(['Active'])
-
-    await act(async () => {
-      await result.current.disable.mutateAsync(ACTIVE.id)
-    })
-
-    await waitFor(() => expect(names(result.current.list.data)).toEqual([]))
-    expect(useMockDataStore.getState().users.find((u) => u.id === ACTIVE.id)?.is_disabled).toBe(true)
-  })
-
-  it('brings an enabled user back into the active tab', async () => {
-    const { result } = await settled(undefined, DISABLED.id)
-
-    await act(async () => {
-      await result.current.enable.mutateAsync(DISABLED.id)
-    })
-
-    await waitFor(() => expect(names(result.current.list.data)).toEqual(['Active', 'Disabled']))
-  })
-
-  it('leaves an outstanding invitation outstanding when the account is enabled', async () => {
-    useMockDataStore.setState({
-      users: [user(5, 'Invitee', { is_disabled: true, is_invitation_pending: true })],
-    })
-    const { result } = await settled('pending', 5)
-
-    await act(async () => {
-      await result.current.enable.mutateAsync(5)
-    })
-
-    await waitFor(() => expect(names(result.current.list.data)).toEqual(['Invitee']))
-    expect(useMockDataStore.getState().users[0].is_invitation_pending).toBe(true)
   })
 })

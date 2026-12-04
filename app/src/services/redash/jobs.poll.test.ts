@@ -1,14 +1,12 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { cancelJob, pollJob } from './jobs'
+import { pollJob } from './jobs'
 import { JOB_STATUS } from './types'
 
 const get = vi.fn()
-const del = vi.fn()
 
 vi.mock('@/services/api-client', () => ({
   redashApi: {
     get: (path: string, options?: unknown) => get(path, options),
-    delete: (path: string) => del(path),
     post: vi.fn(),
   },
   ApiError: class extends Error {},
@@ -24,7 +22,6 @@ function job(fields: Record<string, unknown>) {
 beforeEach(() => {
   vi.useFakeTimers()
   get.mockReset()
-  del.mockReset()
 })
 
 afterEach(() => {
@@ -165,15 +162,5 @@ describe('pollJob honours an abort signal', () => {
     controller.abort()
 
     await expect(pollJob('j-1', controller.signal)).rejects.toBeInstanceOf(DOMException)
-  })
-})
-
-describe('cancelJob', () => {
-  it('deletes the job rather than posting a cancel flag', async () => {
-    del.mockResolvedValue(undefined)
-
-    await cancelJob('abc-123')
-
-    expect(del).toHaveBeenCalledWith('jobs/abc-123')
   })
 })

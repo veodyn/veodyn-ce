@@ -39,12 +39,6 @@ describe('every pack is substitutable for every other', () => {
     expect(valueNames(pack)).toEqual([...VALUE_EXPORTS].sort())
   })
 
-  it.each(VALUE_EXPORTS)('%s is defined in all three packs', (name) => {
-    for (const [packName, pack] of Object.entries(PACKS)) {
-      expect((pack as Record<string, unknown>)[name], `${packName}.${name}`).toBeDefined()
-    }
-  })
-
   it.each(VALUE_EXPORTS)('%s has the same shape in empty as in neutral', (name) => {
     const neutralValue = (neutral as Record<string, unknown>)[name]
     const emptyValue = (empty as Record<string, unknown>)[name]

@@ -10,7 +10,7 @@ vi.mock('@/services/redash/execution', () => ({
   getResult: vi.fn(),
   formatQuery: vi.fn(),
 }))
-vi.mock('@/services/redash/jobs', () => ({ cancelJob: vi.fn(), pollJob: vi.fn() }))
+vi.mock('@/services/redash/jobs', () => ({ pollJob: vi.fn() }))
 
 import * as execution from '@/services/redash/execution'
 import { useFormatQuery, useQueryResult } from './use-query-execution'

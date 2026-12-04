@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useConfig } from '@/components/config/config-provider'
-import { createThread, deleteThread, listThreads, updateThread } from '@/services/ai/chat-client'
+import { deleteThread, listThreads, updateThread } from '@/services/ai/chat-client'
 
 export const CHAT_THREADS_KEY = ['chat-threads'] as const
 
@@ -16,14 +16,6 @@ export function useChatThreads(enabled: boolean) {
     queryKey: CHAT_THREADS_KEY,
     queryFn: ({ signal }) => listThreads(0, signal),
     enabled,
-  })
-}
-
-export function useCreateChatThread() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: () => createThread(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CHAT_THREADS_KEY }),
   })
 }
 

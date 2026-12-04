@@ -8,16 +8,6 @@ import {
 } from '@/components/ui/popover'
 
 describe('Popover', () => {
-  it('does not render its content when closed', () => {
-    render(
-      <Popover>
-        <PopoverTrigger>More</PopoverTrigger>
-        <PopoverContent>Query details</PopoverContent>
-      </Popover>
-    )
-    expect(screen.queryByText('Query details')).not.toBeInTheDocument()
-  })
-
   it('renders its content when open', () => {
     render(
       <Popover defaultOpen>

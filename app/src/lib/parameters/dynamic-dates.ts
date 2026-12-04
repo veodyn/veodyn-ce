@@ -152,14 +152,6 @@ function presetKey(value: unknown): string | null {
     : null
 }
 
-export function isDynamicValue(value: unknown): boolean {
-  const key = presetKey(value)
-  if (key === null) return false
-  return (
-    DYNAMIC_DATE_RANGES.some((p) => p.key === key) || DYNAMIC_DATES.some((p) => p.key === key)
-  )
-}
-
 export function isDateRangeValue(value: unknown): value is DateRangeValue {
   return (
     typeof value === 'object' &&

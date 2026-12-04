@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { MockQuery, MockQueryResult } from '@/lib/mock-data'
 import { useMockDataStore } from '@/stores/mock-data-store'
 import {
-  useCancelQuery,
   useExecuteQuery,
   useFormatQuery,
   useQueryResult,
@@ -87,18 +86,6 @@ describe('running a saved query with no backend', () => {
 
     expect(run.query).toBe('select 2')
     expect(run.retrieved_at).not.toBe('')
-  })
-})
-
-describe('cancelling with no backend', () => {
-  it('settles rather than staying pending forever', async () => {
-    const { result } = renderHook(() => useCancelQuery(), { wrapper })
-
-    await act(async () => {
-      await result.current.mutateAsync()
-    })
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true))
   })
 })
 

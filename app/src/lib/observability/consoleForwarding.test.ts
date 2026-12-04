@@ -9,11 +9,13 @@ vi.mock('./capture', () => captureMock)
 import { installConsoleForwarding } from './consoleForwarding'
 
 let uninstall: () => void
+let originalWarn: ReturnType<typeof vi.spyOn>
+let originalError: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.spyOn(console, 'warn').mockImplementation(() => {})
-  vi.spyOn(console, 'error').mockImplementation(() => {})
+  originalWarn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  originalError = vi.spyOn(console, 'error').mockImplementation(() => {})
   uninstall = installConsoleForwarding()
 })
 
@@ -48,8 +50,10 @@ describe('installConsoleForwarding', () => {
   })
 
   it('still calls through to the original console', () => {
-    console.warn('passed through')
-    expect(console.warn).toBeDefined()
+    console.warn('passed through', 1)
+    console.error('also passed through')
+    expect(originalWarn).toHaveBeenCalledWith('passed through', 1)
+    expect(originalError).toHaveBeenCalledWith('also passed through')
   })
 
   it('restores the original console on uninstall', () => {

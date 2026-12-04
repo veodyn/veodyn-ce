@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils'
 const LINE_MARK: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '-' }
 const LINE_STYLE: Record<DiffLine['kind'], string> = {
   same: 'text-muted-foreground',
-  added: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  removed: 'bg-red-500/10 text-red-700 dark:text-red-300',
+  added: 'bg-status-fresh/10 text-status-fresh',
+  removed: 'bg-destructive/10 text-destructive',
 }
 
 function SqlDiff({ before, after }: { before: string; after: string }) {

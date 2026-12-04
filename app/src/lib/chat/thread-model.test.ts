@@ -136,6 +136,9 @@ describe('helpers', () => {
   it('fails only a running turn, and sets run errors and promotions', () => {
     const state = frames(undefined, request)
     expect(failTurn(state, TURN, 'gone').turns[0].status).toBe('failed')
+    const done = frames(undefined, { event: 'turn_done', id: '1-9', data: { stopReason: 'end_turn', usage: {} } })
+    expect(failTurn(done, TURN, 'gone')).toEqual(done)
+    expect(failTurn(done, TURN, 'gone').turns[0].status).toBe('done')
     expect(setRunError(state, 'c1', 'Unknown table').runs.c1.error).toBe('Unknown table')
     expect(setRunError(state, 'nope', 'x')).toBe(state)
     const drafted = frames(state, { event: 'draft', id: '1-8', data: { draftId: DRAFT, version: 1, kind: 'query', payload: PROPOSAL } })

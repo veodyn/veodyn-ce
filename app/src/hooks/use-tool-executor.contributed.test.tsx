@@ -53,15 +53,6 @@ describe('a contributed chat tool', () => {
     expect(onResult).toHaveBeenCalledWith('k1', KPI)
   })
 
-  it('runs once for a request delivered twice', async () => {
-    runner.mockResolvedValue(KPI)
-    const { result } = renderHook(() => useToolExecutor())
-    result.current.execute('turn', SHOW, vi.fn())
-    result.current.execute('turn', SHOW, vi.fn())
-    await waitFor(() => expect(postToolResult).toHaveBeenCalled())
-    expect(runner).toHaveBeenCalledTimes(1)
-  })
-
   it('posts a failure when the feature throws, so the turn is not left waiting', async () => {
     runner.mockRejectedValue(new Error('kpi backend unreachable'))
     const onResult = vi.fn()

@@ -24,7 +24,6 @@ import {
   useCreateDashboard,
   useDashboards,
   useFavoriteDashboards,
-  useForkDashboard,
   useMyDashboards,
   usePublicDashboard,
   useShareDashboard,
@@ -131,20 +130,6 @@ describe('a public dashboard read', () => {
     const { result } = renderHook(() => usePublicDashboard('tok-1'), { wrapper })
 
     await waitFor(() => expect(result.current.isError).toBe(true))
-  })
-})
-
-describe('forking against a real backend', () => {
-  it('fails loudly rather than resolving with nothing created', async () => {
-    const { result } = renderHook(() => useForkDashboard(), { wrapper })
-
-    await act(async () => {
-      await result.current.mutateAsync(1).catch(() => {})
-    })
-
-    await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(result.current.error?.message).toContain('not supported')
-    expect(result.current.data).toBeUndefined()
   })
 })
 

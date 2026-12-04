@@ -1,17 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ApiError } from '@/services/api-client'
-import { create, disable, enable, get as getUser, list, update } from './users'
+import { get as getUser, list } from './users'
 
 const get = vi.fn()
 const post = vi.fn()
-const del = vi.fn()
 
 vi.mock('@/services/api-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/api-client')>()),
   redashApi: {
     get: (path: string, options?: unknown) => get(path, options),
     post: (path: string, data?: unknown) => post(path, data),
-    delete: (path: string) => del(path),
   },
 }))
 
@@ -20,10 +18,8 @@ const RAW = { id: 4, name: 'Ada', email: 'ada@example.com', groups: [1] }
 beforeEach(() => {
   get.mockReset()
   post.mockReset()
-  del.mockReset()
   get.mockResolvedValue({ count: 1, page: 1, page_size: 250, results: [RAW] })
   post.mockResolvedValue(RAW)
-  del.mockResolvedValue(undefined)
 })
 
 function paramsOfLastGet(): Record<string, unknown> {
@@ -89,74 +85,5 @@ describe('users.get', () => {
     get.mockRejectedValue(new ApiError(403, 'Forbidden'))
 
     await expect(getUser(4)).rejects.toThrow('Forbidden')
-  })
-})
-
-describe('users.create', () => {
-  it('posts the new user to the collection', async () => {
-    await create({ name: 'Ada', email: 'ada@example.com' })
-
-    expect(post).toHaveBeenCalledWith('users', { name: 'Ada', email: 'ada@example.com' })
-  })
-
-  it('surfaces the invite link a mail-less install returns', async () => {
-    post.mockResolvedValue({ ...RAW, invite_link: 'https://r/invite/abc' })
-
-    await expect(create({ name: 'Ada', email: 'ada@example.com' })).resolves.toMatchObject({
-      invite_link: 'https://r/invite/abc',
-    })
-  })
-})
-
-describe('users.update', () => {
-  it('renames groups to the group_ids key Redash reads', async () => {
-    await update(4, { groups: [1, 2] })
-
-    expect(post).toHaveBeenCalledWith('users/4', { group_ids: [1, 2] })
-  })
-
-  it('sends only the fields the caller changed', async () => {
-    await update(4, { name: 'Ada L' })
-
-    expect(post).toHaveBeenCalledWith('users/4', { name: 'Ada L' })
-  })
-
-  it('sends both name and email when both changed', async () => {
-    await update(4, { name: 'Ada L', email: 'ada.l@example.com' })
-
-    expect(post).toHaveBeenCalledWith('users/4', { name: 'Ada L', email: 'ada.l@example.com' })
-  })
-
-  it('sends an empty group list rather than dropping the key', async () => {
-    await update(4, { groups: [] })
-
-    expect(post).toHaveBeenCalledWith('users/4', { group_ids: [] })
-  })
-
-  it('drops fields that are not the caller business to set', async () => {
-    await update(4, { name: 'Ada', api_key: 'stolen', is_disabled: true, id: 99 })
-
-    expect(post).toHaveBeenCalledWith('users/4', { name: 'Ada' })
-  })
-
-  it('normalizes the row it gets back', async () => {
-    post.mockResolvedValue({ ...RAW, groups: [{ id: 9 }] })
-
-    await expect(update(4, { name: 'Ada' })).resolves.toMatchObject({ groups: [9] })
-  })
-})
-
-describe('disabling and re-enabling a user', () => {
-  it('posts to the disable sub-path', async () => {
-    await disable(4)
-
-    expect(post).toHaveBeenCalledWith('users/4/disable', undefined)
-  })
-
-  it('deletes the disable rather than posting a flag', async () => {
-    await enable(4)
-
-    expect(del).toHaveBeenCalledWith('users/4/disable')
-    expect(post).not.toHaveBeenCalled()
   })
 })

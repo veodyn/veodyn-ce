@@ -45,12 +45,6 @@ importers:
       d3-cloud:
         specifier: ^1.2.9
         version: 1.2.9
-      d3-hierarchy:
-        specifier: ^3.1.2
-        version: 3.1.2
-      d3-shape:
-        specifier: ^3.2.0
-        version: 3.2.0
       date-fns:
         specifier: ^4.1.0
         version: 4.1.0
@@ -69,9 +63,6 @@ importers:
       posthog-js:
         specifier: ^1.409.5
         version: 1.409.5
-      posthog-node:
-        specifier: ^5.47.3
-        version: 5.47.3
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -133,9 +124,6 @@ importers:
       '@types/d3-hierarchy':
         specifier: ^3.1.7
         version: 3.1.7
-      '@types/d3-shape':
-        specifier: ^3.1.8
-        version: 3.1.8
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
@@ -154,6 +142,9 @@ importers:
       babel-plugin-react-compiler:
         specifier: ^1.0.0
         version: 1.0.0
+      d3-hierarchy:
+        specifier: ^3.1.2
+        version: 3.1.2
       eslint:
         specifier: ^9
         version: 9.39.4(jiti@2.7.0)
@@ -3747,15 +3738,6 @@ packages:
 
   posthog-js@1.409.5:
     resolution: {integrity: sha512-s1iJz+vq0YAluUD4OwLjUFIJt/9pqiiB6MITvHWIS16a7pqTJqbSLXsd5/8kJcIgfrOSZHe+mdYAXLYcJCS4LQ==}
-
-  posthog-node@5.47.3:
-    resolution: {integrity: sha512-mhKaZOGLgD5aKKTj6xNRE2K9vRJnRIj4FNZeguDNnCR0k8RKJh71KO78+UqVdOONBsMzoqb01AD/B+TtsK7YSw==}
-    engines: {node: ^20.20.0 || >=22.22.0}
-    peerDependencies:
-      rxjs: ^7.0.0
-    peerDependenciesMeta:
-      rxjs:
-        optional: true
 
   potpack@2.1.0:
     resolution: {integrity: sha512-pcaShQc1Shq0y+E7GqJqvZj8DTthWV1KeHGdi0Z6IAin2Oi3JnLCOfwnCo84qc+HAp52wT9nK9H7FAJp5a44GQ==}
@@ -8349,10 +8331,6 @@ snapshots:
       web-vitals: 5.3.0
     transitivePeerDependencies:
       - preact-render-to-string
-
-  posthog-node@5.47.3:
-    dependencies:
-      '@posthog/core': 1.46.1
 
   potpack@2.1.0: {}
 
