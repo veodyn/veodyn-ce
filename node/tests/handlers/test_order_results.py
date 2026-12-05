@@ -1,3 +1,5 @@
+from sqlalchemy.orm import aliased
+
 from redash import models
 from redash.handlers.base import order_results
 from redash.models import db
@@ -89,3 +91,26 @@ class TestOrderResults(BaseTestCase):
             ordered_results = order_results(self.results, self.default_order, self.allowed_orders, fallback=False)
             ordered_results = [entry.name for entry in ordered_results]
             self.assertEqual(ordered_results, ["c", "b", "a"])
+
+    def ordered_names(self, results, order):
+        with self.app.test_request_context("/items?order={}".format(order)):
+            ordered = order_results(results, self.default_order, {order: order}, fallback=False)
+            return [entry.name for entry in ordered]
+
+    def test_entity_joined_through_a_relationship_can_be_ordered_by(self):
+        results = db.session.query(models.Query).join(models.Query.user)
+
+        self.assertEqual(["c", "b", "a"], self.ordered_names(results, "users-name"))
+
+    def test_aliased_join_is_ordered_by_its_alias_name(self):
+        owner = aliased(models.User, name="owner")
+        results = db.session.query(models.Query).join(owner, models.Query.user_id == owner.id)
+
+        self.assertEqual(["a", "b", "c"], self.ordered_names(results, "-owner-name"))
+
+    def test_entity_that_is_not_joined_is_not_added_to_the_query(self):
+        with self.app.test_request_context("/items?order=-users-name"):
+            ordered = order_results(db.session.query(models.Query), self.default_order, self.allowed_orders, False)
+
+            self.assertNotIn("users", str(ordered.statement))
+            self.assertEqual(3, len(ordered.all()))

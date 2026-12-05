@@ -59,6 +59,8 @@ class ChangeTrackingMixin:
             self._clean_values[col.name] = None
 
     def __setattr__(self, key, value):
+        if key.startswith("_sa_"):
+            return super(ChangeTrackingMixin, self).__setattr__(key, value)
         if self._clean_values is None:
             self.prep_cleanvalues()
         for attr in inspect(self.__class__).column_attrs:

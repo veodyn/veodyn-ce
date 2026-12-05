@@ -568,7 +568,7 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
         query = (
             db.session.query(tag_column, usage_count)
             .group_by(tag_column)
-            .filter(Query.id.in_(queries.options(load_only("id"))))
+            .filter(Query.id.in_(queries.with_entities(Query.id)))
             .order_by(tag_column)
         )
         return query
@@ -697,14 +697,14 @@ class Query(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model):
         if multi_byte_search:
             return cls._do_multi_byte_search(all_queries, term, limit)
 
-        return all_queries.search(term, sort=True).limit(limit)
+        return all_queries.search(term, vector=cls.search_vector, sort=True).limit(limit)
 
     @classmethod
     def search_by_user(cls, term, user, limit=None, multi_byte_search=False):
         if multi_byte_search:
             return cls._do_multi_byte_search(cls.by_user(user), term, limit)
 
-        return cls.by_user(user).search(term, sort=True).limit(limit)
+        return cls.by_user(user).search(term, vector=cls.search_vector, sort=True).limit(limit)
 
     @classmethod
     def recent(cls, group_ids, user_id=None, limit=20):
@@ -1156,7 +1156,7 @@ class Dashboard(ChangeTrackingMixin, TimestampMixin, BelongsToOrgMixin, db.Model
         query = (
             db.session.query(tag_column, usage_count)
             .group_by(tag_column)
-            .filter(Dashboard.id.in_(dashboards.options(load_only("id"))))
+            .filter(Dashboard.id.in_(dashboards.with_entities(Dashboard.id)))
             .order_by(tag_column)
         )
         return query

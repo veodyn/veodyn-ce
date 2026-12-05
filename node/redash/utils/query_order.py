@@ -3,8 +3,7 @@ from inspect import isclass
 import sqlalchemy as sa
 from sqlalchemy.orm import mapperlib
 from sqlalchemy.orm.properties import ColumnProperty
-from sqlalchemy.orm.query import _ColumnEntity
-from sqlalchemy.orm.util import AliasedInsp
+from sqlalchemy.orm.util import AliasedClass, AliasedInsp
 from sqlalchemy.sql.expression import asc, desc, nullslast
 
 
@@ -20,10 +19,12 @@ def get_query_descriptor(query, entity, attr):
             return descriptor
 
 
+def is_entity_description(description):
+    return isinstance(description["expr"], (type, AliasedClass))
+
+
 def query_labels(query):
-    return [
-        entity._label_name for entity in query._entities if isinstance(entity, _ColumnEntity) and entity._label_name
-    ]
+    return [d["name"] for d in query.column_descriptions if not is_entity_description(d) and d["name"]]
 
 
 def get_query_entity_by_alias(query, alias):
@@ -44,7 +45,25 @@ def get_query_entities(query):
         d["expr"] if is_labeled_query(d["expr"]) or isinstance(d["expr"], sa.Column) else d["entity"]
         for d in query.column_descriptions
     ]
-    return [get_query_entity(expr) for expr in exprs] + [get_query_entity(entity) for entity in query._join_entities]
+    return [get_query_entity(expr) for expr in exprs] + get_joined_entities(query)
+
+
+def get_joined_entities(query):
+    entities = [get_join_target_entity(target) for target, *_ in query._legacy_setup_joins]
+    return [entity for entity in entities if entity is not None]
+
+
+def get_join_target_entity(target):
+    if isinstance(target, sa.orm.attributes.QueryableAttribute) and isinstance(
+        target.property, sa.orm.RelationshipProperty
+    ):
+        target = target.property.entity
+    info = getattr(target, "_annotations", {}).get("parententity") or sa.inspect(target, raiseerr=False)
+    if isinstance(info, AliasedInsp):
+        return info.entity
+    if isinstance(info, sa.orm.Mapper):
+        return info.class_
+    return None
 
 
 def is_labeled_query(expr):
@@ -64,12 +83,8 @@ def get_query_entity(expr):
 
 
 def get_mapper(mixed):
-    if isinstance(mixed, sa.orm.query._MapperEntity):
-        mixed = mixed.expr
-    elif isinstance(mixed, sa.Column):
+    if isinstance(mixed, sa.Column):
         mixed = mixed.table
-    elif isinstance(mixed, sa.orm.query._ColumnEntity):
-        mixed = mixed.expr
     if isinstance(mixed, sa.orm.Mapper):
         return mixed
     if isinstance(mixed, sa.orm.util.AliasedClass):
@@ -81,7 +96,9 @@ def get_mapper(mixed):
     if isinstance(mixed, sa.orm.attributes.InstrumentedAttribute):
         mixed = mixed.class_
     if isinstance(mixed, sa.Table):
-        mappers = [mapper for mapper in mapperlib._mapper_registry if mixed in mapper.tables]
+        mappers = [
+            mapper for registry in mapperlib._all_registries() for mapper in registry.mappers if mixed in mapper.tables
+        ]
         if len(mappers) > 1:
             raise ValueError("Multiple mappers found for table '%s'." % mixed.name)
         elif not mappers:

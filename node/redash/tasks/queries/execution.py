@@ -209,6 +209,7 @@ class QueryExecutor:
         else:
             if self.query_model and self.query_model.schedule_failures > 0:
                 self.query_model = models.db.session.merge(self.query_model, load=False)
+                self.data_source = models.db.session.merge(self.data_source, load=False)
                 self.query_model.schedule_failures = 0
                 self.query_model.skip_updated_at = True
                 models.db.session.add(self.query_model)

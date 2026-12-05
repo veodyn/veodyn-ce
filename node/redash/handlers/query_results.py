@@ -1,7 +1,3 @@
-import unicodedata
-from urllib.parse import quote
-
-import regex
 from flask import make_response, request
 from flask_login import current_user
 from flask_restful import abort
@@ -9,6 +5,10 @@ from rq.exceptions import NoSuchJobError
 
 from redash import models, settings
 from redash.handlers.base import BaseResource, get_object_or_404, record_event
+from redash.handlers.download_filename import (
+    content_disposition_filenames,
+    get_download_filename,
+)
 from redash.models.parameterized_query import (
     InvalidParameterError,
     ParameterizedQuery,
@@ -40,7 +40,6 @@ from redash.tasks.queries import enqueue_query
 from redash.utils import (
     collect_parameters_from_request,
     json_dumps,
-    to_filename,
 )
 
 
@@ -118,33 +117,6 @@ def run_query(query, parameters, data_source, query_id, should_apply_auto_limit,
             },
         )
         return serialize_job(job)
-
-
-def get_download_filename(query_result, query, filetype):
-    retrieved_at = query_result.retrieved_at.strftime("%Y_%m_%d")
-    if query:
-        query_name = regex.sub(r"\p{C}", "", query.name)
-        filename = to_filename(query_name) if query_name != "" else str(query.id)
-    else:
-        filename = str(query_result.id)
-    return "{}_{}.{}".format(filename, retrieved_at, filetype)
-
-
-def content_disposition_filenames(attachment_filename):
-    if not isinstance(attachment_filename, str):
-        attachment_filename = attachment_filename.decode("utf-8")
-
-    try:
-        attachment_filename = attachment_filename.encode("ascii")
-    except UnicodeEncodeError:
-        filenames = {
-            "filename": unicodedata.normalize("NFKD", attachment_filename).encode("ascii", "ignore"),
-            "filename*": "UTF-8''%s" % quote(attachment_filename, safe=b""),
-        }
-    else:
-        filenames = {"filename": attachment_filename}
-
-    return filenames
 
 
 class QueryResultListResource(BaseResource):

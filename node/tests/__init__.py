@@ -4,6 +4,8 @@ import os
 from contextlib import contextmanager
 from unittest import TestCase
 
+from flask import g, request_started
+
 _worker = os.environ.get("PYTEST_XDIST_WORKER")
 _slot = int(_worker[2:]) if _worker else None
 
@@ -62,6 +64,10 @@ def authenticated_user(c, user=None):
 _app = None
 
 
+def forget_login_user_at_request_start(sender, **extra):
+    g.pop("_login_user", None)
+
+
 def create_worker_database():
     from sqlalchemy import create_engine, text
 
@@ -85,6 +91,7 @@ def get_test_app():
             create_worker_database()
         app = create_app()
         app.config["TESTING"] = True
+        request_started.connect(forget_login_user_at_request_start, app)
         with app.app_context():
             configure_mappers()
             db.drop_all()
