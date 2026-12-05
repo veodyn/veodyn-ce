@@ -38,7 +38,8 @@ down:
 env: .env
 
 format:
-	pre-commit run --all-files
+	ruff check --fix .
+	black .
 
 tests:
 	docker compose run server tests
