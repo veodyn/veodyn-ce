@@ -7,6 +7,7 @@ import mock
 import pytest
 
 from redash.utils.requests_session import (
+    ConfiguredSession,
     UnacceptableAddressException,
     requests_or_advocate,
     requests_session,
@@ -77,7 +78,7 @@ def _resolving_to(*addresses):
 
 def _refused(url, timeout=2):
     try:
-        requests_session.get(url, timeout=timeout)
+        ConfiguredSession().get(url, timeout=timeout)
     except UnacceptableAddressException:
         return True
     except requests_or_advocate.RequestException:
@@ -86,10 +87,15 @@ def _refused(url, timeout=2):
 
 
 class TestOutboundAddressGuard(TestCase):
-    def test_a_reachable_loopback_server_is_refused_through_the_session(self):
+    def test_the_shared_module_session_is_guarded(self):
         with LocalServer() as local:
             with self.assertRaises(UnacceptableAddressException):
                 requests_session.get(f"http://127.0.0.1:{local.port}/", timeout=5)
+
+    def test_a_reachable_loopback_server_is_refused_through_the_session(self):
+        with LocalServer() as local:
+            with self.assertRaises(UnacceptableAddressException):
+                ConfiguredSession().get(f"http://127.0.0.1:{local.port}/", timeout=5)
 
     def test_a_reachable_loopback_server_is_refused_through_the_module_get(self):
         with LocalServer() as local:
@@ -104,26 +110,26 @@ class TestOutboundAddressGuard(TestCase):
     def test_localhost_by_name_is_refused(self):
         with LocalServer() as local:
             with self.assertRaises(UnacceptableAddressException):
-                requests_session.get(f"http://localhost:{local.port}/", timeout=5)
+                ConfiguredSession().get(f"http://localhost:{local.port}/", timeout=5)
 
     def test_a_name_that_resolves_to_loopback_is_refused(self):
         with LocalServer() as local, mock.patch("socket.getaddrinfo", _resolving_to("127.0.0.1")):
             with self.assertRaises(UnacceptableAddressException):
-                requests_session.get(f"http://rebind.example:{local.port}/", timeout=5)
+                ConfiguredSession().get(f"http://rebind.example:{local.port}/", timeout=5)
 
     def test_a_name_that_resolves_to_the_metadata_address_is_refused(self):
         with mock.patch("socket.getaddrinfo", _resolving_to("169.254.169.254")):
             with self.assertRaises(UnacceptableAddressException):
-                requests_session.get("http://rebind.example/latest/meta-data/", timeout=5)
+                ConfiguredSession().get("http://rebind.example/latest/meta-data/", timeout=5)
 
     def test_a_name_with_one_private_and_no_public_record_is_refused(self):
         with mock.patch("socket.getaddrinfo", _resolving_to("10.0.0.5", "192.168.0.5")):
             with self.assertRaises(UnacceptableAddressException):
-                requests_session.get("http://rebind.example/", timeout=5)
+                ConfiguredSession().get("http://rebind.example/", timeout=5)
 
     def test_https_to_a_private_address_is_refused(self):
         with self.assertRaises(UnacceptableAddressException):
-            requests_session.get("https://10.0.0.1/", timeout=5)
+            ConfiguredSession().get("https://10.0.0.1/", timeout=5)
 
     def test_redirects_stay_off_by_default(self):
         session = requests_session
@@ -137,13 +143,13 @@ class TestOutboundAddressGuard(TestCase):
 
     def test_proxies_are_refused(self):
         with self.assertRaises(NotImplementedError):
-            requests_session.get("http://example.com/", proxies={"http": "http://1.1.1.1:8080"}, timeout=2)
+            ConfiguredSession().get("http://example.com/", proxies={"http": "http://1.1.1.1:8080"}, timeout=2)
 
 
 @pytest.mark.parametrize("host", BLOCKED_LITERALS)
 def test_a_private_or_special_address_literal_is_refused(host):
     with pytest.raises(UnacceptableAddressException):
-        requests_session.get(f"http://{host}/", timeout=5)
+        ConfiguredSession().get(f"http://{host}/", timeout=5)
 
 
 @pytest.mark.parametrize("port", ALLOWED_PORTS)
