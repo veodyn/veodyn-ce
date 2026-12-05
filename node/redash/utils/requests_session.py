@@ -1,16 +1,12 @@
-import warnings
+import requests
 
 from redash import settings
+from redash.utils import outbound_requests
+from redash.utils.outbound_address import UnacceptableAddressException
 
-with warnings.catch_warnings():
-    warnings.filterwarnings("ignore", category=SyntaxWarning, module=r".*advocate.*")
+__all__ = ["ConfiguredSession", "UnacceptableAddressException", "requests_or_advocate", "requests_session"]
 
-    from advocate.exceptions import UnacceptableAddressException  # noqa: F401, E402
-
-    if settings.ENFORCE_PRIVATE_ADDRESS_BLOCK:
-        import advocate as requests_or_advocate
-    else:
-        import requests as requests_or_advocate
+requests_or_advocate = outbound_requests if settings.ENFORCE_PRIVATE_ADDRESS_BLOCK else requests
 
 
 class ConfiguredSession(requests_or_advocate.Session):

@@ -100,7 +100,6 @@ BASELINE = {
     "node/redash/tasks/failure_report.py": 1,
     "node/redash/tasks/queries/execution.py": 2,
     "node/redash/tasks/worker.py": 1,
-    "node/redash/utils/requests_session.py": 1,
     "node/redash/worker.py": 1,
     "node/tests/__init__.py": 5,
     "node/tests/handlers/test_admin_lockout_concurrency.py": 1,
@@ -121,6 +120,6 @@ BASELINE = {
     "validator/validator_service/archive_limits.py": 1,
 }
 
-FILES_WITH_COMMENTS = 120
-COMMENT_LINES = 165
-FILES_SCANNED = 2942
+FILES_WITH_COMMENTS = 119
+COMMENT_LINES = 164
+FILES_SCANNED = 2923
