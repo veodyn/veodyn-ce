@@ -222,3 +222,19 @@ class TestParseGaResponseMetricTypes(TestCase):
 
         self.assertEqual(value["rows"], [])
         self.assertEqual([c["name"] for c in value["columns"]], ["date", "sessions"])
+
+    def test_report_with_metrics_only_returns_one_row_of_totals(self):
+        response = {
+            "metricHeaders": [
+                {"name": "activeUsers", "type": "TYPE_INTEGER"},
+                {"name": "engagementRate", "type": "TYPE_FLOAT"},
+            ],
+            "rows": [{"metricValues": [{"value": "45264"}, {"value": "0.57"}]}],
+            "rowCount": 1,
+            "kind": "analyticsData#runReport",
+        }
+
+        value = parse_ga_response(response)
+
+        self.assertEqual([c["name"] for c in value["columns"]], ["activeUsers", "engagementRate"])
+        self.assertEqual(value["rows"], [{"activeUsers": 45264, "engagementRate": 0.57}])

@@ -96,7 +96,7 @@ def get_formatted_column_json(column_name, metric_type=None):
 def parse_ga_response(response):
     columns = []
 
-    for dim_header in response["dimensionHeaders"]:
+    for dim_header in response.get("dimensionHeaders", []):
         columns.append(get_formatted_column_json(dim_header["name"]))
 
     for met_header in response["metricHeaders"]:
@@ -106,7 +106,7 @@ def parse_ga_response(response):
     for r in response.get("rows", []):
         counter = 0
         d = {}
-        for item in r["dimensionValues"]:
+        for item in r.get("dimensionValues", []):
             column_name = columns[counter]["name"]
             value = item["value"]
 
