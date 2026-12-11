@@ -167,5 +167,76 @@ class GitLogParsing(unittest.TestCase):
         self.assertEqual(found, [("HEAD", "x.py", 1, "fixture/K")])
 
 
+class WorktreeScanAtScale(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.fp = fingerprint_file(self.tmp / "fp", [("fixture/SYNTHETIC_KEY", SYNTHETIC)])
+        self.matcher = known_values.Matcher(known_values.load(self.fp))
+        self.cache = self.tmp / "cache.json"
+        long_run, window = known_values_git.LONG_RUN, known_values_git.WINDOW
+        known_values_git.LONG_RUN, known_values_git.WINDOW = 64, 16
+
+        def restore():
+            known_values_git.LONG_RUN, known_values_git.WINDOW = long_run, window
+
+        self.addCleanup(restore)
+
+    def scan(self, repo, **options):
+        return known_values_git.scan_worktree(self.matcher, repo, **options)
+
+    def test_a_value_straddling_two_windows_of_a_long_token_is_found_on_its_line(self):
+        token = "A" * 70 + SYNTHETIC + "B" * 90
+        repo = git_repo(self.tmp / "repo", {"big.txt": f"first\n{token}\nlast\n"})
+        for jobs in (1, 3):
+            self.assertEqual(self.scan(repo, jobs=jobs), [(None, "big.txt", 2, "fixture/SYNTHETIC_KEY")])
+
+    def test_a_parallel_scan_reports_exactly_what_a_serial_scan_reports(self):
+        files = {f"f{i}.txt": ("clean\n" * i) + (f"x{SYNTHETIC}y\n" if i % 3 == 0 else "") for i in range(12)}
+        files["long.txt"] = "C" * 200 + SYNTHETIC + "\n" + "D" * 150 + "\n"
+        repo = git_repo(self.tmp / "repo", files)
+        serial = self.scan(repo, jobs=1)
+        self.assertEqual(len(serial), 5)
+        self.assertEqual(self.scan(repo, jobs=4), serial)
+
+    def test_an_unchanged_clean_file_is_not_scanned_again(self):
+        repo = git_repo(self.tmp / "repo", {"a.txt": "clean\n", "b.txt": "also clean\n"})
+        self.assertEqual(self.scan(repo, cache_path=self.cache), [])
+
+        class Refusing(known_values.Matcher):
+            def scan_bytes(self, data):
+                raise AssertionError("a cached clean file was scanned again")
+
+        refusing = Refusing(known_values.load(self.fp))
+        self.assertEqual(known_values_git.scan_worktree(refusing, repo, cache_path=self.cache), [])
+
+    def test_a_file_with_a_finding_is_never_cached(self):
+        repo = git_repo(self.tmp / "repo", {"a.txt": f"{SYNTHETIC}\n"})
+        expected = [(None, "a.txt", 1, "fixture/SYNTHETIC_KEY")]
+        self.assertEqual(self.scan(repo, cache_path=self.cache), expected)
+        self.assertEqual(self.scan(repo, cache_path=self.cache), expected)
+
+    def test_a_cache_written_against_other_fingerprints_is_ignored(self):
+        other = fingerprint_file(self.tmp / "other", [("fixture/OTHER", "unrelated-fixture-value-9999")])
+        repo = git_repo(self.tmp / "repo", {"a.txt": f"{SYNTHETIC}\n"})
+        other_matcher = known_values.Matcher(known_values.load(other))
+        self.assertEqual(known_values_git.scan_worktree(other_matcher, repo, cache_path=self.cache), [])
+        self.assertEqual(self.scan(repo, cache_path=self.cache), [(None, "a.txt", 1, "fixture/SYNTHETIC_KEY")])
+
+    def test_the_cache_holds_content_digests_and_no_text(self):
+        repo = git_repo(self.tmp / "repo", {"a.txt": "clean words here\n"})
+        self.scan(repo, cache_path=self.cache)
+        stored = self.cache.read_text()
+        self.assertNotIn("clean words", stored)
+        self.assertEqual(len(json.loads(stored)["clean"]), 1)
+
+    def test_the_command_line_takes_a_cache_and_a_job_count(self):
+        repo = git_repo(self.tmp / "repo", {"a.txt": f"see {SYNTHETIC}\n", "b.txt": "clean\n"})
+        args = ("--fingerprints", str(self.fp), "--cache", str(self.cache), "--jobs", "2")
+        result = run_cli(*args, cwd=repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("a.txt:1 fixture/SYNTHETIC_KEY", result.stdout)
+        self.assertTrue(self.cache.is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

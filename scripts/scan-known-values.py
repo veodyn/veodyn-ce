@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import importlib.util
+import os
 import sys
 from pathlib import Path
 
@@ -23,6 +24,7 @@ fingerprint's label, never the matched text.
 def _load(name):
     spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -36,6 +38,8 @@ def parse_args(argv):
     parser.add_argument("--fingerprints", help=f"default: ${known_values.ENV_VAR}, else {known_values.DEFAULT_PATH}")
     parser.add_argument("--root", default=".", help="tree to scan (default: the current directory)")
     parser.add_argument("--git-log", action="store_true", help="read `git log -p` output on stdin")
+    parser.add_argument("--cache", help="file of content digests already found clean; read and rewritten")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="worker processes (default: cpu count)")
     return parser.parse_args(argv)
 
 
@@ -50,7 +54,7 @@ def main(argv=None):
     if args.git_log:
         findings = list(known_values_git.scan_git_log(matcher, sys.stdin.buffer))
     else:
-        findings = known_values_git.scan_worktree(matcher, args.root)
+        findings = known_values_git.scan_worktree(matcher, args.root, cache_path=args.cache, jobs=args.jobs)
     for finding in findings:
         print(known_values_git.format_finding(*finding))
     if findings:

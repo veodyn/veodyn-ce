@@ -69,12 +69,10 @@ class Matcher:
         self.lengths = sorted(self.by_length)
         self.shortest = self.lengths[0]
         self.entries = document["entries"]
+        self.document = document
         self._memo = {}
 
-    def labels_in_run(self, run):
-        known = self._memo.get(run)
-        if known is not None:
-            return known
+    def labels_in_window(self, run, first, last):
         found = []
         size = len(run)
         salt, width = self.salt, self.digest_bytes
@@ -82,12 +80,17 @@ class Matcher:
             if length > size:
                 break
             table = self.by_length[length]
-            for start in range(size - length + 1):
+            for start in range(first, min(last, size - length + 1)):
                 label = table.get(hmac.digest(salt, run[start : start + length], hashlib.sha256)[:width])
                 if label is not None and label not in found:
                     found.append(label)
-        known = tuple(found)
-        self._memo[run] = known
+        return found
+
+    def labels_in_run(self, run):
+        known = self._memo.get(run)
+        if known is None:
+            known = tuple(self.labels_in_window(run, 0, len(run)))
+            self._memo[run] = known
         return known
 
     def labels_in_line(self, line):
