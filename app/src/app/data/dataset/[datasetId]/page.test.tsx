@@ -142,6 +142,20 @@ describe('DatasetDetailPage', () => {
     expect(document.querySelector('.max-w-3xl')).toBeNull()
   })
 
+  it('keeps the schema table and the narrow column on a read-only contributed dataset, which has no records to carry it', async () => {
+    useDatasetSpy.mockReturnValue({
+      data: { ...railDataset, origin: 'contributed', writable: false },
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useCatalogModule.useDataset>)
+
+    await renderPage(railDataset.id)
+
+    await screen.findByText(railDataset.name)
+    expect(screen.getByText('Schema')).toBeInTheDocument()
+    expect(document.querySelector('.max-w-3xl')).not.toBeNull()
+  })
+
   it('keeps a captured dataset narrow, which is the control for the width above', async () => {
     await renderPage(railDataset.id)
 

@@ -65,10 +65,10 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
 
   const queryHref = dataset.sampleQueryId != null ? `/queries/${dataset.sampleQueryId}` : '/queries/new'
   const canEditTags = tagBackendAvailable && currentUser != null
-  const isContributed = dataset.origin === 'contributed'
+  const hasRecordTable = dataset.origin === 'contributed' && dataset.writable
 
   return (
-    <PageContainer width={isContributed ? 'full' : 'narrow'}>
+    <PageContainer width={hasRecordTable ? 'full' : 'narrow'}>
       <PageHeader
         title={dataset.name}
         description={dataset.description}
@@ -124,7 +124,7 @@ export default function DatasetDetailPage({ params }: { params: Promise<{ datase
         </CardContent>
       </Card>
 
-      {!isContributed && (
+      {!hasRecordTable && (
         <div className="mt-6">
           <div className="mb-3 flex items-center gap-1">
             <h2 className={SECTION_HEADING}>Schema</h2>
