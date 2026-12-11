@@ -108,7 +108,7 @@ class CSV(BaseQueryRunner):
 
         return data, error
 
-    def get_schema(self):
+    def get_schema(self, get_stats=False):
         raise NotSupported()
 
 

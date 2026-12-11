@@ -128,7 +128,7 @@ class Databricks(BaseSQLQueryRunner):
 
         return data, error
 
-    def get_schema(self):
+    def get_schema(self, get_stats=False):
         raise NotSupported()
 
     def get_databases(self):
