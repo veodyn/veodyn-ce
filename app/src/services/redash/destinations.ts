@@ -61,7 +61,3 @@ export async function update(id: number, data: DestinationUpdate): Promise<MockD
     await redashApi.post<RedashDestination>(`destinations/${id}`, data)
   )
 }
-
-export async function remove(id: number): Promise<void> {
-  await redashApi.delete(`destinations/${id}`)
-}

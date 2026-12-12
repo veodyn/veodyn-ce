@@ -1,4 +1,4 @@
-import { redashApi, ApiError } from '@/services/api-client'
+import { redashApi } from '@/services/api-client'
 import type { MockUser } from '@/lib/mock-data'
 import type { RedashPaginatedResponse } from './types'
 
@@ -49,13 +49,4 @@ export async function list(
   if (filter === 'pending') params.pending = true
   const raw = await redashApi.get<RedashPaginatedResponse<RedashUser>>('users', { params })
   return { count: raw.count, results: raw.results.map(normalizeUser) }
-}
-
-export async function get(id: number): Promise<MockUser | null> {
-  try {
-    return normalizeUser(await redashApi.get<RedashUser>(`users/${id}`))
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 404) return null
-    throw err
-  }
 }

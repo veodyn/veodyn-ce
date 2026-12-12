@@ -1,6 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { ApiError } from '@/services/api-client'
-import { get as getUser, list } from './users'
+import { list } from './users'
 
 const get = vi.fn()
 const post = vi.fn()
@@ -64,26 +63,5 @@ describe('users.list', () => {
 
     expect(page.count).toBe(2)
     expect(page.results.map((u) => u.groups)).toEqual([[1], [3]])
-  })
-})
-
-describe('users.get', () => {
-  it('reads the member path and normalizes the row', async () => {
-    get.mockResolvedValue(RAW)
-
-    await expect(getUser(4)).resolves.toMatchObject({ id: 4, auth_type: 'password' })
-    expect(get).toHaveBeenCalledWith('users/4', undefined)
-  })
-
-  it('answers null for a user that does not exist', async () => {
-    get.mockRejectedValue(new ApiError(404, 'Not found'))
-
-    await expect(getUser(999)).resolves.toBeNull()
-  })
-
-  it('rethrows anything that is not a 404', async () => {
-    get.mockRejectedValue(new ApiError(403, 'Forbidden'))
-
-    await expect(getUser(4)).rejects.toThrow('Forbidden')
   })
 })
