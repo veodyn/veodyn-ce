@@ -122,8 +122,3 @@ class TestLogin(BaseTestCase):
 
         response = self.get_request("/forgot", org=self.factory.org)
         self.assertEqual(response.status_code, 429)
-
-
-class TestSession(BaseTestCase):
-    def test_get(self):
-        self.make_request("get", "/default/api/session", user=self.factory.user, org=False)

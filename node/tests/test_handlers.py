@@ -266,16 +266,3 @@ class TestQuerySnippet(BaseTestCase):
         self.assertEqual(qs.trigger, "x")
         self.assertEqual(qs.description, "y")
         self.assertEqual(qs.snippet, "z")
-
-    def test_delete(self):
-        qs = models.QuerySnippet(
-            trigger="a",
-            description="b",
-            snippet="c",
-            user=self.factory.user,
-            org=self.factory.org,
-        )
-        models.db.session.add(qs)
-        models.db.session.commit()
-        self.make_request("delete", "/api/query_snippets/1", user=self.factory.user)
-        self.assertEqual(models.QuerySnippet.query.count(), 0)

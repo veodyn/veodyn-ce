@@ -43,6 +43,9 @@ class TestAlertResourcePost(BaseTestCase):
         rv = self.make_request("post", "/api/alerts/{}".format(alert.id), data={"name": "Testing"})
         self.assertEqual(rv.status_code, 200)
 
+        rv = self.make_request("get", "/api/alerts/{}".format(alert.id))
+        self.assertEqual(rv.json["name"], "Testing")
+
     def test_refuses_rebinding_to_a_query_the_owner_cannot_view(self):
         alert = self.factory.create_alert()
         alert.state = Alert.TRIGGERED_STATE

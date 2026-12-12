@@ -14,8 +14,14 @@ class TestShapeCache(BaseTestCase):
         shape_cache.set_cached_shape("historical.q_speed_1", frozenset({"speed"}))
         self.assertIsNone(shape_cache.get_cached_shape("historical_dev.q_speed_1"))
 
-    def test_table_lock_is_exclusive_and_releases(self):
+    def test_a_held_table_lock_blocks_a_second_acquire_of_the_same_table(self):
+        with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=1):
+            with self.assertRaises(TimeoutError):
+                with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=0.1):
+                    pass
+
+    def test_table_lock_releases_on_exit(self):
         with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=1):
             pass
-        with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=1):
+        with shape_cache.table_lock("historical.q_foo_1", timeout=5, blocking_timeout=0.1):
             pass

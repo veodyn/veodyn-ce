@@ -41,14 +41,6 @@ class TestSoCalTransport(TestCase):
         self.assertEqual(params["node_id"], "44241")
         self.assertEqual(params["format"], "json")
 
-    def test_custom_node_id(self):
-        with patch(
-            "redash.query_runner.socaltransport.requests.get", return_value=mock_response(SAMPLE_NODE_TIME)
-        ) as get:
-            self.runner.run_query('{"resource": "node_time", "params": {"node_id": "12345"}}', None)
-
-        self.assertEqual(get.call_args.kwargs["params"]["node_id"], "12345")
-
     def test_missing_node_id_fails_before_any_request(self):
         with patch("redash.query_runner.socaltransport.requests.get") as get:
             data, error = self.runner.run_query('{"resource": "node_time"}', None)

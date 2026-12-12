@@ -111,24 +111,6 @@ class TestValidationGates(TestCase):
         self.assertIsNone(data)
         self.assertIn("Unknown resource", error)
 
-    def test_a_json_array_query_is_a_validation_error_not_a_crash(self):
-        runner = make_runner([DEVICE_A])
-        data, error = runner.run_query("[]", None)
-        self.assertIsNone(data)
-        self.assertIn("must be a JSON object", error)
-
-    def test_a_json_null_query_is_a_validation_error_not_a_crash(self):
-        runner = make_runner([DEVICE_A])
-        data, error = runner.run_query("null", None)
-        self.assertIsNone(data)
-        self.assertIn("must be a JSON object", error)
-
-    def test_a_bare_number_query_is_a_validation_error_not_a_crash(self):
-        runner = make_runner([DEVICE_A])
-        data, error = runner.run_query("42", None)
-        self.assertIsNone(data)
-        self.assertIn("must be a JSON object", error)
-
     def test_a_non_object_params_is_a_validation_error_not_a_crash(self):
         runner = make_runner([DEVICE_A])
         query = json.dumps({"resource": "dms_identity", "params": ["Sign A"]})

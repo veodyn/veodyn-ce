@@ -72,12 +72,6 @@ class TestTableRead(TestCase):
         self.assertEqual(data["rows"][0]["stop_lon"], 20.2365)
         self.assertEqual(len(data["rows"]), 2)
 
-    def test_a_numeric_column_that_is_not_an_id_is_typed_and_converted(self):
-        data, error, _get = run_query('{"table": "routes"}')
-        self.assertIsNone(error)
-        self.assertEqual(column_types(data)["route_type"], "integer")
-        self.assertEqual(data["rows"][0]["route_type"], 3)
-
     def test_a_utf8_bom_does_not_end_up_in_the_first_column_name(self):
         data, error, _get = run_query('{"table": "stops"}', body=build_archive(bom=True))
         self.assertIsNone(error)

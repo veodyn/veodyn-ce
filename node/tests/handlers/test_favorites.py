@@ -28,9 +28,3 @@ class TestQueryFavoriteResource(BaseTestCase):
 
         rv = self.make_request("get", "/api/queries/{}".format(query.id))
         self.assertEqual(rv.json["is_favorite"], False)
-
-
-class TestQueryFavoriteListResource(BaseTestCase):
-    def test_get_favorites(self):
-        rv = self.make_request("get", "/api/queries/favorites")
-        self.assertEqual(rv.status_code, 200)

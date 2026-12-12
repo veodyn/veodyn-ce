@@ -6,7 +6,7 @@ from google.auth.exceptions import TransportError
 from gspread.exceptions import APIError
 from mock import MagicMock, patch
 
-from redash.query_runner import TYPE_DATETIME, TYPE_FLOAT
+from redash.query_runner import TYPE_DATETIME, TYPE_FLOAT, TYPE_INTEGER
 from redash.query_runner.google_spreadsheets import (
     TYPE_BOOLEAN,
     TYPE_STRING,
@@ -79,13 +79,31 @@ regular_worksheet = [
 
 class TestParseWorksheet(TestCase):
     def test_parse_empty_worksheet(self):
-        parse_worksheet(empty_worksheet)
+        self.assertEqual(parse_worksheet(empty_worksheet), {"columns": [], "rows": []})
 
     def test_parse_only_headers_worksheet(self):
-        parse_worksheet(only_headers_worksheet)
+        parsed = parse_worksheet(only_headers_worksheet)
+
+        self.assertEqual([column["name"] for column in parsed["columns"]], ["Column A", "Column B"])
+        self.assertEqual([column["type"] for column in parsed["columns"]], [TYPE_STRING, TYPE_STRING])
+        self.assertEqual(parsed["rows"], [])
 
     def test_parse_regular_worksheet(self):
-        parse_worksheet(regular_worksheet)
+        parsed = parse_worksheet(regular_worksheet)
+
+        self.assertEqual(
+            [(column["name"], column["type"]) for column in parsed["columns"]],
+            [("String Column", TYPE_STRING), ("Boolean Column", TYPE_BOOLEAN), ("Number Column", TYPE_INTEGER)],
+        )
+        self.assertEqual(
+            parsed["rows"],
+            [
+                {"String Column": "A", "Boolean Column": True, "Number Column": 1},
+                {"String Column": "B", "Boolean Column": False, "Number Column": 2},
+                {"String Column": "C", "Boolean Column": True, "Number Column": 3},
+                {"String Column": "D", "Boolean Column": False, "Number Column": 4},
+            ],
+        )
 
     def test_parse_worksheet_with_duplicate_column_names(self):
         worksheet = [

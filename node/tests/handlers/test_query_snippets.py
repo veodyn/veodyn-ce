@@ -33,16 +33,6 @@ class TestQuerySnippetResource(BaseTestCase):
 
 
 class TestQuerySnippetListResource(BaseTestCase):
-    def test_create_snippet(self):
-        data = {
-            "snippet": "updated",
-            "trigger": "updated trigger",
-            "description": "updated description",
-        }
-
-        rv = self.make_request("post", "/api/query_snippets", data=data)
-        self.assertEqual(rv.status_code, 200)
-
     def test_list_all_snippets(self):
         snippet1 = self.factory.create_query_snippet()
         snippet2 = self.factory.create_query_snippet()

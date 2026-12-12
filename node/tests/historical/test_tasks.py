@@ -31,9 +31,14 @@ class TestCaptureQueryResult(BaseTestCase):
 
     def test_loop_guard_skips_historical_data_source(self):
         client = _mock_client()
-        with patch.object(settings, "HISTORICAL_DATA_SOURCE_ID", self.data_source.id):
+        with (
+            patch.object(settings, "HISTORICAL_CLICKHOUSE_URL", "http://clickhouse:8123"),
+            patch.object(settings, "HISTORICAL_DATA_SOURCE_ID", self.data_source.id),
+        ):
             _capture_query_result(self.query_result.id, self.data_source.id, self.query.id, client=client)
         client.get_columns.assert_not_called()
+        client.execute.assert_not_called()
+        client.insert_jsoneachrow.assert_not_called()
 
     def test_noop_when_capture_globally_disabled(self):
         client = _mock_client()

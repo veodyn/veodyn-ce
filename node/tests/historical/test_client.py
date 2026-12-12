@@ -33,16 +33,23 @@ class TestExecute(TestCase):
         client = _client()
         post_request.return_value = Mock(ok=False, text="Code: 60. Table doesn't exist")
 
-        with self.assertRaises(Exception):
+        with self.assertRaises(Exception) as raised:
             client.execute("SELECT 1")
+
+        self.assertIs(type(raised.exception), Exception)
+        self.assertEqual(str(raised.exception), "Code: 60. Table doesn't exist")
 
     @patch("requests.post")
     def test_wraps_connection_errors(self, post_request):
         client = _client()
         post_request.side_effect = requests.ConnectionError("boom")
 
-        with self.assertRaises(Exception):
+        with self.assertRaises(Exception) as raised:
             client.execute("SELECT 1")
+
+        self.assertIs(type(raised.exception), Exception)
+        self.assertEqual(str(raised.exception), "Connection error to http://clickhouse:8123: boom")
+        self.assertIsInstance(raised.exception.__cause__, requests.ConnectionError)
 
 
 class TestQueryJson(TestCase):

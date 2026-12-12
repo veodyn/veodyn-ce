@@ -33,20 +33,18 @@ class TestHeadlessBoot(BaseTestCase):
         self.assertEqual(res.location, "https://app.example.com")
 
     def test_default_ui_base_url_does_not_redirect_to_host(self):
-        original_ui_base_url = os.environ.pop("REDASH_UI_BASE_URL", None)
-        os.environ["REDASH_HOST"] = "http://localhost:5001"
         try:
-            importlib.reload(settings)
-            self.assertEqual(settings.UI_BASE_URL, "")
+            with patch.dict(os.environ, {"REDASH_HOST": "http://localhost:5001"}):
+                os.environ.pop("REDASH_UI_BASE_URL", None)
+                importlib.reload(settings)
+                self.assertEqual(settings.UI_BASE_URL, "")
 
-            with patch("redash.settings.STATIC_ASSETS_PATH", NONEXISTENT_STATIC_ASSETS_PATH):
-                res = self.make_request("get", "/", user=False, is_json=False)
+                with patch("redash.settings.STATIC_ASSETS_PATH", NONEXISTENT_STATIC_ASSETS_PATH):
+                    res = self.make_request("get", "/", user=False, is_json=False)
 
-            self.assertEqual(res.status_code, 404)
-            self.assertNotEqual(res.status_code, 302)
+                self.assertEqual(res.status_code, 404)
+                self.assertIn("no_ui", res.get_json()["error"])
         finally:
-            if original_ui_base_url is not None:
-                os.environ["REDASH_UI_BASE_URL"] = original_ui_base_url
             importlib.reload(settings)
 
     def test_known_api_endpoint_still_works(self):

@@ -98,11 +98,3 @@ class TestAccessPermissionRevoke(BaseTestCase):
         )
 
         self.assertEqual(2, AccessPermission.revoke(q, self.factory.user))
-
-
-class TestAccessPermissionFind(BaseTestCase):
-    pass
-
-
-class TestAccessPermissionExists(BaseTestCase):
-    pass

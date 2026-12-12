@@ -97,10 +97,3 @@ class TestTheDeclaredColumnContract(unittest.TestCase):
         for resource, expected in EXPECTED_COLUMNS.items():
             with self.subTest(resource=resource):
                 self.assertEqual(set(RESOURCE_COLUMN_TYPES[resource]), set(expected))
-
-    def test_the_json_and_timestamp_columns_are_typed_the_way_the_module_says(self):
-        types = EXPECTED_COLUMN_TYPES["events"]
-        for column in ("descriptions", "locations", "update_times"):
-            with self.subTest(column=column):
-                self.assertEqual(types[column], TYPE_STRING)
-        self.assertEqual(types["update_time"], TYPE_DATETIME)

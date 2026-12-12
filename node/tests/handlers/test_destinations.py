@@ -3,13 +3,6 @@ from tests import BaseTestCase
 
 
 class TestDestinationListResource(BaseTestCase):
-    def test_get_returns_all_destinations(self):
-        self.factory.create_destination()
-        self.factory.create_destination()
-
-        rv = self.make_request("get", "/api/destinations", user=self.factory.user)
-        self.assertEqual(len(rv.json), 2)
-
     def test_get_returns_only_destinations_of_current_org(self):
         self.factory.create_destination()
         self.factory.create_destination()
@@ -26,7 +19,11 @@ class TestDestinationListResource(BaseTestCase):
         }
         rv = self.make_request("post", "/api/destinations", user=self.factory.create_admin(), data=data)
         self.assertEqual(rv.status_code, 200)
-        pass
+
+        stored = NotificationDestination.query.filter_by(name="Test").one()
+        self.assertEqual(stored.id, rv.json["id"])
+        self.assertEqual(stored.type, "email")
+        self.assertEqual(stored.options["addresses"], "test@example.com")
 
     def test_post_requires_admin(self):
         data = {

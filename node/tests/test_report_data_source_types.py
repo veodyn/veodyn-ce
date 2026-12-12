@@ -1,5 +1,9 @@
+import contextlib
 import importlib.util
+import io
 import os
+
+from tests import BaseTestCase
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SCRIPT_PATH = os.path.join(_REPO_ROOT, "bin", "report_data_source_types.py")
@@ -59,11 +63,32 @@ def test_the_two_moved_types_no_longer_gate():
         )
 
 
-def test_main_exit_code_matches_offending_types_being_empty_or_not():
-    blocking_reasons = report_data_source_types.build_blocking_reasons()
+def _run_main():
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = report_data_source_types.main()
+    return code, out.getvalue()
 
-    clean_counts = [("riits_api", 3), ("pg", 10)]
-    assert report_data_source_types.offending_types(clean_counts, blocking_reasons) == []
 
-    dirty_counts = [("riits_api", 3), ("riits_nextbus", 1)]
-    assert report_data_source_types.offending_types(dirty_counts, blocking_reasons) == ["riits_nextbus"]
+class TestMain(BaseTestCase):
+    def test_main_returns_zero_and_reports_counts_when_no_type_blocks(self):
+        self.factory.create_data_source(type="pg")
+        self.factory.create_data_source(type="riits_api")
+
+        code, output = _run_main()
+
+        self.assertEqual(code, 0)
+        self.assertRegex(output, r"(?m)^\s*\d+  pg$")
+        self.assertRegex(output, r"(?m)^\s*\d+  riits_api  -> needs pack: ")
+        self.assertNotIn("BLOCKS DEPLOY", output)
+
+    def test_main_returns_one_and_names_the_blocking_rows(self):
+        retired = self.factory.create_data_source(type="riits_nextbus")
+        self.factory.create_data_source(type="pg")
+
+        code, output = _run_main()
+
+        self.assertEqual(code, 1)
+        self.assertIn("riits_nextbus  -> BLOCKS DEPLOY: RETIRED", output)
+        self.assertIn("The following types must be resolved by an operator", output)
+        self.assertIn(f"  riits_nextbus: 1 row(s), id(s) {retired.id}", output)
