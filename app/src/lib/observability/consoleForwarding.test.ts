@@ -57,9 +57,9 @@ describe('installConsoleForwarding', () => {
   })
 
   it('restores the original console on uninstall', () => {
-    const wrapped = console.warn
     uninstall()
-    expect(console.warn).not.toBe(wrapped)
+    expect(console.warn).toBe(originalWarn)
+    expect(console.error).toBe(originalError)
     uninstall = () => {}
   })
 })

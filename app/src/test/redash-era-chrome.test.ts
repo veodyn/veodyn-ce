@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { findRedashEraChrome, readAppSource, REDASH_ERA_PATTERNS, SOURCE_ROOTS } from './redash-era-chrome'
+import { findRedashEraChrome, readAppSource, SOURCE_ROOTS } from './redash-era-chrome'
 
 describe('redash-era-chrome helper', () => {
   it('flags a known Redash-era class', () => {
@@ -9,9 +9,6 @@ describe('redash-era-chrome helper', () => {
   })
   it('passes clean token markup', () => {
     expect(findRedashEraChrome('<div className="bg-muted text-status-fresh" />')).toEqual([])
-  })
-  it('exposes a non-empty pattern set', () => {
-    expect(REDASH_ERA_PATTERNS.length).toBeGreaterThan(0)
   })
   it('flags a fill hue class', () => {
     expect(findRedashEraChrome('<circle className="fill-blue-500" />')).toContain('hardcoded semantic color class')

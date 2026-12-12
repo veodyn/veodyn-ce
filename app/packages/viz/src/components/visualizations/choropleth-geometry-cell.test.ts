@@ -53,6 +53,8 @@ describe('parseGeometryCell', () => {
       expect(parseGeometryCell(undefined)).toBeNull()
       expect(parseGeometryCell('{not json')).toBeNull()
       expect(parseGeometryCell(42)).toBeNull()
+      expect(parseGeometryCell(0)).toBeNull()
+      expect(parseGeometryCell([])).toBeNull()
       expect(parseGeometryCell(JSON.stringify([1, 2, 3]))).toBeNull()
     })
 
@@ -119,11 +121,6 @@ describe('parseGeometryCell', () => {
       expect(
         parseGeometryCell({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [0, 0] } })
       ).toBeNull()
-    })
-
-    it('never throws on any of them', () => {
-      const nasty = [{ type: 'GeometryCollection' }, { type: 'Polygon', coordinates: [0, 0] }, [], '', 0]
-      for (const cell of nasty) expect(() => parseGeometryCell(cell)).not.toThrow()
     })
   })
 })

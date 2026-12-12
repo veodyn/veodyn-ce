@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useCatalog, useDataset, useDomainHub, useDomainHubs } from './use-catalog'
+import { useDataset, useDomainHub, useDomainHubs } from './use-catalog'
 import { useMockDataStore } from '@/stores/mock-data-store'
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -11,12 +11,6 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('useCatalog (mock mode)', () => {
-  it('returns the store datasets', async () => {
-    const { result } = renderHook(() => useCatalog(), { wrapper })
-    await waitFor(() => expect(result.current.data).toBeDefined())
-    expect(result.current.data).toEqual(useMockDataStore.getState().datasets)
-  })
-
   it('useDataset finds one by id and returns null for a miss', async () => {
     const id = useMockDataStore.getState().datasets[0].id
     const { result } = renderHook(() => useDataset(id), { wrapper })

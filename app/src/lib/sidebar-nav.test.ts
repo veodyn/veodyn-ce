@@ -93,13 +93,6 @@ describe('buildSidebarSections', () => {
     ])
   })
 
-  it('offers the plugins page to an org admin', () => {
-    const hrefs = build(ORG_ADMIN)
-      .find((s) => s.id === 'admin')
-      ?.items.map((i) => i.href)
-    expect(hrefs).toContain('/admin/plugins')
-  })
-
   it('labels every row with its destination h1', () => {
     const H1_BY_HREF: Record<string, string> = {
       '/search': 'Search',

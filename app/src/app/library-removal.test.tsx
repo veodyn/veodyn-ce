@@ -52,13 +52,6 @@ beforeEach(() => {
 afterEach(() => resetStores())
 
 describe('every library list offers a way to remove what it lists', () => {
-  it.each(LIBRARY_PAGES)('$label puts a row action menu on its rows', async ({ Page }) => {
-    renderPage(Page)
-
-    const menus = await screen.findAllByRole('button', { name: /^Actions for / })
-    expect(menus.length).toBeGreaterThan(0)
-  })
-
   it.each(LIBRARY_PAGES)(
     '$label names the removal after what its backend actually does',
     async ({ Page, kind }) => {

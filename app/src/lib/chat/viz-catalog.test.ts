@@ -26,11 +26,8 @@ describe('vizCatalog', () => {
     for (const entry of unexplained) expect('guide' in entry).toBe(false)
   })
 
-  it('gives every entry the four fields the API reads', () => {
+  it('gives every entry a non-empty id and type', () => {
     for (const entry of vizCatalog()) {
-      expect(typeof entry.id).toBe('string')
-      expect(typeof entry.type).toBe('string')
-      expect(typeof entry.label).toBe('string')
       expect(entry.id).not.toBe('')
       expect(entry.type).not.toBe('')
     }

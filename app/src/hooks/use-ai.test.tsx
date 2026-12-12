@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, renderHook } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
+import { renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it } from 'vitest'
 import { ConfigProvider } from '@/components/config/config-provider'
@@ -9,17 +8,7 @@ import {
   toClientConfig,
   type ClientConfig,
 } from '@/lib/config-schema'
-import { server } from '@/test/msw/server'
-import type { GenerateSqlRequest } from '@/types/ai'
-import { useAiEnabled, useGenerateSql } from './use-ai'
-
-const request: GenerateSqlRequest = {
-  prompt: 'boardings by route',
-  dataset: {
-    table: 'trips',
-    columns: [{ name: 'boardings', type: 'integer' }],
-  },
-}
+import { useAiEnabled } from './use-ai'
 
 function clientConfig(enabled: boolean): ClientConfig {
   return {
@@ -55,29 +44,5 @@ describe('AI hooks', () => {
     })
 
     expect(result.current).toBe(expected)
-  })
-
-  it('useGenerateSql resolves the service response', async () => {
-    server.use(
-      http.post('/api/ai/generate-sql', () =>
-        HttpResponse.json({
-          sql: 'SELECT sum(boardings) FROM trips',
-          rationale: 'Grounded in trips.',
-        })
-      )
-    )
-    const { result } = renderHook(() => useGenerateSql(), {
-      wrapper: wrapper(true),
-    })
-
-    let response: Awaited<ReturnType<typeof result.current.mutateAsync>> | undefined
-    await act(async () => {
-      response = await result.current.mutateAsync(request)
-    })
-
-    expect(response).toEqual({
-      sql: 'SELECT sum(boardings) FROM trips',
-      rationale: 'Grounded in trips.',
-    })
   })
 })

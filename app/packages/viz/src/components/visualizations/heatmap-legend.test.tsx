@@ -31,7 +31,7 @@ describe('HeatmapLegend', () => {
     expect(screen.getByText('5.0K')).toBeInTheDocument()
   })
 
-  it('announces the clip when clipped is true, and stays silent about it when clipped is false', () => {
+  it('stays silent about the clip when clipped is false', () => {
     render(<HeatmapLegend min={0} max={10} valueLabel="Count" clipped={false} />)
     expect(screen.queryByText(/clipped/i)).not.toBeInTheDocument()
   })

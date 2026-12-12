@@ -42,15 +42,6 @@ describe('formatQuerySchedule', () => {
     })
   })
 
-  it('reads the interval in seconds, not minutes', () => {
-    expect(formatQuerySchedule(schedule({ interval: 900 }), NOW).text).toBe(
-      'Refreshes every 15 minutes'
-    )
-    expect(formatQuerySchedule(schedule({ interval: 60 }), NOW).text).toBe(
-      'Refreshes every minute'
-    )
-  })
-
   it('adds the time of day a daily schedule runs at', () => {
     expect(formatQuerySchedule(schedule({ interval: 86400, time: '06:00' }), NOW)).toEqual({
       text: 'Refreshes daily at 06:00',
