@@ -66,8 +66,6 @@ EXTRA_ALLOWLISTED_LITERALS = (
         "app/src/lib/observability/scrub.test.ts",
         "01a08cbb-8b3f-7089-891a-e6fe616b0cbd",
     ),
-    ("app/e2e/chat-autoscroll.spec.ts", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
-    ("app/e2e/chat-autoscroll.spec.ts", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
     ("app/src/hooks/use-chat-thread.test.tsx", "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
     ("app/src/hooks/use-chat-thread.test.tsx", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
     ("app/src/hooks/use-chat-thread.test.tsx", "cccccccc-cccc-4ccc-8ccc-cccccccccccc"),
