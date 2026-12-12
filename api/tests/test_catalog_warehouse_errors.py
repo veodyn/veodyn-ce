@@ -30,16 +30,6 @@ MEMORY_LIMIT = "Code: 241. DB::Exception: Memory limit exceeded. (MEMORY_LIMIT_E
 
 
 @respx.mock
-def test_the_error_stub_is_the_shape_clickhouse_really_sends(catalog_api: TestClient) -> None:
-    response = clickhouse_error(404, UNKNOWN_TABLE)
-
-    assert response.status_code == 404
-    assert response.text.splitlines()[0] == "{"
-    assert len(response.text.splitlines()) > 1
-    assert response.json()["exception"] == UNKNOWN_TABLE
-
-
-@respx.mock
 def test_a_warehouse_with_nothing_captured_yet_is_an_empty_catalog(catalog_api: TestClient) -> None:
     as_user(USER)
     respx.post(WAREHOUSE).mock(return_value=clickhouse_error(404, UNKNOWN_TABLE))

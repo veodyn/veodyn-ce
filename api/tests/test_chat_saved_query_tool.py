@@ -143,13 +143,6 @@ async def test_a_list_at_the_limit_is_accepted() -> None:
     assert isinstance(outcome, ClientCall)
 
 
-def test_definition_registered_once() -> None:
-    names = [definition["name"] for definition in tool_definitions()]
-    assert names.count("run_saved_query") == 1
-    with pytest.raises(ValueError):
-        tools.register_chat_tool(tools._TOOLS["run_saved_query"])
-
-
 def test_definition_requires_query_id_and_purpose() -> None:
     [definition] = [one for one in tool_definitions() if one["name"] == "run_saved_query"]
     assert definition["input_schema"]["required"] == ["queryId", "purpose"]

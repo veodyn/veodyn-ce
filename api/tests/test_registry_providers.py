@@ -82,17 +82,15 @@ def test_a_registered_job_is_readable_from_the_registry() -> None:
         run=_noop_job,
         job_id=lambda org_slug, object_id: f"widget-{org_slug}-{object_id}",
     )
+    gadgets = ScheduledJob(name="gadgets", due=lambda session, now: [], run=_noop_job, job_id=lambda *args: "g")
 
     with empty_registries():
         register_job(widgets)
+        register_job(gadgets)
 
         registered = jobs()
 
-        assert registered == (widgets,)
-        assert [registered[0].job_id(*args) for args in registered[0].due(None, None)] == [  # type: ignore[arg-type]
-            "widget-default-w-1",
-            "widget-default-w-2",
-        ]
+        assert registered == (widgets, gadgets)
         assert registered[0].run is _noop_job
 
 

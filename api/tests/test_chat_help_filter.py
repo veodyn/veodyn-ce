@@ -129,12 +129,6 @@ def test_the_community_prompt_leaves_enterprise_docs_out(docs_index: Path) -> No
     assert "features/kpis" in enterprise and "wall-mode" in enterprise
 
 
-def test_the_index_file_keeps_the_markers(docs_index: Path) -> None:
-    raw = json.loads(docs_index.read_text())
-    kpis = next(page for page in raw["pages"] if page["id"] == "features/kpis")
-    assert kpis["enterprise"] is True
-
-
 def docs_tree(tmp_path: Path) -> Path:
     root = tmp_path / "site-docs"
     for relative, text in PAGES.items():

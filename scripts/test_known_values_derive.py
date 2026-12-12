@@ -109,9 +109,15 @@ class Document(unittest.TestCase):
 
     def test_written_file_is_owner_only_and_has_no_plaintext(self):
         path = Path(tempfile.mkdtemp()) / "fp.json"
-        derive.write_document(derive.build_document([derive.Record("a/K", FAKE, ("k8s:a/K",), True)]), path)
+        records = [
+            derive.Record("a/K", FAKE, ("k8s:a/K",), True),
+            derive.Record("a/W", FAKE_WORD, ("k8s:a/W",), True),
+        ]
+        derive.write_document(derive.build_document(records), path)
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
-        self.assertNotIn(FAKE, path.read_text())
+        written = path.read_text()
+        self.assertNotIn(FAKE, written)
+        self.assertNotIn(FAKE_WORD, written)
 
 
 if __name__ == "__main__":

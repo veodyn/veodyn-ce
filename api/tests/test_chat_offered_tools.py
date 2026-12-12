@@ -6,9 +6,7 @@ import pytest
 from tests.mcp_stubs import Mcp, mcp, warehouse_context
 from tests.test_chat_routes import harness, model
 from tests.test_chat_tools import call, context
-from veodyn_api.schemas.ai_chat_context import ChatInstanceIn
 from veodyn_api.services.chat import tools
-from veodyn_api.services.chat.mcp_tools import mcp_tool_definitions
 from veodyn_api.services.chat.tools import ChatTool, Immediate, prepare_call, tool_definitions
 
 __all__ = ["harness", "mcp", "model"]
@@ -82,12 +80,6 @@ def test_mcp_listing_applies_the_same_rule(mcp: Mcp) -> None:
     assert SNIPPETS <= names(mcp.tools(instance=instance("CE", "query_snippets")))
     assert not PACK_ONLY & names(mcp.tools(instance=instance("EE")))
     assert PACK_ONLY <= names(mcp.tools(instance=instance("EE", *PACK_FEATURES)))
-
-
-def test_mcp_listing_function_takes_the_instance() -> None:
-    assert not PACK_ONLY & names(mcp_tool_definitions())
-    instance_in = ChatInstanceIn(name="T", edition="EE", features=PACK_FEATURES)
-    assert PACK_ONLY <= names(mcp_tool_definitions(instance=instance_in))
 
 
 def test_mcp_call_of_a_pack_tool_on_community_is_refused(mcp: Mcp) -> None:

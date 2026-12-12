@@ -63,14 +63,6 @@ class MatcherFindsKnownValues(unittest.TestCase):
     def test_unrelated_text_is_clean(self):
         self.assertEqual(self.labels("synthetic-fixture-value-0002 and zebrafixture quilt\n"), [])
 
-    def test_fingerprint_file_holds_no_plaintext(self):
-        raw = self.path.read_text()
-        self.assertNotIn(SYNTHETIC, raw)
-        self.assertNotIn(SYNTHETIC_WORD, raw)
-
-    def test_fingerprint_file_is_owner_only(self):
-        self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
-
     def test_salt_differs_between_builds(self):
         other = fingerprint_file(self.tmp / "b", [("fixture/SYNTHETIC_KEY", SYNTHETIC)])
         self.assertNotEqual(json.loads(self.path.read_text())["salt"], json.loads(other.read_text())["salt"])
