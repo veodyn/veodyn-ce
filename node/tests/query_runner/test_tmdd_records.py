@@ -7,8 +7,8 @@ from redash.query_runner.tmdd_config import ALLOWED_PARAMS, SINCE_COLUMNS
 from redash.query_runner.tmdd_rows import RESOURCE_COLUMNS
 from redash.query_runner.tmdd_transport import apply_record_limits
 from tests.query_runner.test_tmdd_columns import EXPECTED_COLUMN_TYPES
+from tests.query_runner.tmdd_event_fixtures import CONTENT_IN_BOTH_DETAILS
 from tests.query_runner.tmdd_fixtures import (
-    CONTENT_IN_BOTH_DETAILS,
     ELEVEN_DEVICES,
     SPARSE_FIRST_RECORD,
     TWO_SIGNS_HALF_AN_HOUR_APART,

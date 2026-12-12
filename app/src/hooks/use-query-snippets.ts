@@ -43,21 +43,6 @@ export function useCreateSnippet() {
   })
 }
 
-export function useUpdateSnippet() {
-  const qc = useQueryClient()
-  const store = useMockDataStore()
-  return useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<MockQuerySnippet> & { id: number }) => {
-      if (USE_REAL_API) {
-        await snippetsService.update(id, updates)
-        return
-      }
-      store.updateQuerySnippet(id, { ...updates, updated_at: new Date().toISOString() })
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['query-snippets'] }),
-  })
-}
-
 export function useDeleteSnippet() {
   const qc = useQueryClient()
   const store = useMockDataStore()

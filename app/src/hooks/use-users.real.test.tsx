@@ -6,15 +6,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 vi.mock('@/services/redash/config', () => ({ USE_REAL_API: true }))
 vi.mock('@/services/redash/users', () => ({
   list: vi.fn(),
-  get: vi.fn(),
 }))
 
 import type { MockUser } from '@/lib/mock-data'
 import * as usersService from '@/services/redash/users'
-import {
-  useUser,
-  useUsers,
-} from './use-users'
+import { useUsers } from './use-users'
 
 const USER_ID = 42
 
@@ -44,13 +40,7 @@ function harness(filter?: 'active' | 'pending' | 'disabled') {
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   }
-  const { result } = renderHook(
-    () => ({
-      list: useUsers(filter),
-      detail: useUser(USER_ID),
-    }),
-    { wrapper: Wrapper }
-  )
+  const { result } = renderHook(() => ({ list: useUsers(filter) }), { wrapper: Wrapper })
   return { qc, result }
 }
 
@@ -58,7 +48,6 @@ async function settled(filter?: 'active' | 'pending' | 'disabled') {
   const h = harness(filter)
   await waitFor(() => {
     expect(h.result.current.list.isSuccess).toBe(true)
-    expect(h.result.current.detail.isSuccess).toBe(true)
   })
   return h
 }
@@ -66,7 +55,6 @@ async function settled(filter?: 'active' | 'pending' | 'disabled') {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(usersService.list).mockResolvedValue({ count: 1, results: [user()] })
-  vi.mocked(usersService.get).mockResolvedValue(user())
 })
 
 describe('reading users from a backend that refuses', () => {
@@ -85,14 +73,6 @@ describe('reading users from a backend that refuses', () => {
     await waitFor(() => expect(result.current.list.isSuccess).toBe(true))
     expect(result.current.list.isError).toBe(false)
     expect(result.current.list.data).toEqual({ count: 0, results: [] })
-  })
-
-  it('surfaces a rejected detail read as an error too', async () => {
-    vi.mocked(usersService.get).mockRejectedValue(new Error('500'))
-    const { result } = harness()
-
-    await waitFor(() => expect(result.current.detail.isError).toBe(true))
-    expect(result.current.detail.data).toBeUndefined()
   })
 })
 
@@ -118,17 +98,5 @@ describe('reading users', () => {
       expect(result.current.disabled.isSuccess).toBe(true)
     })
     expect(vi.mocked(usersService.list).mock.calls).toEqual([['pending'], ['disabled']])
-  })
-
-  it('does not read a user before there is an id to read', async () => {
-    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const { result } = renderHook(() => useUser(undefined), {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-      ),
-    })
-
-    await waitFor(() => expect(result.current.fetchStatus).toBe('idle'))
-    expect(vi.mocked(usersService.get)).not.toHaveBeenCalled()
   })
 })

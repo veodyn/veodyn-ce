@@ -61,7 +61,6 @@ pnpm install
 pnpm lint              # eslint, and see the warning note below
 pnpm exec tsc --noEmit
 pnpm test              # vitest
-pnpm test:e2e          # Playwright against mock mode, port 3100
 ```
 
 ### `api/`, the sidecar (uv, Python 3.11)

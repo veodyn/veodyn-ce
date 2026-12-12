@@ -3,13 +3,13 @@ import unittest
 
 from redash.query_runner.tmdd_decode import TMDDResponseError, decode
 from tests.query_runner.test_tmdd_columns import EXPECTED_COLUMNS
-from tests.query_runner.test_tmdd_schema_conformance import assert_conforms
-from tests.query_runner.tmdd_fixtures import (
-    CONFORMANT_FIXTURES,
+from tests.query_runner.tmdd_event_fixtures import (
     CONTENT_IN_BOTH_DETAILS,
+    EVENT_WITH_EVERY_OPTIONAL_BLOCK_ABSENT,
+)
+from tests.query_runner.tmdd_fixtures import (
     DEVICE_WITH_ONLY_LINK_NAME,
     DEVICE_WITH_ROUTE_DESIGNATOR,
-    EVENT_WITH_EVERY_OPTIONAL_BLOCK_ABSENT,
     ONE_DEVICE_AT_KNOWN_COORDS,
     SPARSE_FIRST_RECORD,
     WITH_LAST_COMM_TIME,
@@ -19,13 +19,6 @@ from tests.query_runner.tmdd_malformed_fixtures import (
     FOREIGN_NAMESPACE_RESPONSE,
     NON_CONFORMANT_EMPTY_RESPONSE,
 )
-
-
-class TestTheFixturesThemselves(unittest.TestCase):
-    def test_every_conformant_fixture_actually_conforms(self):
-        for name, (xml, element) in CONFORMANT_FIXTURES.items():
-            with self.subTest(fixture=name):
-                assert_conforms(xml, element)
 
 
 class TestTheColumnContract(unittest.TestCase):

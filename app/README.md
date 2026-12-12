@@ -27,7 +27,7 @@ pnpm dev
 ```
 
 With `NEXT_PUBLIC_REDASH_URL` unset the app runs entirely on the mock fixtures
-in `src/lib/mock-data/`, which is also how the e2e suite runs.
+in `src/lib/mock-data/`.
 
 ## Checks
 
@@ -35,7 +35,6 @@ in `src/lib/mock-data/`, which is also how the e2e suite runs.
 pnpm lint              # eslint, --max-warnings 0
 pnpm exec tsc --noEmit # pnpm test does not type-check
 pnpm test              # vitest
-pnpm test:e2e          # playwright, mock mode, port 3100
 pnpm build
 ```
 

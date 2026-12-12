@@ -93,17 +93,3 @@ export function useUpdateDestination() {
     },
   })
 }
-
-export function useDeleteDestination() {
-  const qc = useQueryClient()
-  const store = useMockDataStore()
-  return useMutation({
-    mutationFn: async (id: number) => {
-      if (USE_REAL_API) {
-        return destinationsService.remove(id)
-      }
-      store.deleteDestination(id)
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['destinations'] }),
-  })
-}

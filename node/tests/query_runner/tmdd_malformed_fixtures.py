@@ -1,7 +1,9 @@
-from tests.query_runner.tmdd_fixture_parts import TMDD_NS
-from tests.query_runner.tmdd_fixtures import (
+from tests.query_runner.tmdd_event_fixtures import (
     CONTENT_IN_BOTH_DETAILS,
     EVENT_WITH_EVERY_OPTIONAL_BLOCK_ABSENT,
+)
+from tests.query_runner.tmdd_fixture_parts import TMDD_NS
+from tests.query_runner.tmdd_fixtures import (
     ONE_DEVICE_AT_KNOWN_COORDS,
     OPER_STATUS_AS_STRING,
     WITH_LAST_COMM_TIME,

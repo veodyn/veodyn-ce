@@ -6,8 +6,6 @@ from veodyn_api.errors import ApiError
 from veodyn_api.schemas.catalog import DatasetOut
 from veodyn_api.services.redash import RedashClient
 
-TABLE_TYPE = "TABLE"
-
 MAX_GROUNDED_DATASETS = 40
 
 
@@ -48,13 +46,6 @@ class GroundedQuery:
 
 
 @dataclass(frozen=True)
-class QueryVisualization:
-    id: int
-    type: str
-    options: dict[str, Any]
-
-
-@dataclass(frozen=True)
 class DashboardWidget:
     widget_id: int
     query_id: int
@@ -84,27 +75,6 @@ def list_queries(redash: RedashClient, api_key: str, limit: int, sources: dict[i
     ]
     queries.sort(key=lambda query: query.updated_at, reverse=True)
     return queries[:limit]
-
-
-def query_chart_config(redash: RedashClient, query_id: int, api_key: str) -> dict[str, Any] | None:
-    payload = redash.get_query(query_id, api_key=api_key)
-    for visualization in payload.get("visualizations") or []:
-        if not isinstance(visualization, dict):
-            continue
-        viz_type = _text(visualization.get("type"))
-        if not viz_type or viz_type == TABLE_TYPE:
-            continue
-        options = visualization.get("options")
-        return {
-            "type": viz_type,
-            "name": _text(visualization.get("name")) or None,
-            "options": options if isinstance(options, dict) else {},
-        }
-    return None
-
-
-def default_visualization(options: tuple[QueryVisualization, ...]) -> QueryVisualization | None:
-    return next((one for one in options if one.type != TABLE_TYPE), None) or next(iter(options), None)
 
 
 def query_result_columns(redash: RedashClient, query_id: int, api_key: str) -> tuple[str, ...]:
@@ -148,20 +118,3 @@ def dashboard_widgets(redash: RedashClient, dashboard_id: int, api_key: str) -> 
             )
         )
     return widgets
-
-
-def query_visualizations(redash: RedashClient, query_id: int, api_key: str) -> tuple[QueryVisualization, ...]:
-    payload = redash.get_query(query_id, api_key=api_key)
-    found: list[QueryVisualization] = []
-    for visualization in payload.get("visualizations") or []:
-        if not isinstance(visualization, dict) or not isinstance(visualization.get("id"), int):
-            continue
-        options = visualization.get("options")
-        found.append(
-            QueryVisualization(
-                id=int(visualization["id"]),
-                type=_text(visualization.get("type"), 32) or TABLE_TYPE,
-                options=options if isinstance(options, dict) else {},
-            )
-        )
-    return tuple(found)

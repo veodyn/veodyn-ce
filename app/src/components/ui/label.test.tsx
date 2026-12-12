@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { Label } from '@/components/ui/label'
-import { RequiredHeading } from '@/components/shared/required-heading'
 
 describe('Label', () => {
   it('renders no marker by default', () => {
@@ -28,17 +27,5 @@ describe('Label', () => {
       </>
     )
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeRequired()
-  })
-})
-
-describe('RequiredHeading', () => {
-  it('marks a heading-labelled group the same way', () => {
-    render(
-      <RequiredHeading id="channels" required>
-        Channels
-      </RequiredHeading>
-    )
-    const heading = screen.getByRole('heading', { name: 'Channels' })
-    expect(heading.parentElement?.querySelector('[data-slot="required-marker"]')).not.toBeNull()
   })
 })

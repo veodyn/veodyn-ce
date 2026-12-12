@@ -7,9 +7,7 @@ you edit code here. This file covers the app itself.
 Stack and scripts are not restated here: read `package.json` (and
 `components.json` for the shadcn style). pnpm is the package manager.
 
-Two things that file will not tell you: `pnpm test:e2e` runs against mock mode
-(`NEXT_PUBLIC_REDASH_URL` unset) on port 3100, overridable with
-`PLAYWRIGHT_PORT` when another app holds it, and `pnpm lint` runs with
+One thing that file will not tell you: `pnpm lint` runs with
 `--max-warnings 0`, so a warning fails it.
 
 ## Layout

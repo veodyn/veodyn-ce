@@ -24,7 +24,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     testTimeout: process.env.CI ? 60_000 : 20_000,
     hookTimeout: process.env.CI ? 60_000 : 20_000,
-    exclude: ['e2e/**', 'e2e-docs/**', 'e2e-viz-host/**', 'packages/*/fixtures/**', 'node_modules/**', '.next/**'],
+    exclude: ['e2e-docs/**', 'e2e-viz-host/**', 'packages/*/fixtures/**', 'node_modules/**', '.next/**'],
     maxWorkers: process.env.CI ? 6 : undefined,
     coverage: {
       provider: 'v8',

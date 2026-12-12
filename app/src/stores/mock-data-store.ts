@@ -59,10 +59,8 @@ interface MockDataCore {
 
   addDestination: (dest: MockDestination) => void
   updateDestination: (id: number, updates: Partial<MockDestination>) => void
-  deleteDestination: (id: number) => void
 
   addQuerySnippet: (snippet: MockQuerySnippet) => void
-  updateQuerySnippet: (id: number, updates: Partial<MockQuerySnippet>) => void
   deleteQuerySnippet: (id: number) => void
 
   addAnnotation: (annotation: Annotation) => void
@@ -159,17 +157,9 @@ export const useMockDataStore = create<MockDataState>((set, get, store) => ({
         d.id === id ? { ...d, ...updates } : d
       ),
     })),
-  deleteDestination: (id) =>
-    set((s) => ({ destinations: s.destinations.filter((d) => d.id !== id) })),
 
   addQuerySnippet: (snippet) =>
     set((s) => ({ querySnippets: [...s.querySnippets, snippet] })),
-  updateQuerySnippet: (id, updates) =>
-    set((s) => ({
-      querySnippets: s.querySnippets.map((qs) =>
-        qs.id === id ? { ...qs, ...updates } : qs
-      ),
-    })),
   deleteQuerySnippet: (id) =>
     set((s) => ({
       querySnippets: s.querySnippets.filter((qs) => qs.id !== id),

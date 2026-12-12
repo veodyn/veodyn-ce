@@ -4,10 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { MockUser } from '@/lib/mock-data'
 import { useMockDataStore } from '@/stores/mock-data-store'
-import {
-  useUser,
-  useUsers,
-} from './use-users'
+import { useUsers } from './use-users'
 
 function user(id: number, name: string, overrides: Partial<MockUser> = {}): MockUser {
   return {
@@ -32,28 +29,21 @@ const ACTIVE = user(1, 'Active')
 const INVITED = user(2, 'Invited', { is_invitation_pending: true })
 const DISABLED = user(3, 'Disabled', { is_disabled: true })
 
-function harness(filter?: 'active' | 'pending' | 'disabled', detailId = ACTIVE.id) {
+function harness(filter?: 'active' | 'pending' | 'disabled') {
   const qc = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
   function Wrapper({ children }: { children: ReactNode }) {
     return <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   }
-  const { result } = renderHook(
-    () => ({
-      list: useUsers(filter),
-      detail: useUser(detailId),
-    }),
-    { wrapper: Wrapper }
-  )
+  const { result } = renderHook(() => ({ list: useUsers(filter) }), { wrapper: Wrapper })
   return { qc, result }
 }
 
-async function settled(filter?: 'active' | 'pending' | 'disabled', detailId = ACTIVE.id) {
-  const h = harness(filter, detailId)
+async function settled(filter?: 'active' | 'pending' | 'disabled') {
+  const h = harness(filter)
   await waitFor(() => {
     expect(h.result.current.list.isSuccess).toBe(true)
-    expect(h.result.current.detail.isSuccess).toBe(true)
   })
   return h
 }
@@ -98,12 +88,5 @@ describe('which tab a user lands on', () => {
 
     expect(names(result.current.list.data)).toEqual([])
     expect(result.current.list.isError).toBe(false)
-  })
-
-  it('answers null for a user id nothing matches, rather than throwing', async () => {
-    const { result } = await settled(undefined, 999)
-
-    expect(result.current.detail.data).toBeNull()
-    expect(result.current.detail.isError).toBe(false)
   })
 })

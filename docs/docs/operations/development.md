@@ -27,7 +27,6 @@ pnpm dev          # mock mode when NEXT_PUBLIC_REDASH_URL is unset
 pnpm lint         # eslint, zero warnings tolerated
 pnpm exec tsc --noEmit
 pnpm test         # vitest (note: does not type-check)
-pnpm test:e2e     # Playwright against mock mode, port 3100
 ```
 
 Useful facts:
