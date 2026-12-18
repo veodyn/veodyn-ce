@@ -36,10 +36,24 @@ def dig(payload: dict[str, Any], path: tuple[str, ...], what: str) -> Any:
     return cursor
 
 
+REDASH_CSRF_COOKIE = "csrf_token"
+
+
+def cookie_value(cookie: str, name: str) -> str | None:
+    for part in cookie.split(";"):
+        key, sep, value = part.strip().partition("=")
+        if sep and key == name:
+            return value.strip().strip('"')
+    return None
+
+
 def auth_headers(api_key: str | None, cookie: str | None) -> dict[str, str]:
     headers = {"accept": "application/json"}
     if api_key:
         headers["authorization"] = f"Key {api_key}"
     if cookie:
         headers["cookie"] = cookie
+        csrf_token = cookie_value(cookie, REDASH_CSRF_COOKIE)
+        if csrf_token:
+            headers["x-csrf-token"] = csrf_token
     return headers
