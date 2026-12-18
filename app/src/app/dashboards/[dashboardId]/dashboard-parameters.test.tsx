@@ -7,9 +7,11 @@ import { useMockDataStore } from '@/stores/mock-data-store'
 import { renderWithProviders, resetStores } from '@/test/utils'
 import DashboardViewPage from '@/app/dashboards/[dashboardId]/page'
 
+const address = vi.hoisted(() => ({ search: '' }))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(address.search),
 }))
 
 const DASHBOARD_ID = 8282
@@ -68,6 +70,7 @@ async function renderPage() {
 }
 
 beforeEach(() => {
+  address.search = ''
   resetStores()
   useAuthStore.setState({ isAuthenticated: true, isLoading: false })
 })
@@ -116,5 +119,21 @@ describe('a dashboard whose widgets promote parameters', () => {
     })
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('starts the control at the value a p_ link gives', async () => {
+    address.search = 'p_region=C'
+    seedDashboard([parameterisedWidget()])
+    await renderPage()
+
+    expect(await screen.findByLabelText('Region')).toHaveTextContent('C')
+  })
+
+  it('keeps the default when the link names no value for it', async () => {
+    address.search = 'p_elsewhere=C'
+    seedDashboard([parameterisedWidget()])
+    await renderPage()
+
+    expect(await screen.findByLabelText('Region')).toHaveTextContent('A')
   })
 })

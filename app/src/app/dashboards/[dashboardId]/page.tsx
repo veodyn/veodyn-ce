@@ -2,6 +2,7 @@
 
 import { use, useState, useCallback, useMemo } from 'react'
 import { Save, X, Plus, Type } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import { useDashboard, useUpdateDashboard } from '@/hooks/use-dashboards'
 import { useCreateWidget, useUpdateWidget, useDeleteWidget, useSaveLayout } from '@/hooks/use-widgets'
 import { useAnnotations } from '@/hooks/use-annotations'
@@ -16,6 +17,7 @@ import { DashboardGrid } from '@/components/dashboard/dashboard-grid'
 import type { WidgetPosition } from '@/components/dashboard/layout-changes'
 import { ParametersBar } from '@/components/parameters/parameters-bar'
 import { collectDashboardParameters } from '@/lib/parameters/dashboard-parameters'
+import { parameterValuesFromSearch, withValues } from '@/lib/parameters/url-parameters'
 import { AddWidgetDialog, type ParameterMapping } from '@/components/dashboard/add-widget-dialog'
 import { TextboxDialog } from '@/components/dashboard/textbox-dialog'
 import { EditWithAiButton } from '@/components/chat/edit-with-ai-button'
@@ -43,7 +45,9 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
   const [textboxOpen, setTextboxOpen] = useState(false)
   const [editingTextbox, setEditingTextbox] = useState<{ id: number; text: string } | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
-  const [dashboardValues, setDashboardValues] = useState<Record<string, unknown>>({})
+  const search = useSearchParams()
+  const searchKey = search.toString()
+  const [applied, setApplied] = useState<{ searchKey: string; values: Record<string, unknown> } | null>(null)
   const qc = useQueryClient()
   const toast = useToast()
   const tagSuggestions = useTagVocabulary().data
@@ -60,6 +64,13 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
     () => collectDashboardParameters(dashboard?.widgets ?? []),
     [dashboard]
   )
+
+  const linkedValues = useMemo(
+    () => parameterValuesFromSearch(new URLSearchParams(searchKey), dashboardParameters),
+    [searchKey, dashboardParameters]
+  )
+  const barParameters = useMemo(() => withValues(dashboardParameters, linkedValues), [dashboardParameters, linkedValues])
+  const dashboardValues = applied?.searchKey === searchKey ? applied.values : linkedValues
 
   const existingDashboardParams = useMemo(() => {
     if (!dashboard) return []
@@ -227,7 +238,11 @@ export default function DashboardViewPage({ params }: { params: Promise<{ dashbo
       </div>
 
       {!isEditing && dashboardParameters.length > 0 && (
-        <ParametersBar parameters={dashboardParameters} onChange={setDashboardValues} />
+        <ParametersBar
+          key={searchKey}
+          parameters={barParameters}
+          onChange={(values) => setApplied({ searchKey, values })}
+        />
       )}
 
       <DashboardGrid

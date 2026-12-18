@@ -4,6 +4,7 @@ import { renderWithProviders } from '@/test/utils'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
 }))
 
 vi.mock('@/hooks/use-dashboards', () => ({
