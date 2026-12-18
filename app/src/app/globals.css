@@ -171,7 +171,8 @@
   }
 
   body:has([data-print-root]) .no-print,
-  body:has([data-print-root]) aside {
+  body:has([data-print-root]) aside,
+  body:has([data-print-root]) [data-veodyn-part="table-toolbar"] {
     display: none;
   }
 

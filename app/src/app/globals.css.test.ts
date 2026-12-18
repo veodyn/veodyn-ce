@@ -120,3 +120,11 @@ describe('globals.css report print scope', () => {
     expect(printBlock?.[1]).not.toMatch(/(?:^|})\s*\.no-print\s*{/)
   })
 })
+
+describe('globals.css report print view', () => {
+  it('hides the result table toolbar, whose search box and Download button do nothing on paper', () => {
+    const print = css.slice(css.indexOf('@media print'))
+    const hidden = print.match(/([^{}]*)\{\s*display: none;\s*\}/)
+    expect(hidden?.[1]).toContain('body:has([data-print-root]) [data-veodyn-part="table-toolbar"]')
+  })
+})
