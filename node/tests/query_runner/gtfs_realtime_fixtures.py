@@ -71,6 +71,7 @@ def build_vehicle_entity(
     timestamp=None,
     with_position=True,
     trip_id=None,
+    vehicle_label=None,
 ):
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
@@ -85,6 +86,8 @@ def build_vehicle_entity(
             entity.vehicle.position.speed = speed
     if vehicle_id is not None:
         entity.vehicle.vehicle.id = vehicle_id
+    if vehicle_label is not None:
+        entity.vehicle.vehicle.label = vehicle_label
     if route_id is not None:
         entity.vehicle.trip.route_id = route_id
     if direction_id is not None:
@@ -147,6 +150,7 @@ def build_trip_update_entity(
     vehicle_id=None,
     timestamp=None,
     stop_time_updates=(),
+    vehicle_label=None,
 ):
     if gtfs_realtime_pb2 is None:
         raise RuntimeError("gtfs-realtime-bindings is required to build protobuf test fixtures")
@@ -164,6 +168,8 @@ def build_trip_update_entity(
         trip_update.trip.schedule_relationship = trip_schedule_relationship
     if vehicle_id is not None:
         trip_update.vehicle.id = vehicle_id
+    if vehicle_label is not None:
+        trip_update.vehicle.label = vehicle_label
     if timestamp is not None:
         trip_update.timestamp = timestamp
     for stu in stop_time_updates:

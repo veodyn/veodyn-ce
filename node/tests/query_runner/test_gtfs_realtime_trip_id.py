@@ -26,6 +26,7 @@ TYPED_COLUMNS = [
     ("speed", "float"),
     ("direction_id", "integer"),
     ("timestamp", "string"),
+    ("label", "string"),
 ]
 
 

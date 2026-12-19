@@ -17,6 +17,7 @@ EMPTY_COLUMNS = {
         "speed": TYPE_FLOAT,
         "direction_id": TYPE_INTEGER,
         "timestamp": TYPE_STRING,
+        "label": TYPE_STRING,
     },
     "trip_updates": {
         "trip_id": TYPE_STRING,
@@ -34,6 +35,7 @@ EMPTY_COLUMNS = {
         "stop_schedule_relationship": TYPE_STRING,
         "timestamp": TYPE_STRING,
         "on_time": TYPE_BOOLEAN,
+        "label": TYPE_STRING,
     },
     "service_alerts": {
         "alert_id": TYPE_STRING,
@@ -70,6 +72,8 @@ RESOURCES = {
             "speed: float",
             "direction_id: integer",
             "timestamp: string (UTC, from the vehicle feed)",
+            "label: string, the rider-facing vehicle label (fleet number) from the vehicle descriptor, "
+            "or null when the feed sets none",
         ],
         "example": '{"resource": "vehicle_positions", "params": {"routes": "1,2"}}',
     },
@@ -97,6 +101,8 @@ RESOURCES = {
             "timestamp: string (UTC, from the trip update), or null when unset",
             "on_time: boolean, or null when neither delay is reported, when stop_schedule_relationship is "
             "not SCHEDULED, or when trip_schedule_relationship is CANCELED",
+            "label: string, the rider-facing vehicle label (fleet number) from the trip update's vehicle "
+            "descriptor, or null when the feed sets none",
         ],
         "example": (
             '{"resource": "trip_updates", "params": {"routes": "1,2", "early_seconds": 60, "late_seconds": 300}}'

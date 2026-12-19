@@ -33,6 +33,7 @@ def parse_vehicle_message(message, route_labels):
     }
     row["route_id"] = route_id
     row["line"] = route_labels.get(route_id, route_id)
+    row["label"] = (vehicle.get("vehicle") or {}).get("label") or None
     return row
 
 
@@ -65,6 +66,7 @@ def parse_vehicle_entity(entity, route_labels):
     }
     row["route_id"] = route_id
     row["line"] = route_labels.get(route_id, route_id)
+    row["label"] = vehicle.vehicle.label or None
     return row
 
 
@@ -100,6 +102,7 @@ def build_trip_update_rows(entity, route_labels, early_seconds, late_seconds):
     route_id = trip.route_id if trip.HasField("route_id") else ""
     direction_id = trip.direction_id if trip.HasField("direction_id") else None
     vehicle_id = trip_update.vehicle.id
+    label = trip_update.vehicle.label or None
     trip_schedule_relationship = type(trip).ScheduleRelationship.Name(trip.schedule_relationship)
     has_ts = trip_update.HasField("timestamp")
     timestamp = _utc(trip_update.timestamp) if has_ts else None
@@ -140,6 +143,7 @@ def build_trip_update_rows(entity, route_labels, early_seconds, late_seconds):
                 "stop_schedule_relationship": stop_schedule_relationship,
                 "timestamp": timestamp,
                 "on_time": on_time,
+                "label": label,
             }
         )
     return rows

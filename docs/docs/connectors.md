@@ -58,7 +58,10 @@ define the on-time window: a stop_time_update whose delay falls inside that
 window is on time. Columns: trip_id, route_id, line, direction_id,
 vehicle_id, stop_id, stop_sequence, arrival_delay (seconds), departure_delay
 (seconds), arrival_time, departure_time, trip_schedule_relationship,
-stop_schedule_relationship, timestamp, on_time. `on_time` is `None` for a
+stop_schedule_relationship, timestamp, on_time, label. `label` is the
+vehicle descriptor's rider-facing label (fleet number), `None` when the feed
+sets none; some feeds publish an internal id as `vehicle_id` and the fleet
+number only as `label`. `on_time` is `None` for a
 skipped stop, a canceled trip, or a stop the feed carries no delay for, and
 those rows are excluded from any average rather than counted late. The
 default window, no more than 1 minute early and no more than 5 minutes late,
