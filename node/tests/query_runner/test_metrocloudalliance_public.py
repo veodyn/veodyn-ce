@@ -135,6 +135,20 @@ class TestPublicStops(PublicResourceCase):
         self.assertNotEqual(by_key[("SM", "220")]["public_name_source"], "override")
         self.assertEqual(by_key[("SM", "220")]["gtfs_digest"], "")
 
+    def test_a_carrier_whose_feed_cannot_be_fetched_keeps_its_stops_with_a_blank_digest(self):
+        refused = archive_fetcher({BUS_URL: OSError("403 Forbidden"), RAIL_URL: OSError("403 Forbidden")})
+        santa_monica = dict(MT_STOPS_BY_ID["1"], carrier_code="SM", stop_id="220", uuid="uuid-sm-220")
+        stops = {STOPS: MT_STOPS + [santa_monica]}
+        expected, _ = self.run_resource('{"resource": "public_stops"}', stops)
+        with tempfile.TemporaryDirectory() as empty_cache, patch.object(
+            public, "cache_dir", return_value=empty_cache
+        ), patch.object(public, "archive_fetch", refused), self.assertLogs(public.logger, "WARNING") as logs:
+            data, _ = self.run_resource('{"resource": "public_stops"}', stops)
+        self.assertEqual({r["gtfs_digest"] for r in data["rows"]}, {""})
+        self.assertEqual(data["rows"], [dict(r, gtfs_digest="") for r in expected["rows"]])
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("MT", logs.output[0])
+
 
 class TestPublicStopLocations(PublicResourceCase):
     def stops(self, params):

@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from redash import settings
 from redash.query_runner.metrocloudalliance_departures import flatten_departures
 from redash.transit_naming.departures import PUBLIC_DEPARTURE_COLUMNS, enrich_departures
-from redash.transit_naming.gtfs_cache import http_fetch
+from redash.transit_naming.gtfs_cache import ArchiveUnavailable, http_fetch
 from redash.transit_naming.gtfs_routes import GtfsResolver
 from redash.transit_naming.gtfs_shapes import PATH_COLUMNS, path_rows
 from redash.transit_naming.locations import (
@@ -104,6 +104,14 @@ def _resolver(profile, with_patterns, archive_fetcher=None, with_shapes=False):
         with_patterns=with_patterns,
         with_shapes=with_shapes,
     )
+
+
+def _digest_or_blank(carrier, resolver):
+    try:
+        return resolver.digest
+    except ArchiveUnavailable as error:
+        logger.warning("Leaving the GTFS digest blank on %s stops: %s", carrier, error)
+        return ""
 
 
 def _flag(value):
@@ -219,7 +227,7 @@ def public_stops(params, fetch, profiles, archive_fetcher=None, source=None, kee
         carrier = str(stop.get("carrier_code") or _carrier(params))
         profile = profiles.for_carrier(carrier)
         if carrier not in digests:
-            digests[carrier] = _resolver(profile, False, archive_fetcher).digest
+            digests[carrier] = _digest_or_blank(carrier, _resolver(profile, False, archive_fetcher))
         rows.append(stop_row(stop, indexes.name(stop, profile), profiles.revision, digests[carrier]))
     return rows
 

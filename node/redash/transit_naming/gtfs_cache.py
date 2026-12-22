@@ -23,6 +23,10 @@ class CachedArchive:
     refresh_error: str
 
 
+class ArchiveUnavailable(ValueError):
+    pass
+
+
 def http_fetch(url, max_bytes, timeout=60):
     safe_url = sanitize_feed_url(url)
     response = requests.get(url, timeout=timeout, stream=True, headers=REQUEST_HEADERS)
@@ -110,7 +114,7 @@ def cached_archive(url, cache_dir, max_age_hours, max_bytes, fetch, now=None, va
                 detail = _describe(error, url, safe_url)
                 if content is not None:
                     return CachedArchive(content, digest, True, f"gtfs_refresh_failed {safe_url}: {detail}")
-                raise ValueError(
+                raise ArchiveUnavailable(
                     f"GTFS download from {safe_url} failed and no cached copy exists: {detail}"
                 ) from error
             new_digest = hashlib.sha256(downloaded).hexdigest()
