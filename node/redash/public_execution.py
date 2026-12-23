@@ -35,10 +35,15 @@ redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[2])
 if redis.call('ZCARD', KEYS[2]) >= tonumber(ARGV[3]) then
   return 2
 end
-if not redis.call('SET', KEYS[1], ARGV[1], 'NX', 'EX', ARGV[4]) then
-  return 1
+local lease = redis.call('GET', KEYS[1])
+if lease then
+  local admitted_at = tonumber(string.match(lease, '^([%d.]+) '))
+  if not admitted_at or tonumber(ARGV[5]) <= admitted_at then
+    return 1
+  end
 end
-redis.call('ZADD', KEYS[2], tonumber(ARGV[2]) + tonumber(ARGV[4]), KEYS[1])
+redis.call('SET', KEYS[1], ARGV[2] .. ' ' .. ARGV[1], 'EX', ARGV[4])
+redis.call('ZADD', KEYS[2], tonumber(ARGV[2]) + tonumber(ARGV[4]), KEYS[1] .. ':' .. ARGV[1])
 redis.call('EXPIRE', KEYS[2], ARGV[4])
 return 0
 """
@@ -55,10 +60,10 @@ class Unavailable(Exception):
     pass
 
 
-def admit(connection, lease_key, window_key, now, lease_seconds, capacity, request_id):
+def admit(connection, lease_key, window_key, now, lease_seconds, capacity, request_id, last_run_finished_at=0):
     outcome = _admit_script(
         keys=[lease_key, window_key],
-        args=[request_id, repr(float(now)), int(capacity), int(lease_seconds)],
+        args=[request_id, repr(float(now)), int(capacity), int(lease_seconds), repr(float(last_run_finished_at))],
         client=connection,
     )
     return ADMISSION_OUTCOMES[int(outcome)]
@@ -192,6 +197,7 @@ def resolve(vis, token, text):
         lease_seconds(max_age),
         max_runs_per_window(vis),
         uuid.uuid4().hex,
+        last_run_finished_at=stale.retrieved_at.timestamp() if stale is not None else 0,
     )
     if outcome == "admitted":
         _enqueue(text, data_source, token, vis.query_rel.id)

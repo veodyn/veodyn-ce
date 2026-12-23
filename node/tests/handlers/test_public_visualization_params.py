@@ -1,3 +1,4 @@
+import time
 from unittest.mock import patch
 
 from redash import models, redis_connection, rq_redis_connection
@@ -305,6 +306,17 @@ class TestStatuses(PublicParamsCase):
             res = self.get("?p_route=MT020")
         self.assertEqual(res.status_code, 202)
         self.assertEqual(enqueue.call_count, 1)
+
+    def test_a_result_that_aged_out_after_its_run_finished_is_run_again_inside_the_lease(self):
+        self.build()
+        with patch("redash.public_execution.enqueue_query") as enqueue:
+            with patch("redash.public_execution.time", return_value=time.time() - 70):
+                self.get("?p_route=MT020")
+            self.store("SELECT 'MT020'", age=65)
+            res = self.get("?p_route=MT020")
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(res.json["query_result"]["data"]["rows"], [{"x": "SELECT 'MT020'"}])
+        self.assertEqual(enqueue.call_count, 2)
 
     def test_an_enqueue_that_raises_leaves_the_lease_held(self):
         self.build()
